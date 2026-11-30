@@ -65,6 +65,8 @@ vi.mock('@/utils/helpers', () => ({
     tenant ? `/error/${code}?tenant=${encodeURIComponent(tenant)}` : `/error/${code}`,
   getRandomCourseImage: vi.fn(() => '/random.png'),
   getTenant: vi.fn(() => 'test-tenant'),
+  resolveLmsAssetUrl: (path?: string | null) =>
+    !path ? '' : String(path).startsWith('http') ? String(path) : `https://lms.example.com${path}`,
   getUserName: vi.fn(() => 'test-user'),
   handleNotLoggedInAction: vi.fn(),
 }));
@@ -164,7 +166,11 @@ vi.mock('lucide-react', () => {
   };
   return {
     Award: stub('award'),
+    BarChart3: stub('bar-chart'),
+    BookOpen: stub('book-open'),
     Calendar: stub('calendar'),
+    CalendarCheck: stub('calendar-check'),
+    CalendarClock: stub('calendar-clock'),
     Clock: stub('clock'),
     DollarSign: stub('dollar'),
     Globe: stub('globe'),
@@ -190,6 +196,7 @@ vi.mock('dayjs', () => {
 
 import ProgramDetailPage from '../page';
 import { toast } from 'sonner';
+import { useGetProgramMetadataQuery } from '@/services/studio';
 
 const programFixture = {
   program_id: 'prog-1',
@@ -299,10 +306,81 @@ describe('ProgramDetailPage', () => {
     expect(screen.getByTestId('settings-tab')).toBeInTheDocument();
   });
 
-  it('does NOT render tabs when the user is not admin', async () => {
+  it('gives everyone the About and Courses tabs but keeps Settings for admins', async () => {
     isAdminState.value = false;
     await renderPage();
-    expect(screen.queryByTestId('program-tabs')).not.toBeInTheDocument();
+    expect(screen.getByTestId('about-tab')).toBeInTheDocument();
+    expect(screen.getByTestId('courses-tab')).toBeInTheDocument();
+    expect(screen.queryByTestId('settings-tab')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('settings-tab-content')).not.toBeInTheDocument();
+  });
+
+  it('shows the About section to learners above the course list', async () => {
+    isAdminState.value = false;
+    setSearchToReturnProgram({
+      program_metadata: { ...programFixture.program_metadata, description: 'Learn it all' } as any,
+    });
+    await renderPage();
+    expect(screen.getByTestId('program-about')).toHaveTextContent('Learn it all');
+    await waitFor(() => expect(screen.getByTestId('course-card-0')).toBeInTheDocument());
+  });
+
+  it('shows the About tab from the editable metadata once it loads', async () => {
+    programMetadataState.data = { formData: { description: 'Fresh copy' } };
+    await renderPage();
+    expect(
+      within(screen.getByTestId('about-tab-content')).getByTestId('program-about'),
+    ).toHaveTextContent('Fresh copy');
+  });
+
+  it('lists level, end date, enrollment deadline and course count in the sidebar', async () => {
+    setSearchToReturnProgram({
+      program_metadata: {
+        ...programFixture.program_metadata,
+        level: 'Beginner',
+        end_date: '2026-02-01',
+        enrollment_end: '2026-01-15',
+      } as any,
+    });
+    await renderPage();
+    const facts = screen.getByTestId('program-page-facts');
+    expect(facts).toHaveTextContent('Beginner');
+    expect(facts).toHaveTextContent('Ends Jan 1, 2026');
+    expect(facts).toHaveTextContent('Enroll by Jan 1, 2026');
+    await waitFor(() => expect(facts).toHaveTextContent('1 course'));
+  });
+
+  it('hides the sidebar facts when the metadata has none', async () => {
+    mockHandleSearch.mockReset();
+    mockHandleSearch.mockImplementation(async () => ({
+      data: { results: [{ ...programFixture, program_metadata: undefined }] },
+    }));
+    await renderPage();
+    expect(screen.queryByTestId('program-page-facts')).not.toBeInTheDocument();
+  });
+
+  it('shows the Settings tab when the search names the tenant as `platform`', async () => {
+    setSearchToReturnProgram({ platform_key: undefined, platform: 'test-tenant' } as any);
+    await renderPage();
+    expect(screen.getByTestId('settings-tab')).toBeInTheDocument();
+  });
+
+  it('keys the metadata by the edX org rather than the tenant', async () => {
+    setSearchToReturnProgram({ platform_org: '4242' } as any);
+    await renderPage();
+    expect(vi.mocked(useGetProgramMetadataQuery)).toHaveBeenLastCalledWith(
+      { programId: 'prog-1', org: '4242' },
+      expect.anything(),
+    );
+  });
+
+  it('reads the edX org off the program key when nothing names it', async () => {
+    setSearchToReturnProgram({ program_key: 'program-v1:7777+prog-1', org: undefined } as any);
+    await renderPage();
+    expect(vi.mocked(useGetProgramMetadataQuery)).toHaveBeenLastCalledWith(
+      { programId: 'prog-1', org: '7777' },
+      expect.anything(),
+    );
   });
 
   it('renders the courses as catalog-style content cards when programDetail loads', async () => {

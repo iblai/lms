@@ -8,13 +8,11 @@ vi.mock('@/services/edx-sso', () => ({
 }));
 const mockGetUserName = vi.fn();
 vi.mock('@/utils/helpers', () => ({ getUserName: () => mockGetUserName() }));
-const mockIsSameSite = vi.fn();
 vi.mock('@/utils/studio', () => ({
   studioAuthoringUrl: (courseKey: string) =>
     `https://apps.example.com/authoring/course/${courseKey}`,
   edxSsoLoginUrl: (code: string, redirectUrl: string) =>
     `https://learn.example.com/login?code=${code}&redirect_url=${redirectUrl}`,
-  isSameSite: (...args: unknown[]) => mockIsSameSite(...args),
 }));
 
 import { StudioFrame } from '../studio-frame';
@@ -28,7 +26,6 @@ describe('StudioFrame', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetUserName.mockReturnValue('jane');
-    mockIsSameSite.mockReturnValue(true);
     mockGetSsoToken.mockReturnValue(unwrapResolve({ sso_auth_token: 'tok' }));
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -43,20 +40,12 @@ describe('StudioFrame', () => {
       `https://learn.example.com/login?code=tok&redirect_url=${AUTHORING_URL}`,
     );
     expect(mockGetSsoToken).toHaveBeenCalledWith({ username: 'jane', redirect_url: AUTHORING_URL });
-    expect(screen.getByText('Build the course outline, units and components.')).toBeInTheDocument();
   });
 
-  it('always offers the authoring page in a new tab', () => {
+  it('offers no link out of the page', async () => {
     render(<StudioFrame courseId={COURSE_KEY} />);
-    const link = screen.getByText('Open in a new tab').closest('a');
-    expect(link).toHaveAttribute('href', AUTHORING_URL);
-    expect(link).toHaveAttribute('target', '_blank');
-  });
-
-  it('warns that the frame may be blocked when Studio is on another site', async () => {
-    mockIsSameSite.mockReturnValue(false);
-    render(<StudioFrame courseId={COURSE_KEY} />);
-    expect(await screen.findByText(/your browser is blocking Studio/)).toBeInTheDocument();
+    await screen.findByTitle('Course outline in Studio');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('falls back to a message when no token comes back', async () => {

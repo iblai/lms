@@ -2,6 +2,18 @@ import { config } from '@/lib/config';
 
 export type StudioView = 'courses' | 'programs';
 
+export const STUDIO_VIEWS: StudioView[] = ['courses', 'programs'];
+
+/**
+ * The content types Studio lists, from `?content=courses,programs`. Unknown
+ * values are dropped, and courses alone is the default.
+ */
+export const parseStudioViews = (param: string | null | undefined): StudioView[] => {
+  const requested = (param ?? '').split(',');
+  const views = STUDIO_VIEWS.filter((view) => requested.includes(view));
+  return views.length > 0 ? views : ['courses'];
+};
+
 export const studioBasePath = (tenant: string) => `/platform/${tenant}/studio`;
 
 export const studioCoursePath = (tenant: string, courseKey: string, section = 'details') =>
@@ -31,6 +43,34 @@ export const programIdFromName = (name: string) =>
 
 export const isValidProgramId = (programId: string) => /^[A-Za-z0-9_-]+$/.test(programId);
 
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/**
+ * An ISO timestamp as a `datetime-local` input value in the browser's
+ * timezone (`2026-06-19T19:28`), the way Studio's own pickers show it; empty
+ * when unset or unparsable.
+ */
+export const toDateTimeInputValue = (value: unknown) => {
+  if (typeof value !== 'string' || !value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+};
+
+/**
+ * A `datetime-local` value back to the UTC timestamp the settings endpoint
+ * stores. The original timestamp is kept while it still reads as the same
+ * local minute, so saving an untouched form never rewrites a date.
+ */
+export const fromDateTimeInputValue = (value: string, original: unknown) => {
+  if (!value) return null;
+  if (toDateTimeInputValue(original) === value) return original as string;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString().replace(/\.\d{3}Z$/, 'Z');
+};
+
 /** `2026-06-19T19:28:12Z` → `2026-06-19` for a date input; empty when unset. */
 export const toDateInputValue = (value: unknown) =>
   typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : '';
@@ -44,20 +84,4 @@ export const fromDateInputValue = (value: string, original: unknown) => {
   if (!value) return null;
   if (typeof original === 'string' && original.slice(0, 10) === value) return original;
   return `${value}T00:00:00Z`;
-};
-
-const siteOf = (hostname: string) => hostname.split('.').slice(-2).join('.');
-
-/**
- * Whether two URLs share a site (`skillsai.iblai.org` and
- * `apps.learn.iblai.org` do, `localhost` and either do not). Browsers withhold
- * cookies and storage from a cross-site frame, which the embedded Studio needs
- * for its edX session.
- */
-export const isSameSite = (url: string, otherUrl: string) => {
-  try {
-    return siteOf(new URL(url).hostname) === siteOf(new URL(otherUrl).hostname);
-  } catch {
-    return false;
-  }
 };

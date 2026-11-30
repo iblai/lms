@@ -6,9 +6,10 @@ import { getCurrentTenant, gotoTenantPage, waitForAppShell } from '../utils/navi
  * Journey 41: Native Studio
  *
  * The sidebar's Studio entry opens Studio inside the LMS instead of the Studio
- * host: a list of the tenant's courses and programs with the entry points to
- * create either, and, per course, the details form, the embedded Studio
- * outline and the course administration pages behind one section nav.
+ * host: the tenant's courses and programs as catalog cards with the catalog's
+ * filters and the entry points to create either, and, per course, the details
+ * form, the embedded Studio outline and the course administration pages behind
+ * one section nav.
  *
  * Nothing here creates or saves anything: the creation dialogs are cancelled
  * and the details form is edited without saving, so the journey leaves the
@@ -16,7 +17,7 @@ import { getCurrentTenant, gotoTenantPage, waitForAppShell } from '../utils/navi
  */
 
 const studioHome = (page: Page) => page.getByTestId('studio-home');
-const rows = (page: Page) => page.getByTestId('studio-row');
+const cards = (page: Page) => studioHome(page).getByTestId('discover-content-card');
 const courseShell = (page: Page) => page.getByTestId('studio-course-shell');
 const sectionNav = (page: Page) => page.getByTestId('course-admin-nav');
 
@@ -30,16 +31,21 @@ async function openStudio(page: Page): Promise<boolean> {
     .catch(() => false);
 }
 
-/** Opens the first listed course in Studio; false when the tenant has none. */
-async function openFirstCourse(page: Page): Promise<boolean> {
-  if (!(await openStudio(page))) return false;
-  const hasCourse = await rows(page)
+/** Waits for the card grid to settle; true when at least one card is listed. */
+async function waitForCards(page: Page): Promise<boolean> {
+  await expect(page.getByTestId('skeleton-multiplier').first()).toBeHidden({ timeout: 120_000 });
+  return cards(page)
     .first()
     .waitFor({ state: 'visible', timeout: 60_000 })
     .then(() => true)
     .catch(() => false);
-  if (!hasCourse) return false;
-  await rows(page).first().click();
+}
+
+/** Opens the first listed course in Studio; false when the tenant has none. */
+async function openFirstCourse(page: Page): Promise<boolean> {
+  if (!(await openStudio(page))) return false;
+  if (!(await waitForCards(page))) return false;
+  await cards(page).first().click();
   await expect(courseShell(page)).toBeVisible({ timeout: 120_000 });
   return true;
 }
@@ -67,11 +73,11 @@ test.describe('Journey 41: Native Studio', () => {
     await studioEntry.click();
     await expect(page).toHaveURL(new RegExp(`/platform/${tenant}/studio$`), { timeout: 60_000 });
     await expect(studioHome(page)).toBeVisible({ timeout: 120_000 });
-    await expect(page.getByRole('heading', { name: 'Studio', exact: true })).toBeVisible();
+    await expect(page.getByTestId('navbar-page-title')).toHaveText('Studio');
     expect(page.context().pages()).toHaveLength(pagesBefore);
   });
 
-  test('CP-2/CP-3: admin browses and searches the tenant courses and opens the create-course dialog', async ({
+  test('CP-2/CP-3: admin browses the course cards with the catalog filters and opens the create-course dialog', async ({
     page,
   }) => {
     if (!(await openStudio(page))) {
@@ -80,25 +86,20 @@ test.describe('Journey 41: Native Studio', () => {
       return;
     }
 
-    await expect(page.getByRole('tab', { name: 'Courses' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    const hasCourse = await rows(page)
-      .first()
-      .waitFor({ state: 'visible', timeout: 60_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (hasCourse) {
-      await expect(rows(page).first()).toHaveAttribute(
-        'href',
-        /\/studio\/courses\/course-v1[^/]+\/details$/,
-      );
+    const filters = page.getByTestId('studio-filters');
+    await expect(filters).toBeVisible();
+    await expect(filters.getByRole('checkbox', { name: 'Courses' })).toBeChecked();
+    if (await waitForCards(page)) {
+      await expect(cards(page).first()).toContainText(/course/i);
+      await expect(
+        page.getByTestId('studio-filters').getByTestId('facet-filter').first(),
+      ).toBeVisible({ timeout: 60_000 });
       await page.getByLabel('Search courses').fill('zzz-no-such-course-zzz');
-      await expect(rows(page)).toHaveCount(0);
-      await expect(page.getByText('No courses match "zzz-no-such-course-zzz".')).toBeVisible();
+      await expect(page.getByText('No courses match your filters.')).toBeVisible({
+        timeout: 60_000,
+      });
       await page.getByLabel('Search courses').fill('');
-      await expect(rows(page).first()).toBeVisible();
+      await expect(cards(page).first()).toBeVisible({ timeout: 60_000 });
     } else {
       await expect(page.getByText('No courses yet.')).toBeVisible();
     }
@@ -111,22 +112,24 @@ test.describe('Journey 41: Native Studio', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('CP-4: admin switches to programs and opens the create-program dialog', async ({ page }) => {
+  test('CP-4: admin narrows the Content filter to Programs and opens the create-program dialog', async ({
+    page,
+  }) => {
     if (!(await openStudio(page))) {
       logger.info('Studio is not available to this account — skipping');
       test.skip();
       return;
     }
 
-    await page.getByRole('tab', { name: 'Programs' }).click();
-    await expect(page).toHaveURL(/\/studio\?view=programs$/);
-    await expect(page.getByRole('tab', { name: 'Programs' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    await expect(page.getByTestId('studio-loading')).toBeHidden({ timeout: 60_000 });
-    if ((await rows(page).count()) > 0) {
-      await expect(rows(page).first()).toHaveAttribute('href', /\/programs\/[^/]+$/);
+    const filters = page.getByTestId('studio-filters');
+    await filters.getByRole('checkbox', { name: 'Programs' }).check();
+    await expect(page).toHaveURL(/\/studio\?content=courses,programs$/);
+    await filters.getByRole('checkbox', { name: 'Courses' }).uncheck();
+    await expect(page).toHaveURL(/\/studio\?content=programs$/);
+    await expect(filters.getByRole('checkbox', { name: 'Programs' })).toBeChecked();
+    await expect(filters.getByRole('checkbox', { name: 'Programs' })).toBeDisabled();
+    if (await waitForCards(page)) {
+      await expect(cards(page).first()).toContainText(/program/i);
     } else {
       await expect(page.getByText('No programs yet.')).toBeVisible();
     }
@@ -161,13 +164,28 @@ test.describe('Journey 41: Native Studio', () => {
 
     const form = page.getByTestId('course-details-form');
     await expect(form).toBeVisible({ timeout: 120_000 });
+    for (const section of [
+      'basic',
+      'schedule',
+      'pacing',
+      'details',
+      'metadata',
+      'marketing',
+      'learning-outcomes',
+      'instructors',
+      'requirements',
+      'agent',
+    ]) {
+      await expect(page.getByTestId(`course-details-${section}`)).toBeVisible();
+    }
     const save = form.getByRole('button', { name: 'Save changes' });
     await expect(save).toBeDisabled();
-    const subtitle = form.getByLabel('Subtitle');
+    const subtitle = form.getByLabel('Course Subtitle');
     const original = await subtitle.inputValue();
     await subtitle.fill(`${original} (edited)`);
     await expect(save).toBeEnabled();
-    await subtitle.fill(original);
+    await form.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(subtitle).toHaveValue(original);
     await expect(save).toBeDisabled();
   });
 
@@ -185,9 +203,6 @@ test.describe('Journey 41: Native Studio', () => {
 
     const frame = page.getByTestId('studio-frame');
     await expect(frame).toBeVisible({ timeout: 120_000 });
-    const newTab = frame.getByRole('link', { name: 'Open in a new tab' });
-    await expect(newTab).toHaveAttribute('href', /\/course\/course-v1:/);
-    await expect(newTab).toHaveAttribute('target', '_blank');
     await expect(frame.locator('iframe')).toHaveAttribute(
       'src',
       /\/ibl\/ai\/sso\/backend\/edx\/login\?code=[^&]+&redirect_url=[^&]*%2Fcourse%2Fcourse-v1/,

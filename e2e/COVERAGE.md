@@ -1,6 +1,6 @@
 # SkillsAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-11-23 | 294 checkpoints | 40 journeys | 100% covered
+> Last updated: 2026-11-27 | 295 checkpoints | 40 journeys | 100% covered
 
 ## How This Works
 
@@ -174,7 +174,7 @@ When adding a new page or modifying an existing user flow:
 - [x] Clicking a program card navigates to the program detail page at `/programs/[program_id]`
 - [x] Program detail page displays the program name heading and card image
 - [x] Browser back from the detail page returns to /profile/programs
-- [x] Admin users see About, Courses, and Settings tabs with About selected by default _(admin only)_
+- [x] About and Courses tabs sit in an underlined tab bar like the course about page (About selected by default); admins also get a Settings tab
 - [x] Settings tab displays form sections: Basic Information, Pricing & Dates, Visibility & Access, Images, Social & Promotion _(admin only)_
 - [x] Switching between About → Courses → Settings tabs updates content correctly _(admin only)_
 - [x] Clicking a course card on the program detail page navigates to the course page
@@ -461,20 +461,21 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 32: Program Detail Page (10 checkpoints) — `journeys/32-program-detail-page.spec.ts`
+## Journey 32: Program Detail Page (11 checkpoints) — `journeys/32-program-detail-page.spec.ts`
 
-**Source files:** `app/programs/[program_id]/page.tsx`, `app/profile/programs/page.tsx`, `components/discover-content-card.tsx`
+**Source files:** `app/programs/[program_id]/page.tsx`, `app/profile/programs/page.tsx`, `components/discover-content-card.tsx`, `app/platform/[tenant]/programs/[program_id]/page.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx`
 
 - [x] Clicking a profile > programs card navigates to `/programs/[program_id]` and renders the page
 - [x] Clicking a discover program card navigates to `/programs/[program_id]` and renders the page
 - [x] Program name heading and card image are visible on the detail page
-- [x] Admin users see About, Courses, and Settings tabs with About selected by default _(admin only)_
+- [x] About and Courses tabs sit in an underlined tab bar like the course about page (About selected by default); admins also get a Settings tab
 - [x] Tab switching About → Courses → Settings updates `aria-selected` and tab content _(admin only)_
 - [x] Settings tab renders Basic Information, Pricing & Dates, Visibility & Access, Images, Social & Promotion sections plus Save button _(admin only)_
-- [x] Non-admin / non-tenant view renders the program courses list (or empty state) directly without tabs
+- [x] Every viewer gets the About and Courses tabs; the Courses tab lists the program courses (or the empty state); non-admins get no Settings tab
 - [x] Clicking a course card on the program page navigates to `/courses/[course_id]`
 - [x] CTA button shows "Enroll Now" or "Purchase Now" for non-enrolled or paywalled users _(state-dependent)_
 - [x] Direct navigation to `/programs/[program_id]` renders the page
+- [x] The About section (banner, description, topic/tag chips) is shown to every viewer; admins get it on the About tab, everyone else above the course list
 
 ---
 
@@ -608,13 +609,13 @@ Skips when the launcher is not shown (mentor sidebar hidden on the tenant).
 
 ## Journey 41: Native Studio (8 checkpoints) — `journeys/41-native-studio.spec.ts`
 
-**Source files:** `app/platform/[tenant]/studio/page.tsx`, `app/platform/[tenant]/studio/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/details/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/outline/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/configuration/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/instructor/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/gradebook/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/analytics/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/monetization/page.tsx`, `app/studio/page.tsx`, `components/studio/studio-home.tsx`, `components/studio/studio-access-guard.tsx`, `components/studio/studio-course-shell.tsx`, `components/studio/course-details-form.tsx`, `components/studio/studio-frame.tsx`, `components/studio/program-creation-modal.tsx`, `components/course-creation/course-creation-form.tsx`, `components/course-creation/course-creation-modal.tsx`, `components/app-sidebar/index.tsx`, `hooks/course-creation/use-course-creation.ts`, `services/studio.ts`, `utils/studio.ts`
+**Source files:** `app/platform/[tenant]/studio/page.tsx`, `app/platform/[tenant]/studio/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/details/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/outline/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/configuration/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/instructor/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/gradebook/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/analytics/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/monetization/page.tsx`, `app/studio/page.tsx`, `components/studio/studio-home.tsx`, `components/studio/studio-access-guard.tsx`, `components/studio/studio-course-shell.tsx`, `components/studio/course-details-form.tsx`, `components/studio/studio-frame.tsx`, `components/studio/program-creation-modal.tsx`, `components/course-creation/course-creation-form.tsx`, `components/course-creation/course-creation-modal.tsx`, `components/app-sidebar/index.tsx`, `hooks/course-creation/use-course-creation.ts`, `services/studio.ts`, `utils/studio.ts`, `components/studio/tags-input.tsx`, `components/studio/studio-content-filter.tsx`, `components/studio/audience-select.tsx`, `hooks/studio/use-studio-asset-upload.ts`, `components/discover-facets-filter.tsx`, `components/discover-filter-drawer.tsx`, `hooks/discover/use-discover.ts`, `components/nav-bar.tsx`
 
-- [x] Admin's sidebar Studio entry opens /platform/<tenant>/studio inside the LMS (no new tab) and shows the Studio home
-- [x] Courses view lists the tenant's courses, each linking to its Studio details page; searching filters the list and a term with no match shows the no-match state
+- [x] Admin's sidebar Studio entry opens /platform/<tenant>/studio inside the LMS (no new tab); the navbar title reads "Studio"
+- [x] Courses view lists the tenant's courses as catalog cards beside the filters (Content checkboxes for Courses / Programs above the catalog's facets); searching narrows the grid and a term with no match shows the no-match state
 - [x] Create Course opens the creation dialog with the course name and description fields; Cancel closes it
-- [x] Programs tab switches the list to ?view=programs with program rows linking to the program page; Create Program derives the program ID from the name and Cancel closes it
-- [x] Opening a course lands on /studio/courses/<course-id>/details inside the Studio course shell: Studio breadcrumb and the section nav (Details, Outline, Grades, Settings) with Details active
-- [x] The details form is filled from the course settings with Save changes disabled; editing a field enables it and reverting the edit disables it again
-- [x] Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host, and "Open in a new tab" links to that page
+- [x] Checking Programs in the Content filter lists both types (?content=courses,programs); unchecking Courses leaves programs only, with the last box locked; program cards open /programs/<program_id>; Create Program derives the program ID from the name and Cancel closes it
+- [x] Opening a course card lands on /studio/courses/<course-id>/details inside the Studio course shell: Studio breadcrumb and the section nav (Details, Outline, Grades, Settings) with Details active
+- [x] The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard changes reverts it
+- [x] Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host
 - [x] Settings shows the course configuration (credentials + advanced settings) inside Studio; the Studio breadcrumb returns to the Studio home

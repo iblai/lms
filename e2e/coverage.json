@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-23",
+  "lastUpdated": "2026-11-27",
   "summary": {
-    "totalCheckpoints": 294,
-    "coveredCheckpoints": 294,
+    "totalCheckpoints": 295,
+    "coveredCheckpoints": 295,
     "percent": 100,
     "totalJourneys": 40
   },
@@ -1572,7 +1572,9 @@
       "sourceFiles": [
         "app/programs/[program_id]/page.tsx",
         "app/profile/programs/page.tsx",
-        "components/discover-content-card.tsx"
+        "components/discover-content-card.tsx",
+        "app/platform/[tenant]/programs/[program_id]/page.tsx",
+        "app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx"
       ],
       "checkpoints": [
         {
@@ -1607,7 +1609,7 @@
         },
         {
           "id": "pdp-07",
-          "description": "Non-admin / non-tenant view renders the courses list (or empty state) directly",
+          "description": "Every viewer gets the About and Courses tabs; the Courses tab lists the program courses (or the empty state); non-admins get no Settings tab",
           "status": "covered"
         },
         {
@@ -1623,6 +1625,11 @@
         {
           "id": "pdp-10",
           "description": "Direct navigation to /programs/[id] renders the page",
+          "status": "covered"
+        },
+        {
+          "id": "pdp-11",
+          "description": "The About section (banner, description, topic/tag chips) is shown to every viewer; admins get it on the About tab, everyone else above the course list",
           "status": "covered"
         }
       ]
@@ -1974,17 +1981,25 @@
         "components/app-sidebar/index.tsx",
         "hooks/course-creation/use-course-creation.ts",
         "services/studio.ts",
-        "utils/studio.ts"
+        "utils/studio.ts",
+        "components/studio/tags-input.tsx",
+        "components/discover-facets-filter.tsx",
+        "components/discover-filter-drawer.tsx",
+        "hooks/discover/use-discover.ts",
+        "components/nav-bar.tsx",
+        "components/studio/studio-content-filter.tsx",
+        "components/studio/audience-select.tsx",
+        "hooks/studio/use-studio-asset-upload.ts"
       ],
       "checkpoints": [
         {
           "id": "native-studio-01",
-          "description": "Admin's sidebar Studio entry opens /platform/<tenant>/studio inside the LMS (no new tab) and shows the Studio home",
+          "description": "Admin's sidebar Studio entry opens /platform/<tenant>/studio inside the LMS (no new tab); the navbar title reads \"Studio\"",
           "status": "covered"
         },
         {
           "id": "native-studio-02",
-          "description": "Courses view lists the tenant's courses, each linking to its Studio details page; searching filters the list and a term with no match shows the no-match state",
+          "description": "Courses view lists the tenant's courses as catalog cards beside the filters (Content checkboxes for Courses / Programs above the catalog's facets); searching narrows the grid and a term with no match shows the no-match state",
           "status": "covered"
         },
         {
@@ -1994,22 +2009,22 @@
         },
         {
           "id": "native-studio-04",
-          "description": "Programs tab switches the list to ?view=programs with program rows linking to the program page; Create Program derives the program ID from the name and Cancel closes it",
+          "description": "Checking Programs in the Content filter lists both types (?content=courses,programs); unchecking Courses leaves programs only, with the last box locked; program cards open /programs/<program_id>; Create Program derives the program ID from the name and Cancel closes it",
           "status": "covered"
         },
         {
           "id": "native-studio-05",
-          "description": "Opening a course lands on /studio/courses/<course-id>/details inside the Studio course shell: Studio breadcrumb and the section nav (Details, Outline, Grades, Settings) with Details active",
+          "description": "Opening a course card lands on /studio/courses/<course-id>/details inside the Studio course shell: Studio breadcrumb and the section nav (Details, Outline, Grades, Settings) with Details active",
           "status": "covered"
         },
         {
           "id": "native-studio-06",
-          "description": "The details form is filled from the course settings with Save changes disabled; editing a field enables it and reverting the edit disables it again",
+          "description": "The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard changes reverts it",
           "status": "covered"
         },
         {
           "id": "native-studio-07",
-          "description": "Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host, and \"Open in a new tab\" links to that page",
+          "description": "Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host",
           "status": "covered"
         },
         {

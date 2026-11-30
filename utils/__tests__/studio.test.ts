@@ -12,13 +12,15 @@ vi.mock('@/lib/config', () => ({
 import {
   edxSsoLoginUrl,
   fromDateInputValue,
-  isSameSite,
+  fromDateTimeInputValue,
   isValidProgramId,
+  parseStudioViews,
   programIdFromName,
   studioAuthoringUrl,
   studioBasePath,
   studioCoursePath,
   toDateInputValue,
+  toDateTimeInputValue,
 } from '../studio';
 
 const COURSE_KEY = 'course-v1:org+CS101+2026';
@@ -80,13 +82,44 @@ describe('date input conversion', () => {
   });
 });
 
-describe('isSameSite', () => {
-  it('matches hosts under the same registrable domain', () => {
-    expect(isSameSite('https://skillsai.iblai.org/x', 'https://apps.learn.iblai.org/y')).toBe(true);
+describe('datetime-local conversion', () => {
+  const iso = '2026-06-19T19:28:12Z';
+  const local = () => {
+    const date = new Date(iso);
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+      date.getHours(),
+    )}:${pad(date.getMinutes())}`;
+  };
+
+  it('shows a timestamp in the local timezone and nothing for unset or junk', () => {
+    expect(toDateTimeInputValue(iso)).toBe(local());
+    expect(toDateTimeInputValue(null)).toBe('');
+    expect(toDateTimeInputValue('')).toBe('');
+    expect(toDateTimeInputValue('soon')).toBe('');
   });
 
-  it('rejects hosts on different sites and unparsable URLs', () => {
-    expect(isSameSite('http://localhost:3002/x', 'https://apps.learn.iblai.org/y')).toBe(false);
-    expect(isSameSite('not a url', 'https://apps.learn.iblai.org/y')).toBe(false);
+  it('keeps the original timestamp while the local minute is unchanged', () => {
+    expect(fromDateTimeInputValue(local(), iso)).toBe(iso);
+  });
+
+  it('stores a changed local time as a UTC timestamp without milliseconds', () => {
+    const changed = fromDateTimeInputValue('2026-07-01T09:30', iso);
+    expect(changed).toBe(new Date('2026-07-01T09:30').toISOString().replace(/\.\d{3}Z$/, 'Z'));
+    expect(fromDateTimeInputValue('', iso)).toBeNull();
+    expect(fromDateTimeInputValue('not a date', null)).toBeNull();
+  });
+});
+
+describe('parseStudioViews', () => {
+  it('reads the content types in a fixed order and drops unknown ones', () => {
+    expect(parseStudioViews('programs,courses')).toEqual(['courses', 'programs']);
+    expect(parseStudioViews('programs,pathways')).toEqual(['programs']);
+  });
+
+  it('defaults to courses', () => {
+    expect(parseStudioViews(null)).toEqual(['courses']);
+    expect(parseStudioViews('')).toEqual(['courses']);
+    expect(parseStudioViews('nonsense')).toEqual(['courses']);
   });
 });

@@ -300,6 +300,8 @@ export function NavBar() {
   const isCatalogPage = /\/discover\/?$/.test(pathname?.split('?')[0] ?? '');
   const isNotificationsPage = /\/notifications(\/|$)/.test(pathname?.split('?')[0] ?? '');
   const isAnalyticsPage = /\/analytics(\/|$)/.test(pathname?.split('?')[0] ?? '');
+  // Only the Studio home: a course inside Studio shows its own title above.
+  const isStudioHomePage = /\/studio\/?$/.test(pathname?.split('?')[0] ?? '');
   // const isOnboardingPage = /\/onboarding\/?$/.test(pathname?.split('?')[0] ?? '');
 
   // Which onboarding the page is showing an admin — the member flow by default
@@ -366,6 +368,7 @@ export function NavBar() {
           title gets extra left padding on tablet/desktop to line up with
           it (mobile keeps the default alignment). */}
       {isAnalyticsPage && <NavbarTitle label="Analytics" className="md:pl-3" />}
+      {isStudioHomePage && <NavbarTitle label="Studio" />}
 
       {additionalLeftHeaderMenuItems.length > 0 && (
         <nav className="ml-2 hidden h-full items-center space-x-6 md:flex">

@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
 import { useLazyGetEdxSSOTokenQuery } from '@/services/edx-sso';
 import { getUserName } from '@/utils/helpers';
-import { edxSsoLoginUrl, isSameSite, studioAuthoringUrl } from '@/utils/studio';
+import { edxSsoLoginUrl, studioAuthoringUrl } from '@/utils/studio';
 
 /**
  * Studio's own authoring page for a course (outline, units, xblocks), embedded.
@@ -16,11 +15,6 @@ export function StudioFrame({ courseId }: { courseId: string }) {
   const authoringUrl = studioAuthoringUrl(courseId);
   const [frameUrl, setFrameUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [crossSite, setCrossSite] = useState(false);
-
-  useEffect(() => {
-    setCrossSite(!isSameSite(window.location.href, authoringUrl));
-  }, [authoringUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,26 +38,9 @@ export function StudioFrame({ courseId }: { courseId: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="studio-frame">
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-2">
-        <p className="text-sm text-gray-500">
-          {crossSite
-            ? 'If the outline does not load, your browser is blocking Studio inside this page. Open it in a new tab instead.'
-            : 'Build the course outline, units and components.'}
-        </p>
-        <a
-          href={authoringUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-amber-700 hover:text-amber-800"
-        >
-          Open in a new tab
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-        </a>
-      </div>
       {failed ? (
         <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-gray-600">
-          We couldn&apos;t sign you into Studio here. Use &ldquo;Open in a new tab&rdquo; to edit
-          the outline.
+          We couldn&apos;t sign you into Studio here. Please reload the page to try again.
         </div>
       ) : frameUrl ? (
         <iframe

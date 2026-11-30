@@ -492,6 +492,17 @@ describe('NavBar', () => {
       expect(screen.getByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
     });
 
+    it('shows "Studio" on the Studio home only', () => {
+      mockPathname = '/platform/test-tenant/studio';
+      const { unmount } = render(<NavBar />);
+      expect(screen.getByRole('heading', { name: 'Studio' })).toBeInTheDocument();
+      unmount();
+
+      mockPathname = '/platform/test-tenant/studio/courses/course-v1%3Aorg%2BC1%2B2026/details';
+      render(<NavBar />);
+      expect(screen.queryByRole('heading', { name: 'Studio' })).not.toBeInTheDocument();
+    });
+
     it('shows "Analytics" on analytics pages (including sub-pages) with extra left padding on md+', () => {
       mockPathname = '/platform/test-tenant/analytics/users';
       render(<NavBar />);
