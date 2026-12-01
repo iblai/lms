@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.106.1](https://github.com/iblai/lms/compare/skills-v0.106.0...skills-v0.106.1) (2026-11-26)
+
+### Bug Fixes
+
+* **course-about:** render overview lists and hide empty About/Syllabus cards ([836cf21](https://github.com/iblai/lms/commit/836cf217d3cf2c51c96700b44a53aacea93be7d1))
+
+## [0.106.0](https://github.com/iblai/lms/compare/skills-v0.105.1...skills-v0.106.0) (2026-11-25)
+
+### Features
+
+* iblai-js bumped to 3.1.0 ([3d918b9](https://github.com/iblai/lms/commit/3d918b9ba5196cc2ea273060a06607da06cda30f))
+
+## [0.105.1](https://github.com/iblai/lms/compare/skills-v0.105.0...skills-v0.105.1) (2026-11-25)
+
+### Chores
+
+* **deps:** upgrade @iblai/iblai-js to 3.0.3 ([d7d8172](https://github.com/iblai/lms/commit/d7d81722efcde8d9ff984c1d91057281b08e18a7))
+
+## [0.105.0](https://github.com/iblai/lms/compare/skills-v0.104.5...skills-v0.105.0) (2026-11-24)
+
+### Features
+
+* **agent-tab:** embed assessment mentors straight from the course outline ([5998422](https://github.com/iblai/lms/commit/59984224a9fe9cf957771f6af15659674cef53f8))
+* **agent-tab:** embed assessment mentors straight from the course outline ([d7aff6a](https://github.com/iblai/lms/commit/d7aff6a1b342c54acabef2b9211ce49a5e49b48a))
+
+### Chores
+
+* package version reinitialized ([c36a27e](https://github.com/iblai/lms/commit/c36a27e60176146201222fe96fd3319a40ba4717))
+* package version updated for dev test ([d2f9b73](https://github.com/iblai/lms/commit/d2f9b736b8df86649d908db31e195fe99397ba87))
+
 ## [0.104.5](https://github.com/iblai/lms/compare/skills-v0.104.4...skills-v0.104.5) (2026-11-19)
 
 ### Bug Fixes
