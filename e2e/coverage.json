@@ -2,10 +2,10 @@
   "version": 2,
   "lastUpdated": "2026-12-01",
   "summary": {
-    "totalCheckpoints": 298,
-    "coveredCheckpoints": 298,
+    "totalCheckpoints": 307,
+    "coveredCheckpoints": 307,
     "percent": 100,
-    "totalJourneys": 40
+    "totalJourneys": 41
   },
   "journeys": [
     {
@@ -254,7 +254,8 @@
         "app/platform/[tenant]/course-content/[course_id]/discussion/_components/discussion-html.tsx",
         "services/course-home.ts",
         "services/discussions.ts",
-        "utils/course-outline-links.ts"
+        "utils/course-outline-links.ts",
+        "app/platform/[tenant]/course-content/[course_id]/instructor/_components/certificates-section.tsx"
       ],
       "checkpoints": [
         {
@@ -299,7 +300,7 @@
         },
         {
           "id": "tabs-09",
-          "description": "Administration area (staff) renders natively behind one \"Administration\" tab — a grouped section nav (Overview · Grades · Membership · Cohorts · Extensions · Attempts · Reports · Analytics · Settings · Authoring), overview stat cards, and ?section= deep links",
+          "description": "Administration area (staff) renders natively behind one \"Administration\" tab — a grouped section nav (Overview · Grades · Membership · Cohorts · Extensions · Attempts · Certificates · Reports · Analytics · Settings · Authoring), overview stat cards, and ?section= deep links",
           "status": "covered"
         },
         {
@@ -1976,9 +1977,101 @@
       ]
     },
     {
+      "id": "certificates-admin",
+      "name": "Certificates (admin)",
+      "spec": "41-certificates-admin.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenant]/certificates/page.tsx",
+        "app/platform/[tenant]/certificates/[credential_id]/page.tsx",
+        "app/certificates/page.tsx",
+        "app/certificates/[credential_id]/page.tsx",
+        "app/credentials/[credential_id]/page.tsx",
+        "components/app-sidebar/index.tsx",
+        "components/certificates/certificates-list.tsx",
+        "components/certificates/credential-detail.tsx",
+        "components/certificates/credential-form-dialog.tsx",
+        "components/certificates/catalog-item-picker.tsx",
+        "components/certificates/issue-certificate-dialog.tsx",
+        "components/certificates/user-picker.tsx",
+        "components/certificates/issued-certificates-table.tsx",
+        "components/certificates/revoke-certificate-dialog.tsx",
+        "components/certificates/delete-credential-dialog.tsx",
+        "components/certificates/certificate-ui.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/instructor/_components/certificates-section.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-dashboard.tsx",
+        "hooks/certificates/use-certificates-admin-access.ts",
+        "hooks/use-debounced-value.ts",
+        "services/credentials.ts",
+        "services/platform.ts",
+        "utils/certificates.ts",
+        "components/certificates/certificate-card.tsx",
+        "components/certificates/public-certificate.tsx",
+        "constants/global.ts",
+        "providers/index.tsx",
+        "hooks/certificates/use-certificate-facets.ts",
+        "components/discover-filter-drawer.tsx",
+        "components/discover-facets-filter.tsx",
+        "components/certificates/public-certificate-page.tsx",
+        "lib/utils/certificate-seo.ts",
+        "lib/certificate-social-image.tsx",
+        "app/certificates/[credential_id]/opengraph-image.tsx",
+        "app/certificates/[credential_id]/twitter-image.tsx",
+        "app/credentials/[credential_id]/opengraph-image.tsx",
+        "app/credentials/[credential_id]/twitter-image.tsx",
+        "app/platform/[tenant]/credentials/[credential_id]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "cert-01",
+          "description": "Sidebar shows a Certificates entry to platform / department admins (between Studio and Analytics) that opens /platform/<tenant>/certificates",
+          "status": "covered"
+        },
+        {
+          "id": "cert-02",
+          "description": "Certificates page shows the tenant's certificates as cards (a miniature of the certificate as a learner receives it, type, name, attachments; the card opens the certificate, where it is edited or deleted) or the empty state, with search and a Create certificate button",
+          "status": "covered"
+        },
+        {
+          "id": "cert-03",
+          "description": "Create Certificate dialog offers name, description, a type (Course certificate or Program certificate), the auto-issue signal and a picker for the courses or programs that type attaches to (switching the type swaps the picker), with no issuer or badge image to fill in; Create Certificate stays disabled until it is filled and Cancel closes it",
+          "status": "covered"
+        },
+        {
+          "id": "cert-04",
+          "description": "Creating a certificate attached to a course adds it to the list; its page shows the type, where it is earned, an empty issued list and an enabled Issue button; Delete removes it",
+          "status": "covered"
+        },
+        {
+          "id": "cert-05",
+          "description": "Issue certificate dialog pre-selects the only attachment, finds a learner in the platform directory, issues it (success summary) and the copy appears Active; Revoke needs a reason and marks the copy Revoked with the reason",
+          "status": "covered"
+        },
+        {
+          "id": "cert-06",
+          "description": "Course Administration → Certificates section lists the certificates attached to the course with their issued copies, an Issue button each, a Create certificate button and a link to all certificates (or the no-certificate notice)",
+          "status": "covered"
+        },
+        {
+          "id": "cert-07",
+          "description": "An issued copy's public link (View public certificate, /certificates/<id> and its /credentials/<id> alias) shows the certificate with the organisation logo, the course and a Verified badge to a signed-out visitor, without the app chrome; someone signed in here is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>); once revoked it shows Certificate not found",
+          "status": "covered"
+        },
+        {
+          "id": "cert-08",
+          "description": "Certificates page filters the cards from a Discover-style sidebar (Type, Course, Program, Pathway and Awarded facets with counts and a term search; a Filter drawer on small screens), shows the selection as removable chips with Clear filters",
+          "status": "covered"
+        },
+        {
+          "id": "cert-09",
+          "description": "A shared certificate link is ready for social networks and search: canonical /certificates URL, Open Graph and Twitter tags with a generated 1200x630 certificate image, indexable while valid, plus Share on LinkedIn / Facebook / X buttons; Add to LinkedIn Profile is offered only inside the app, to people signed in here",
+          "status": "covered"
+        }
+      ]
+    },
+    {
       "id": "native-studio",
       "name": "Native Studio",
-      "spec": "41-native-studio.spec.ts",
+      "spec": "42-native-studio.spec.ts",
       "sourceFiles": [
         "app/platform/[tenant]/studio/page.tsx",
         "app/platform/[tenant]/studio/layout.tsx",

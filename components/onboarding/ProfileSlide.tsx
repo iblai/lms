@@ -3,7 +3,8 @@
 import type React from 'react';
 
 import { motion } from 'framer-motion';
-import { Upload, Linkedin, Twitter, Facebook, Check } from 'lucide-react';
+import { Upload, Check } from 'lucide-react';
+import { FacebookIcon, LinkedInIcon, XIcon } from '@/components/icons/social-icons';
 import Image from 'next/image';
 import type { ProfileSlideProps } from './types';
 import { useContext } from 'react';
@@ -96,7 +97,7 @@ export default function ProfileSlide({ isDragging, setIsDragging }: ProfileSlide
                 </label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                    <Linkedin className="h-4 w-4 text-gray-400 sm:h-5 sm:w-5" />
+                    <LinkedInIcon className="h-4 w-4 text-gray-400 sm:h-5 sm:w-5" />
                   </div>
                   <input
                     type="text"
@@ -119,7 +120,7 @@ export default function ProfileSlide({ isDragging, setIsDragging }: ProfileSlide
                 </label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                    <Twitter className="h-4 w-4 text-gray-400 sm:h-5 sm:w-5" />
+                    <XIcon className="h-4 w-4 text-gray-400 sm:h-5 sm:w-5" />
                   </div>
                   <input
                     type="text"
@@ -142,7 +143,7 @@ export default function ProfileSlide({ isDragging, setIsDragging }: ProfileSlide
                 </label>
                 <div className="relative">
                   <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                    <Facebook className="h-4 w-4 text-gray-400 sm:h-5 sm:w-5" />
+                    <FacebookIcon className="h-4 w-4 text-gray-400 sm:h-5 sm:w-5" />
                   </div>
                   <input
                     type="text"

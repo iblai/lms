@@ -430,6 +430,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
       'Cohorts',
       'Extensions',
       'Attempts',
+      'Certificates',
       'Reports',
       'Settings',
     ]) {

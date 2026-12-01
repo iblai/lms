@@ -156,9 +156,11 @@ vi.mock('@iblai/iblai-js/web-containers/next', () => ({
     currentSPA,
     showGradebookTab,
     onAccountDeleted,
+    certificateUrl,
   }: any) =>
     isOpen ? (
       <div
+        data-certificate-url={certificateUrl?.('a 1')}
         data-testid="profile-modal"
         data-tab={targetTab}
         data-tenant={params.tenantKey}
@@ -451,6 +453,46 @@ describe('AppSidebar', () => {
     });
   });
 
+  describe('Certificates gate', () => {
+    it('hides Certificates for non-admins', () => {
+      render(<AppSidebar />);
+      expect(screen.queryByTestId('section-certificates')).not.toBeInTheDocument();
+    });
+
+    it('shows Certificates to platform admins, between Studio and Analytics, and routes to the page', () => {
+      vi.mocked(useGetDepartmentMemberCheckQuery).mockReturnValue({
+        data: { is_platform_admin: true, is_department_admin: false },
+      } as any);
+      mockRbacPermissions = ['/platforms/test-tenant/#can_view_analytics'];
+      render(<AppSidebar />);
+      const ids = Array.from(screen.getByTestId('sections').children).map((node) =>
+        node.getAttribute('data-testid'),
+      );
+      expect(ids.indexOf('section-certificates')).toBe(ids.indexOf('section-studio') + 1);
+      expect(ids.indexOf('menu-analytics')).toBe(ids.indexOf('section-certificates') + 1);
+      fireEvent.click(expandedRow('certificates'));
+      expect(mockPush).toHaveBeenCalledWith('/platform/test-tenant/certificates');
+      expect(mockOnAfterNav).toHaveBeenCalled();
+    });
+
+    it('shows Certificates to department admins', () => {
+      vi.mocked(useGetDepartmentMemberCheckQuery).mockReturnValue({
+        data: { is_platform_admin: false, is_department_admin: true },
+      } as any);
+      render(<AppSidebar />);
+      expect(screen.getByTestId('section-certificates')).toBeInTheDocument();
+    });
+
+    it('marks Certificates active on its own pages', () => {
+      vi.mocked(useGetDepartmentMemberCheckQuery).mockReturnValue({
+        data: { is_platform_admin: true, is_department_admin: false },
+      } as any);
+      mockPathname = '/platform/test-tenant/certificates/abc';
+      render(<AppSidebar />);
+      expect(expandedRow('certificates').className).toContain('bg-[#eef6fc]');
+    });
+  });
+
   describe('Analytics gate', () => {
     it('hides Analytics when the config flag is off, even with RBAC access', () => {
       vi.mocked(config.settings.aiAnalyticsHeaderMenuEnabled).mockReturnValue(false);
@@ -591,9 +633,10 @@ describe('AppSidebar', () => {
       mockLearnerMode.isInstructorMode = false;
     });
 
-    it('hides Studio and Analytics', () => {
+    it('hides Studio, Certificates and Analytics', () => {
       render(<AppSidebar />);
       expect(screen.queryByTestId('section-studio')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('section-certificates')).not.toBeInTheDocument();
       expect(screen.queryByTestId('menu-analytics')).not.toBeInTheDocument();
     });
 
@@ -716,6 +759,10 @@ describe('AppSidebar — Billing by URL', () => {
   it('opens the profile modal on Billing when the URL asks for it', () => {
     render(<AppSidebar />);
     expect(screen.getByTestId('profile-modal')).toHaveAttribute('data-tab', 'billing');
+    expect(screen.getByTestId('profile-modal')).toHaveAttribute(
+      'data-certificate-url',
+      `${window.location.origin}/certificates/a%201`,
+    );
   });
 
   it('drops profileTab from the URL when that modal closes', () => {
@@ -776,11 +823,26 @@ describe('AppSidebar — free-trial gate', () => {
     expect(screen.getByTestId('sidebar-footer')).toHaveAttribute('data-show-trial-gated', 'true');
   });
 
-  it('shows Studio and Analytics to a trial user who is not an admin', () => {
+  it('shows Studio, Certificates and Analytics to a trial user who is not an admin', () => {
     render(<AppSidebar />);
     expect(screen.getByTestId('section-studio')).toBeInTheDocument();
+    expect(screen.getByTestId('section-certificates')).toBeInTheDocument();
     expect(screen.getByTestId('section-analytics')).toBeInTheDocument();
     expect(screen.queryByTestId('menu-analytics')).not.toBeInTheDocument();
+  });
+
+  it('routes Certificates through the gate instead of navigating', () => {
+    render(<AppSidebar />);
+    fireEvent.click(expandedRow('certificates'));
+    expect(mockExecuteWithTrialCheck).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('navigates to Certificates once the gate lets the action through', () => {
+    mockExecuteWithTrialCheck.mockImplementation((action: () => unknown) => action());
+    render(<AppSidebar />);
+    fireEvent.click(expandedRow('certificates'));
+    expect(mockPush).toHaveBeenCalledWith('/platform/test-tenant/certificates');
   });
 
   it('routes a footer admin action through the gate instead of opening the sheet', () => {
@@ -830,6 +892,7 @@ describe('AppSidebar — free-trial gate', () => {
     render(<AppSidebar />);
     expect(screen.getByTestId('sidebar-footer')).toHaveAttribute('data-show-trial-gated', 'false');
     expect(screen.queryByTestId('section-studio')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('section-certificates')).not.toBeInTheDocument();
     expect(screen.queryByTestId('section-analytics')).not.toBeInTheDocument();
   });
 

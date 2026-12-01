@@ -3,13 +3,15 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
 
-// Mock lucide-react icons
+// Mock the icons
 vi.mock('lucide-react', () => ({
-  Facebook: () => <span data-testid="facebook-icon">Facebook</span>,
-  Linkedin: () => <span data-testid="linkedin-icon">Linkedin</span>,
-  Twitter: () => <span data-testid="twitter-icon">Twitter</span>,
   Edit2: () => <span data-testid="edit2-icon">Edit2</span>,
   Edit: () => <span data-testid="edit-icon">Edit</span>,
+}));
+vi.mock('@/components/icons/social-icons', () => ({
+  FacebookIcon: () => <span data-testid="facebook-icon">Facebook</span>,
+  LinkedInIcon: () => <span data-testid="linkedin-icon">Linkedin</span>,
+  XIcon: () => <span data-testid="twitter-icon">X</span>,
 }));
 
 // Mock helpers
@@ -75,9 +77,13 @@ vi.mock('@/features/rbac', () => ({
 
 // Mock UserProfileModal
 vi.mock('@iblai/iblai-js/web-containers/next', () => ({
-  UserProfileModal: ({ isOpen, onClose, targetTab }: any) =>
+  UserProfileModal: ({ isOpen, onClose, targetTab, certificateUrl }: any) =>
     isOpen ? (
-      <div data-testid="user-profile-modal" data-target-tab={targetTab}>
+      <div
+        data-testid="user-profile-modal"
+        data-target-tab={targetTab}
+        data-certificate-url={certificateUrl?.('a 1')}
+      >
         UserProfileModal
         <button onClick={onClose} data-testid="close-modal-btn">
           Close
@@ -303,6 +309,10 @@ describe('PublicProfilePage', () => {
   it('shows UserProfileModal when isUserProfileOpen is true', () => {
     renderWithContext(true, 'basic');
     expect(screen.getByTestId('user-profile-modal')).toBeInTheDocument();
+    expect(screen.getByTestId('user-profile-modal')).toHaveAttribute(
+      'data-certificate-url',
+      `${window.location.origin}/certificates/a%201`,
+    );
   });
 
   it('hides UserProfileModal when isUserProfileOpen is false', () => {

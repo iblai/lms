@@ -15,6 +15,9 @@ vi.mock('../attempts-section', () => ({
   AttemptsSection: () => <div data-testid="attempts" />,
 }));
 vi.mock('../reports-section', () => ({ ReportsSection: () => <div data-testid="reports" /> }));
+vi.mock('../certificates-section', () => ({
+  CertificatesSection: () => <div data-testid="certificates" />,
+}));
 
 import {
   DASHBOARD_SECTIONS,
@@ -35,6 +38,7 @@ describe('InstructorDashboard', () => {
       'cohorts',
       'extensions',
       'attempts',
+      'certificates',
       'reports',
     ]);
   });

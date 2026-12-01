@@ -13,6 +13,7 @@ import {
   CirclePlay,
   Coins,
   ClipboardList,
+  FileBadge,
   Lightbulb,
   ListTree,
   Maximize,
@@ -601,6 +602,7 @@ export default function CourseContentLayout({
         cohorts: Users,
         extensions: CalendarDays,
         attempts: UserCog,
+        certificates: FileBadge,
         reports: ChartNoAxesColumn,
       } as const;
       DASHBOARD_SECTIONS.filter((section) => section.key !== 'overview').forEach((section) => {

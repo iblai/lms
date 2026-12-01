@@ -65,3 +65,22 @@ export interface UserMetadata {
   public_metadata: PublicMetadata;
   is_profile_public: boolean;
 }
+
+/** One row of DM's `/api/core/platform/users/` listing. */
+export interface PlatformUser {
+  user_id: number;
+  username: string;
+  email: string;
+  name: string;
+  platform_key?: string;
+  is_admin?: boolean;
+  is_staff?: boolean;
+  active?: boolean;
+}
+
+export interface PlatformUsersResponse {
+  count: number;
+  next_page: number | null;
+  previous_page: number | null;
+  results: PlatformUser[];
+}

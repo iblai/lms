@@ -3,7 +3,7 @@ import { logger } from '@iblai/iblai-js/playwright';
 import { getCurrentTenant, gotoTenantPage, waitForAppShell } from '../utils/navigation';
 
 /**
- * Journey 41: Native Studio
+ * Journey 42: Native Studio
  *
  * The sidebar's Studio entry opens Studio inside the LMS instead of the Studio
  * host: the tenant's courses and programs as catalog cards with the catalog's
@@ -50,7 +50,7 @@ async function openFirstCourse(page: Page): Promise<boolean> {
   return true;
 }
 
-test.describe('Journey 41: Native Studio', () => {
+test.describe('Journey 42: Native Studio', () => {
   test.setTimeout(300_000);
 
   test('CP-1: admin opens Studio from the sidebar and stays inside the LMS', async ({ page }) => {

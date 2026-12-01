@@ -46,6 +46,15 @@ const isErrorObject = (data: unknown): data is { detail?: string; message?: stri
   return typeof data === 'object' && data !== null && ('detail' in data || 'message' in data);
 };
 
+/** DM's own envelope for a refused write: `{ status: { success: false, description } }`. */
+const statusDescription = (data: unknown): string | null => {
+  if (typeof data !== 'object' || data === null || !('status' in data)) return null;
+  const status = (data as { status: unknown }).status;
+  if (typeof status !== 'object' || status === null) return null;
+  const description = (status as { description?: unknown }).description;
+  return typeof description === 'string' && description ? description : null;
+};
+
 /**
  * DRF-style validation errors (`{ field_errors: { field: { developer_message } } }`),
  * as the Open edX discussion API returns them, flattened to one line per field.
@@ -162,7 +171,9 @@ export const iblFetchBaseQuery: BaseQueryFn<
           ? errorData
           : isErrorObject(errorData)
             ? errorData.detail || errorData.message || 'Unknown server error'
-            : (fieldErrorsMessage(errorData) ?? 'Unknown server error');
+            : (fieldErrorsMessage(errorData) ??
+              statusDescription(errorData) ??
+              'Unknown server error');
       throw new Error(errorMessage); // Let this error bubble up directly
     }
     return { data: result?.data };

@@ -13,6 +13,7 @@ vi.mock('@/lib/config', () => ({
 
 import {
   fetchAppMetadata,
+  fetchTenantLogo,
   extractTenantFromCookies,
   fetchPublicPlatformConfig,
   fetchTenantSeoFlags,
@@ -443,5 +444,81 @@ describe('fetchTenantSeoFlags', () => {
       );
       expect(errorSpy).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('fetchTenantLogo', () => {
+  const originalFetch = global.fetch;
+  let consoleSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    consoleSpy.mockRestore();
+  });
+
+  const respond = (byUrl: (url: string) => unknown) =>
+    vi.fn().mockImplementation((url: string) => {
+      const body = byUrl(url);
+      return Promise.resolve(
+        body === null ? { ok: false } : { ok: true, json: () => Promise.resolve(body) },
+      );
+    });
+
+  it("uses the custom domain's tenant and its display logo", async () => {
+    global.fetch = respond((url) =>
+      url.includes('custom-domains')
+        ? {
+            custom_domains: [
+              {
+                spa: 'skillsai',
+                platform_key: 'acme',
+                platform_metadata: { auth_web_skillsai: { display_logo: 'https://cdn/acme.png' } },
+              },
+            ],
+          }
+        : null,
+    ) as any;
+    await expect(fetchTenantLogo('acme.example.com', 'other')).resolves.toBe(
+      'https://cdn/acme.png',
+    );
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the custom domain tenant's metadata, then its org logo", async () => {
+    global.fetch = respond((url) =>
+      url.includes('custom-domains')
+        ? { custom_domains: [{ spa: 'skillsai', platform_key: 'acme' }] }
+        : url.includes('/orgs/acme/metadata/')
+          ? { metadata: { auth_web_skillsai: { display_logo: 'https://cdn/meta.png' } } }
+          : null,
+    ) as any;
+    await expect(fetchTenantLogo('acme.example.com', null)).resolves.toBe('https://cdn/meta.png');
+
+    global.fetch = respond((url) =>
+      url.includes('custom-domains')
+        ? { custom_domains: [{ spa: 'skillsai', platform_key: 'acme' }] }
+        : null,
+    ) as any;
+    await expect(fetchTenantLogo('acme.example.com', null)).resolves.toBe(
+      'https://dm.example.com/api/core/orgs/acme/logo/',
+    );
+  });
+
+  it('uses the tenant cookie, then the main platform, off a custom domain', async () => {
+    global.fetch = respond((url) =>
+      url.includes('/orgs/acme/metadata/')
+        ? { metadata: { auth_web_skillsai: { display_logo: 'https://cdn/acme.png' } } }
+        : null,
+    ) as any;
+    await expect(fetchTenantLogo('lms.example.com', 'acme')).resolves.toBe('https://cdn/acme.png');
+
+    global.fetch = respond(() => null) as any;
+    await expect(fetchTenantLogo(undefined, null)).resolves.toBe(
+      'https://dm.example.com/api/core/orgs/main/logo/',
+    );
   });
 });

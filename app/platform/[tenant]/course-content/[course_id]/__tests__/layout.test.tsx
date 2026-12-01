@@ -96,6 +96,7 @@ vi.mock('lucide-react', () => {
     ArrowUpRight: icon('icon-arrow-up-right'),
     TimerIcon: icon('icon-timer'),
     UserCog: icon('icon-user-cog'),
+    FileBadge: icon('icon-file-badge'),
     Wrench: icon('icon-wrench'),
     ChevronDown: icon('icon-chevron-down'),
   };
@@ -880,6 +881,7 @@ describe('CourseContentLayout', () => {
       'Cohorts',
       'Extensions',
       'Attempts',
+      'Certificates',
       'Reports',
       'Settings',
       'Authoring',

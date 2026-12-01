@@ -11,6 +11,7 @@ import { useTenantParam } from '@/hooks/use-tenant-param';
 import { useGetDepartmentMemberCheckQuery } from '@/services/core';
 import { useLearnerMode } from '@/hooks/use-learner-mode';
 import { LearnerModeSwitch } from '@/components/header/learner-mode-switch';
+import { publicCertificateUrl } from '@/utils/certificates';
 
 export const UserProfileButton = () => {
   const username = getUserName();
@@ -63,6 +64,7 @@ export const UserProfileButton = () => {
       mentorId={undefined} // Skills app doesn't have mentor concept
       currentTenant={currentTenant || undefined}
       userTenants={userTenants}
+      certificateUrl={publicCertificateUrl}
       // Configuration
       showProfileTab={true}
       showAccountTab={false} // Skills app doesn't have account tab

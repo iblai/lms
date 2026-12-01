@@ -121,6 +121,7 @@ vi.mock('@iblai/iblai-js/web-containers/next', () => ({
   UserProfileDropdown: (props: any) => (
     <div data-testid="user-profile-dropdown">
       <span data-testid="username">{props.username}</span>
+      <span data-testid="certificate-url">{props.certificateUrl?.('a 1')}</span>
       <span data-testid="tenant">{props.tenantKey}</span>
       <span data-testid="is-admin">{String(props.userIsAdmin)}</span>
       <span data-testid="user-is-student">{String(props.userIsStudent)}</span>
@@ -192,6 +193,14 @@ describe('UserProfileButton', () => {
       render(<UserProfileButton />);
 
       expect(screen.getByTestId('user-profile-dropdown')).toBeInTheDocument();
+    });
+
+    it("links the profile's certificates to this app's public certificate page", () => {
+      render(<UserProfileButton />);
+
+      expect(screen.getByTestId('certificate-url')).toHaveTextContent(
+        `${window.location.origin}/certificates/a%201`,
+      );
     });
 
     it('should pass username to dropdown', () => {

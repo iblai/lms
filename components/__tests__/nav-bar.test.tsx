@@ -127,6 +127,15 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
     mockProgramSearch(args, options),
 }));
 
+const mockGetCredential = vi.hoisted(() => vi.fn((..._args: any[]): any => ({ data: undefined })));
+const mockGetPublicCertificate = vi.hoisted(() =>
+  vi.fn((..._args: any[]): any => ({ data: undefined })),
+);
+vi.mock('@/services/credentials', () => ({
+  useGetCredentialQuery: (...args: any[]) => mockGetCredential(...args),
+  useGetPublicCertificateQuery: (...args: any[]) => mockGetPublicCertificate(...args),
+}));
+
 vi.mock('../header/profile/user-profile-button', () => ({
   UserProfileButton: () => <div data-testid="user-profile-button">Profile</div>,
 }));
@@ -520,6 +529,128 @@ describe('NavBar', () => {
       expect(title).toBeInTheDocument();
       // 12px from the md breakpoint up; mobile keeps the default alignment.
       expect(title).toHaveClass('md:pl-3');
+    });
+  });
+
+  describe('certificates heading', () => {
+    beforeEach(() => {
+      mockGetCredential.mockReset();
+      mockGetCredential.mockReturnValue({ data: undefined });
+    });
+
+    it('titles the certificates list with its subtitle, without fetching a certificate', () => {
+      mockPathname = '/platform/test-tenant/certificates';
+      render(<NavBar />);
+      expect(screen.getByRole('heading', { level: 1, name: 'Certificates' })).toBeInTheDocument();
+      expect(screen.getByTestId('navbar-page-subtitle')).toHaveTextContent(
+        'Define the certificates your courses and programs award',
+      );
+      expect(mockGetCredential).toHaveBeenCalledWith(
+        { org: 'test-tenant', username: 'test-user', entityId: '' },
+        { skip: true },
+      );
+    });
+
+    it("titles a certificate's page with its name, type and issuer", () => {
+      mockPathname = '/platform/test-tenant/certificates/abc%20123';
+      mockGetCredential.mockReturnValue({
+        data: {
+          name: 'Newest certificate',
+          credentialType: 'COURSE_CERTIFICATE',
+          issuerDetails: { name: 'babatunde' },
+        },
+      });
+      render(<NavBar />);
+      expect(mockGetCredential).toHaveBeenCalledWith(
+        { org: 'test-tenant', username: 'test-user', entityId: 'abc 123' },
+        { skip: false },
+      );
+      const title = screen.getByRole('heading', { level: 1, name: 'Newest certificate' });
+      expect(title).toHaveAttribute('title', 'Newest certificate');
+      expect(screen.getByTestId('navbar-page-subtitle')).toHaveTextContent(
+        'Course certificate · Issued by babatunde',
+      );
+    });
+
+    it('leaves the issuer out when there is none', () => {
+      mockPathname = '/platform/test-tenant/certificates/abc';
+      mockGetCredential.mockReturnValue({
+        data: { name: 'Cert', credentialType: null, issuerDetails: null },
+      });
+      render(<NavBar />);
+      expect(screen.getByTestId('navbar-page-subtitle')).toHaveTextContent(/^Certificate$/);
+    });
+
+    it('stays empty while the certificate loads, and is absent elsewhere or logged out', () => {
+      mockPathname = '/platform/test-tenant/certificates/abc';
+      const { rerender } = render(<NavBar />);
+      expect(screen.queryByTestId('navbar-page-heading')).not.toBeInTheDocument();
+
+      mockPathname = '/platform/test-tenant/home';
+      rerender(<NavBar />);
+      expect(screen.queryByTestId('navbar-page-heading')).not.toBeInTheDocument();
+
+      mockPathname = '/platform/test-tenant/certificates';
+      vi.mocked(isLoggedIn).mockReturnValue(false);
+      rerender(<NavBar />);
+      expect(screen.queryByTestId('navbar-page-heading')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('issued certificate heading', () => {
+    beforeEach(() => {
+      mockGetPublicCertificate.mockReset();
+      mockGetPublicCertificate.mockReturnValue({ data: undefined });
+    });
+
+    it('titles a certificate viewed in the app with what it is and whose it is', () => {
+      mockPathname = '/platform/test-tenant/credentials/abc%20123';
+      mockGetPublicCertificate.mockReturnValue({
+        data: {
+          entityId: 'abc 123',
+          issuedOn: '2026-11-26 07:38:08+00:00',
+          credentialDetails: { name_override: 'Diploma' },
+          recipient: { name: 'Ada Lovelace' },
+          course: { name: 'Logic I' },
+        },
+      });
+      render(<NavBar />);
+      expect(mockGetPublicCertificate).toHaveBeenCalledWith('abc 123', { skip: false });
+      expect(screen.getByRole('heading', { level: 1, name: 'Diploma' })).toBeInTheDocument();
+      expect(screen.getByTestId('navbar-page-subtitle')).toHaveTextContent(
+        'Issued to Ada Lovelace on Nov 26, 2026',
+      );
+    });
+
+    it('falls back to the issue date alone, and stays empty while loading or off the route', () => {
+      mockPathname = '/platform/test-tenant/credentials/abc';
+      mockGetPublicCertificate.mockReturnValue({
+        data: {
+          entityId: 'abc',
+          issuedOn: '2026-11-26 07:38:08+00:00',
+          credentialDetails: {},
+          recipient: null,
+          course: null,
+        },
+      });
+      const { rerender } = render(<NavBar />);
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Certificate of Achievement' }),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId('navbar-page-subtitle')).toHaveTextContent(
+        'Issued on Nov 26, 2026',
+      );
+
+      mockGetPublicCertificate.mockReturnValue({ data: undefined });
+      rerender(<NavBar />);
+      expect(screen.queryByTestId('navbar-page-heading')).not.toBeInTheDocument();
+
+      // Off the route the title is not mounted at all, so nothing is looked up.
+      const lookups = mockGetPublicCertificate.mock.calls.length;
+      mockPathname = '/platform/test-tenant/certificates';
+      rerender(<NavBar />);
+      expect(screen.getByRole('heading', { level: 1, name: 'Certificates' })).toBeInTheDocument();
+      expect(mockGetPublicCertificate).toHaveBeenCalledTimes(lookups);
     });
   });
 

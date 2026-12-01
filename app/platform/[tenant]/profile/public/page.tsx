@@ -2,7 +2,8 @@
 
 import { useState, useContext, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { Facebook, Linkedin, Twitter, Edit2, Edit } from 'lucide-react';
+import { Edit2, Edit } from 'lucide-react';
+import { FacebookIcon, LinkedInIcon, XIcon } from '@/components/icons/social-icons';
 import { useUserMetadata } from '@/hooks/users/use-usermetadata';
 import { EducationBox } from '@/components/profile/education-box';
 import { ExperienceBox } from '@/components/profile/experience-box';
@@ -19,6 +20,7 @@ import { UserProfileModal } from '@iblai/iblai-js/web-containers/next';
 import { useIsAdmin, useUserTenants } from '@/utils/localstorage';
 import { useAppSelector } from '@/lib/hooks';
 import { selectRbacPermissions } from '@/features/rbac';
+import { publicCertificateUrl } from '@/utils/certificates';
 
 const boxFallback = <div className="h-[200px] w-full animate-pulse rounded-lg bg-gray-200" />;
 
@@ -134,9 +136,9 @@ export default function PublicProfilePage() {
                 rel="noopener noreferrer"
                 className="text-amber-500 transition-colors hover:text-amber-600"
               >
-                {link.platform === 'facebook' && <Facebook className="h-5 w-5" />}
-                {link.platform === 'linkedin' && <Linkedin className="h-5 w-5" />}
-                {link.platform === 'twitter' && <Twitter className="h-5 w-5" />}
+                {link.platform === 'facebook' && <FacebookIcon className="h-5 w-5" />}
+                {link.platform === 'linkedin' && <LinkedInIcon className="h-5 w-5" />}
+                {link.platform === 'twitter' && <XIcon className="h-5 w-5" />}
               </a>
             ))}
           </div>
@@ -209,6 +211,7 @@ export default function PublicProfilePage() {
           useGravatarPicFallback={config.settings.enableGravatarOnProfilePic() !== 'false'}
           targetTab={userProfileTargetTab}
           onClose={handleCloseUserProfile}
+          certificateUrl={publicCertificateUrl}
           currentSPA={config.settings.appName() || 'skills'}
           authURL={config.urls.auth()}
           tenants={userTenants}

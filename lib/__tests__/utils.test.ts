@@ -257,6 +257,29 @@ describe('utils', () => {
       ).rejects.toThrow('Unknown server error');
     });
 
+    it("surfaces DM's status description when a write is refused", async () => {
+      mockFetchBaseQueryResult.mockResolvedValueOnce({
+        error: {
+          status: 409,
+          data: {
+            status: { success: false, description: 'Cannot delete credential. 1 active copy.' },
+          },
+        },
+      });
+      await expect(
+        iblFetchBaseQuery({ url: '/test', service: SERVICES.DM }, mockApi, extraOptions),
+      ).rejects.toThrow('Cannot delete credential. 1 active copy.');
+    });
+
+    it('ignores a status envelope without a usable description', async () => {
+      for (const data of [{ status: 'nope' }, { status: { success: false } }, { status: null }]) {
+        mockFetchBaseQueryResult.mockResolvedValueOnce({ error: { status: 409, data } });
+        await expect(
+          iblFetchBaseQuery({ url: '/test', service: SERVICES.DM }, mockApi, extraOptions),
+        ).rejects.toThrow('Unknown server error');
+      }
+    });
+
     it('throws Unknown server error for null error data', async () => {
       mockFetchBaseQueryResult.mockResolvedValueOnce({
         error: { status: 500, data: null },
