@@ -6,7 +6,13 @@ const mockToast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
 vi.mock('sonner', () => ({ toast: mockToast }));
 
 vi.mock('@/components/ui/popover', () => ({
-  Popover: ({ children }: any) => <div>{children}</div>,
+  Popover: ({ children, onOpenChange }: any) => (
+    <div>
+      {children}
+      <button type="button" data-testid="picker-open" onClick={() => onOpenChange(true)} />
+      <button type="button" data-testid="picker-close" onClick={() => onOpenChange(false)} />
+    </div>
+  ),
   PopoverTrigger: ({ children }: any) => children,
   PopoverContent: ({ children }: any) => <div data-testid="picker">{children}</div>,
 }));
@@ -138,6 +144,24 @@ describe('ProgramCoursesEditor', () => {
     expect(options()).toEqual(['Add this course IDcourse-v1:other+X+2026']);
     fireEvent.keyDown(screen.getByLabelText('Search courses to add'), { key: 'Enter' });
     expect(rows()[1]).toHaveTextContent('course-v1:other+X+2026');
+  });
+
+  it('adds a pasted course ID from its option', () => {
+    renderEditor();
+    search('course-v1:other+X+2026');
+    fireEvent.click(screen.getByRole('option', { name: /Add this course ID/ }));
+    expect(rows()[1]).toHaveTextContent('course-v1:other+X+2026');
+    expect(screen.getByLabelText('Search courses to add')).toHaveValue('');
+  });
+
+  it('keeps the search while the picker opens and clears it when the picker closes', () => {
+    renderEditor();
+    search('chem');
+    fireEvent.click(screen.getByTestId('picker-open'));
+    expect(screen.getByLabelText('Search courses to add')).toHaveValue('chem');
+    fireEvent.click(screen.getByTestId('picker-close'));
+    expect(screen.getByLabelText('Search courses to add')).toHaveValue('');
+    expect(options()).toHaveLength(2);
   });
 
   it('adds the only match on Enter and explains when nothing matches', () => {
