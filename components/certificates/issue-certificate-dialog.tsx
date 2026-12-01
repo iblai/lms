@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
-import { usePersonnalizedCatalog } from '@/hooks/search/use-personnalized-catalog';
 import { useTenantParam } from '@/hooks/use-tenant-param';
 import { useBulkIssueCredentialMutation, useIssueCredentialMutation } from '@/services/credentials';
 import type { BulkIssueResult, CredentialDefinition } from '@/types/credentials';
@@ -32,9 +31,7 @@ const TARGET_LABEL: Record<CredentialTarget['kind'], string> = {
  * Issue a certificate to one or more learners for one of the courses /
  * programs it is attached to. One learner goes through the single endpoint
  * (which explains a refusal); several go through the bulk one, which reports
- * who was issued and who was skipped. A program is issued by its program key,
- * which the credential does not carry (it names programs by id), so it is
- * looked up in the catalog first.
+ * who was issued and who was skipped.
  */
 export function IssueCertificateDialog({
   open,
@@ -67,13 +64,6 @@ export function IssueCertificateDialog({
   const [issueOne, { isLoading: issuingOne }] = useIssueCredentialMutation();
   const [issueMany, { isLoading: issuingMany }] = useBulkIssueCredentialMutation();
   const issuing = issuingOne || issuingMany;
-  const { handleSearch } = usePersonnalizedCatalog();
-  // `handleSearch` is recreated every render; the lookup only cares about the program.
-  const searchRef = useRef(handleSearch);
-  searchRef.current = handleSearch;
-  // program_id → program_key; null when the catalog does not know the program.
-  const programKeys = useRef<Record<string, string | null>>({});
-  const [, keysResolved] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -86,42 +76,12 @@ export function IssueCertificateDialog({
   }, [open]);
 
   const selectedTarget = targets.find((t) => targetKey(t) === target);
-  // A key the credential already carries needs no lookup.
-  const programId =
-    selectedTarget?.kind === 'program' && !selectedTarget.key ? selectedTarget.id : '';
-
-  useEffect(() => {
-    if (!open || !programId || programId in programKeys.current) return;
-    let cancelled = false;
-    searchRef
-      .current({ username, tenant, content: ['programs'], programId, returnItems: true })
-      .then((response) => {
-        if (cancelled) return;
-        // A lookup by id answers the program itself; a text search wraps it as `{ type, data }`.
-        const hit = response?.data?.results?.[0] as
-          | { type?: string; data?: { program_key?: string }; program_key?: string }
-          | undefined;
-        const program = hit?.type && hit.data ? hit.data : hit;
-        programKeys.current[programId] = program?.program_key || null;
-        keysResolved((count) => count + 1);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, programId, tenant, username]);
-
-  const programKey =
-    selectedTarget?.key ?? (programId ? programKeys.current[programId] : undefined);
-  const canSubmit =
-    !issuing && !!selectedTarget && learners.length > 0 && (!programId || !!programKey);
+  const canSubmit = !issuing && !!selectedTarget && learners.length > 0;
 
   const submit = async () => {
     if (!selectedTarget) return;
     setError(null);
-    const where =
-      selectedTarget.kind === 'program'
-        ? { program: programKey as string }
-        : { [selectedTarget.kind]: selectedTarget.id };
+    const where = { [selectedTarget.kind]: selectedTarget.id };
     const common = { org: tenant, username, entityId: credential.entityId };
     try {
       let outcome: BulkIssueResult;
@@ -227,12 +187,6 @@ export function IssueCertificateDialog({
 
             <UserPicker selected={learners} onChange={setLearners} disabled={issuing} />
 
-            {programKey === null && (
-              <Notice tone="error">
-                This program could not be found in the catalog, so the certificate cannot be issued
-                for it.
-              </Notice>
-            )}
             {error && <Notice tone="error">{error}</Notice>}
 
             <DialogFooter>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
 
@@ -40,10 +40,6 @@ vi.mock('@/services/credentials', () => ({
   useIssueCredentialMutation: () => [hooks.one, { isLoading: hooks.issuingOne }],
   useBulkIssueCredentialMutation: () => [hooks.many, { isLoading: hooks.issuingMany }],
 }));
-const search = vi.hoisted(() => vi.fn());
-vi.mock('@/hooks/search/use-personnalized-catalog', () => ({
-  usePersonnalizedCatalog: () => ({ handleSearch: search }),
-}));
 vi.mock('@/hooks/use-tenant-param', () => ({ useTenantParam: () => 'acme' }));
 vi.mock('@/utils/helpers', () => ({ getUserName: () => 'admin' }));
 
@@ -62,10 +58,6 @@ const fail = (message: string) => ({ unwrap: () => Promise.reject(new Error(mess
 
 describe('IssueCertificateDialog', () => {
   beforeEach(() => {
-    search.mockReset();
-    search.mockResolvedValue({
-      data: { results: [{ id: 'p-1', program_id: 'p-1', program_key: 'program-v1:acme+p-1' }] },
-    });
     vi.clearAllMocks();
     hooks.issuingOne = false;
     hooks.issuingMany = false;
@@ -89,15 +81,7 @@ describe('IssueCertificateDialog', () => {
 
     fireEvent.change(screen.getByLabelText('Earned for'), { target: { value: 'program:p-1' } });
     fireEvent.click(screen.getByText('add learner'));
-    // A program is issued by its key, which the catalog is asked for first.
-    await waitFor(() => expect(submit).toBeEnabled());
-    expect(search).toHaveBeenCalledWith({
-      username: 'admin',
-      tenant: 'acme',
-      content: ['programs'],
-      programId: 'p-1',
-      returnItems: true,
-    });
+    expect(submit).toBeEnabled();
     expect(submit).toHaveTextContent('Issue Certificate');
     fireEvent.click(submit);
 
@@ -106,7 +90,7 @@ describe('IssueCertificateDialog', () => {
       org: 'acme',
       username: 'admin',
       entityId: 'c1',
-      body: { recipient: { identity: 'ada' }, program: 'program-v1:acme+p-1' },
+      body: { recipient: { identity: 'ada' }, program: 'p-1' },
     });
     expect(onIssued).toHaveBeenCalledWith({ issued: ['ada'], skipped: [] });
     expect(toast.success).toHaveBeenCalledWith('Certificate issued');
@@ -229,50 +213,8 @@ describe('IssueCertificateDialog', () => {
     );
     expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
   });
-  it('refuses to issue for a program the catalog does not know, and asks only once per program', async () => {
-    search.mockResolvedValue({ data: { results: [] } });
-    const { rerender } = render(
-      <IssueCertificateDialog open onOpenChange={vi.fn()} credential={credential} />,
-    );
-    fireEvent.change(screen.getByLabelText('Earned for'), { target: { value: 'program:p-1' } });
-    fireEvent.click(screen.getByText('add learner'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'This program could not be found in the catalog',
-    );
-    expect(screen.getByTestId('issue-certificate-submit')).toBeDisabled();
 
-    // Switching away and back does not ask again; a course needs no lookup.
-    fireEvent.change(screen.getByLabelText('Earned for'), { target: { value: 'course:course-1' } });
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByTestId('issue-certificate-submit')).toBeEnabled();
-    fireEvent.change(screen.getByLabelText('Earned for'), { target: { value: 'program:p-1' } });
-    rerender(<IssueCertificateDialog open onOpenChange={vi.fn()} credential={credential} />);
-    expect(search).toHaveBeenCalledTimes(1);
-  });
-
-  it('reads the key from a text-search hit too, which wraps the program in data', async () => {
-    search.mockResolvedValue({
-      data: {
-        results: [
-          { type: 'program', data: { program_id: 'p-1', program_key: 'program-v1:x+p-1' } },
-        ],
-      },
-    });
-    hooks.one.mockReturnValue(ok({ entityId: 'a1' }));
-    render(<IssueCertificateDialog open onOpenChange={vi.fn()} credential={credential} />);
-    fireEvent.change(screen.getByLabelText('Earned for'), { target: { value: 'program:p-1' } });
-    fireEvent.click(screen.getByText('add learner'));
-    const submit = screen.getByTestId('issue-certificate-submit');
-    await waitFor(() => expect(submit).toBeEnabled());
-    fireEvent.click(submit);
-    await screen.findByTestId('issue-result');
-    expect(hooks.one.mock.calls[0][0].body).toEqual({
-      recipient: { identity: 'ada' },
-      program: 'program-v1:x+p-1',
-    });
-  });
-
-  it('uses the key the credential carries without asking the catalog', async () => {
+  it('issues for a program by its program_id, even when the credential carries a key', async () => {
     hooks.one.mockReturnValue(ok({ entityId: 'a1' }));
     render(
       <IssueCertificateDialog
@@ -286,31 +228,11 @@ describe('IssueCertificateDialog', () => {
     );
     fireEvent.change(screen.getByLabelText('Earned for'), { target: { value: 'program:p-1' } });
     fireEvent.click(screen.getByText('add learner'));
-    const submit = screen.getByTestId('issue-certificate-submit');
-    expect(submit).toBeEnabled();
-    expect(search).not.toHaveBeenCalled();
-    fireEvent.click(submit);
+    fireEvent.click(screen.getByTestId('issue-certificate-submit'));
     await screen.findByTestId('issue-result');
     expect(hooks.one.mock.calls[0][0].body).toEqual({
       recipient: { identity: 'ada' },
-      program: 'program-v1:k+p-1',
+      program: 'p-1',
     });
-  });
-
-  it('ignores a lookup that answers after the dialog closed', async () => {
-    let resolve: (value: unknown) => void = () => {};
-    search.mockReturnValue(new Promise((r) => (resolve = r)));
-    const { rerender } = render(
-      <IssueCertificateDialog open onOpenChange={vi.fn()} credential={credential} />,
-    );
-    fireEvent.change(screen.getByLabelText('Earned for'), { target: { value: 'program:p-1' } });
-    rerender(
-      <IssueCertificateDialog open={false} onOpenChange={vi.fn()} credential={credential} />,
-    );
-    resolve({ data: { results: [] } });
-    await act(async () => {});
-    rerender(<IssueCertificateDialog open onOpenChange={vi.fn()} credential={credential} />);
-    fireEvent.change(screen.getByLabelText('Earned for'), { target: { value: 'program:p-1' } });
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

@@ -85,7 +85,7 @@ describe('targets', () => {
     expect(credentialTargets(credential)).toEqual([
       { kind: 'course', id: 'course-v1:a+b+c', name: 'Course A' },
       { kind: 'course', id: 'c2', name: 'c2' },
-      { kind: 'program', id: '2025', name: 'Program P', key: 'program-v1:x+2025' },
+      { kind: 'program', id: '2025', name: 'Program P' },
       { kind: 'program', id: 'p2', name: 'p2' },
       { kind: 'pathway', id: 'pw', name: 'Pathway W' },
       { kind: 'pathway', id: 'pw2', name: 'pw2' },

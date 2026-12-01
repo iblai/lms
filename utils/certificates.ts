@@ -71,8 +71,6 @@ export type CredentialTarget = {
   kind: 'course' | 'program' | 'pathway';
   id: string;
   name: string;
-  /** A program's key, when the credential carries it; an issue names the program by key. */
-  key?: string;
 };
 
 /** Everything a credential can be issued for, in the order the API lists them. */
@@ -88,7 +86,6 @@ export const credentialTargets = (
     kind: 'program' as const,
     id: program.program_id,
     name: program.name || program.program_id,
-    ...(program.program_key ? { key: program.program_key } : {}),
   })),
   ...(credential?.pathways ?? []).map((pathway) => ({
     kind: 'pathway' as const,
