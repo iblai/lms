@@ -11,6 +11,8 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogTitle: ({ children }: any) => <h2>{children}</h2>,
 }));
 
+vi.mock('@/hooks/use-tenant-param', () => ({ useTenantParam: () => 'acme' }));
+
 const mockGetOrg = vi.fn();
 vi.mock('@/utils/helpers', () => ({ getOrg: () => mockGetOrg() }));
 
@@ -107,6 +109,27 @@ describe('ProgramCreationModal', () => {
       name: 'Data Science',
     });
     expect(mockToast.success).toHaveBeenCalledWith('Program created successfully.');
+  });
+
+  it('offers to view the new program once it exists, or to close', async () => {
+    mockCreateProgram.mockReturnValue(
+      unwrapResolve({ program_id: 'ds', program_key: 'program-v1:org1+ds', name: 'Data Science' }),
+    );
+    renderModal();
+    typeName('Data Science');
+    submit();
+
+    expect(await screen.findByRole('link', { name: 'View Program' })).toHaveAttribute(
+      'href',
+      '/platform/acme/programs/ds',
+    );
+    expect(
+      screen.getByText('Data Science is ready. View the program to add its details and courses.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Program name *')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('falls back to the submitted values when the response omits them', async () => {

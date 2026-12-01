@@ -178,13 +178,13 @@ test.describe('Journey 41: Native Studio', () => {
     ]) {
       await expect(page.getByTestId(`course-details-${section}`)).toBeVisible();
     }
-    const save = form.getByRole('button', { name: 'Save changes' });
+    const save = form.getByRole('button', { name: 'Save Changes' });
     await expect(save).toBeDisabled();
     const subtitle = form.getByLabel('Course Subtitle');
     const original = await subtitle.inputValue();
     await subtitle.fill(`${original} (edited)`);
     await expect(save).toBeEnabled();
-    await form.getByRole('button', { name: 'Discard changes' }).click();
+    await form.getByRole('button', { name: 'Discard Changes' }).click();
     await expect(subtitle).toHaveValue(original);
     await expect(save).toBeDisabled();
   });

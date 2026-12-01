@@ -118,6 +118,15 @@ vi.mock('@/services/catalog', () => ({
   })),
 }));
 
+const mockProgramSearch = vi.fn((_args: unknown, _options?: { skip?: boolean }) => ({
+  data: undefined as unknown,
+}));
+
+vi.mock('@iblai/iblai-js/data-layer', () => ({
+  useGetPersonnalizedSearchQuery: (args: unknown, options?: { skip?: boolean }) =>
+    mockProgramSearch(args, options),
+}));
+
 vi.mock('../header/profile/user-profile-button', () => ({
   UserProfileButton: () => <div data-testid="user-profile-button">Profile</div>,
 }));
@@ -218,6 +227,7 @@ import { NAVBAR_COURSE_CONTROLS_ID } from '@/constants/global';
 describe('NavBar', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
+    mockProgramSearch.mockReturnValue({ data: undefined });
     mockPathname = '/platform/test-tenant/home';
     mockSearchParams = new URLSearchParams();
     mockIsAdmin.current = false;
@@ -740,8 +750,31 @@ describe('NavBar', () => {
       expect(screen.getByRole('heading', { name: 'Program Alpha' })).toBeInTheDocument();
     });
 
-    it('falls back to the program id when the program is not in the enrollments', () => {
+    it('does not search the catalog when the enrollments already name the program', () => {
+      mockPathname = '/platform/test-tenant/programs/program-alpha';
+      render(<NavBar />);
+      expect(mockProgramSearch).toHaveBeenLastCalledWith(
+        expect.anything(),
+        expect.objectContaining({ skip: true }),
+      );
+    });
+
+    it('takes the name from the catalog search when the viewer is not enrolled', () => {
+      mockPathname = '/platform/test-tenant/programs/unenrolled-program';
+      mockProgramSearch.mockReturnValue({
+        data: { results: [{ type: 'programs', data: { name: 'Unenrolled Program' } }] },
+      });
+      render(<NavBar />);
+      expect(screen.getByRole('heading', { name: 'Unenrolled Program' })).toBeInTheDocument();
+      expect(mockProgramSearch).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ programId: 'unenrolled-program', content: ['programs'] })],
+        expect.objectContaining({ skip: false }),
+      );
+    });
+
+    it('falls back to the program id until a name is found', () => {
       mockPathname = '/platform/test-tenant/programs/unknown-program';
+      mockProgramSearch.mockReturnValue({ data: undefined });
       render(<NavBar />);
       expect(screen.getByRole('heading', { name: 'unknown-program' })).toBeInTheDocument();
     });

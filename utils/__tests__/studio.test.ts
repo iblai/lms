@@ -16,6 +16,7 @@ import {
   isValidProgramId,
   parseStudioViews,
   programIdFromName,
+  programPath,
   studioAuthoringUrl,
   studioBasePath,
   studioCoursePath,
@@ -37,6 +38,10 @@ describe('studio paths', () => {
     expect(studioCoursePath('acme', COURSE_KEY, 'outline')).toBe(
       '/platform/acme/studio/courses/course-v1%3Aorg%2BCS101%2B2026/outline',
     );
+  });
+
+  it('builds the program page path from the program id', () => {
+    expect(programPath('acme', 'data science')).toBe('/platform/acme/programs/data%20science');
   });
 
   it('points the authoring URL at the course page on the Studio host', () => {

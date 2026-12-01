@@ -16,6 +16,7 @@ import { useTenantParam } from '@/hooks/use-tenant-param';
 import { PlatformNavbar } from '@iblai/iblai-js/web-containers';
 import { useSidebar } from '@iblai/iblai-js/web-containers/next';
 import { isLoggedIn, useTenantMetadata, useUserIsOnTrial } from '@iblai/iblai-js/web-utils';
+import { useGetPersonnalizedSearchQuery } from '@iblai/iblai-js/data-layer';
 import { useCurrentTenant } from '@/utils/localstorage';
 
 import { useGetDepartmentMemberCheckQuery } from '@/services/core';
@@ -186,7 +187,9 @@ function TruncatableNavbarTitle({ label, style }: { label: string; style?: React
 /**
  * Current program title — shown in the navbar's left cluster on the
  * program detail page (`/programs/<id>`). Resolves the name from the
- * learner's program enrollments, falling back to the raw program id.
+ * learner's program enrollments, then from the catalog search the page
+ * itself runs (admins browsing a program they aren't enrolled in), and
+ * only falls back to the raw program id while neither has answered.
  */
 function ProgramTitle({ tenant }: { tenant: string }) {
   const pathname = usePathname();
@@ -195,15 +198,22 @@ function ProgramTitle({ tenant }: { tenant: string }) {
   const match = pathname?.match(/\/programs\/([^/]+)/);
   const programId = match?.[1] ? decodeURIComponent(match[1]) : undefined;
 
-  const { data } = useGetUserEnrolledProgramsQuery(
+  const { data, isFetching: isFetchingEnrollments } = useGetUserEnrolledProgramsQuery(
     { username: username ?? '', platform_key: tenant },
     { skip: !programId || !username },
+  );
+  const enrolledName = (data ?? []).find((program) => program.program_id === programId)?.name;
+
+  // Same arguments as the program page's own lookup, so this shares its cache entry.
+  const { data: search } = useGetPersonnalizedSearchQuery(
+    [{ username, content: ['programs'], programId, returnItems: true, tenant }],
+    { skip: !programId || !username || isFetchingEnrollments || !!enrolledName },
   );
 
   if (!programId) return null;
 
-  const current = (data ?? []).find((program) => program.program_id === programId);
-  const label = current?.name || programId;
+  const result = search?.results?.[0];
+  const label = enrolledName || result?.data?.name || result?.name || programId;
 
   return <TruncatableNavbarTitle label={label} />;
 }

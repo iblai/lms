@@ -29,7 +29,7 @@ import { FacetFilterContext } from '@/contexts/facet-filter-context';
 import { useDiscover } from '@/hooks/discover/use-discover';
 import { useTenantParam } from '@/hooks/use-tenant-param';
 import type { DiscoverContentCardProps } from '@/types/discover';
-import { parseStudioViews, studioCoursePath, type StudioView } from '@/utils/studio';
+import { parseStudioViews, programPath, studioCoursePath, type StudioView } from '@/utils/studio';
 
 const PAGE_SIZE = 12;
 
@@ -128,7 +128,7 @@ export function StudioHome() {
   const openCard = (card: DiscoverContentCardProps) => {
     router.push(
       card.contentType === 'program'
-        ? `/platform/${tenant}/programs/${encodeURIComponent(card.id)}`
+        ? programPath(tenant, card.id)
         : studioCoursePath(tenant, card.id),
     );
   };
@@ -340,10 +340,7 @@ export function StudioHome() {
       <ProgramCreationModal
         open={programModalOpen}
         onOpenChange={setProgramModalOpen}
-        onCreated={(program) => {
-          setCreatedPrograms((previous) => [program, ...previous]);
-          setProgramModalOpen(false);
-        }}
+        onCreated={(program) => setCreatedPrograms((previous) => [program, ...previous])}
       />
     </FacetFilterContext.Provider>
   );

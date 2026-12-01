@@ -75,6 +75,12 @@ describe('StudioSlice hooks exports', () => {
     expect(typeof useLazyGetProgramMetadataQuery).toBe('function');
   });
 
+  it('exports the Studio program hooks', async () => {
+    const { useGetStudioProgramQuery, useUpdateStudioProgramMutation } = await import('../studio');
+    expect(typeof useGetStudioProgramQuery).toBe('function');
+    expect(typeof useUpdateStudioProgramMutation).toBe('function');
+  });
+
   it('exports useUpdateProgramMetadataMutation', async () => {
     const { useUpdateProgramMetadataMutation } = await import('../studio');
     expect(useUpdateProgramMetadataMutation).toBeDefined();
@@ -328,6 +334,49 @@ describe('StudioSlice query functions (executed via store dispatch)', () => {
       body: { org: 'Org', program_id: 'data-science', name: 'Data Science', course_list: [] },
       service: SERVICES.STUDIO_DIRECT,
     });
+  });
+
+  it('getStudioProgram reads the program from the Studio program manager', async () => {
+    await store.dispatch(
+      (StudioSlice.endpoints.getStudioProgram as any).initiate({
+        programId: 'data science',
+        org: 'Org&Co',
+      }),
+    );
+    expect(capturedBaseQueryArgs).toHaveLength(1);
+    expect(capturedBaseQueryArgs[0]).toMatchObject({
+      method: 'GET',
+      url: '/api/ibl/manage/program/?program_id=data%20science&org=Org%26Co',
+      service: SERVICES.STUDIO_DIRECT,
+    });
+  });
+
+  it('updateStudioProgram POSTs the whole program back and refetches it', async () => {
+    const program = {
+      program_id: 'ds',
+      name: 'Data Science',
+      org: 'Org',
+      program_key: 'program-v1:Org+ds',
+      enabled: true,
+      program_type: 'Standard',
+      course_list: ['course-v1:Org+A+1'],
+    };
+    const subscription = store.dispatch(
+      (StudioSlice.endpoints.getStudioProgram as any).initiate({ programId: 'ds', org: 'Org' }),
+    );
+    await subscription;
+    await store.dispatch((StudioSlice.endpoints.updateStudioProgram as any).initiate(program));
+    expect(capturedBaseQueryArgs[1]).toMatchObject({
+      method: 'POST',
+      url: '/api/ibl/manage/program/',
+      body: program,
+      service: SERVICES.STUDIO_DIRECT,
+    });
+    await vi.waitFor(() => expect(capturedBaseQueryArgs).toHaveLength(3));
+    expect(capturedBaseQueryArgs[2]).toMatchObject({
+      url: '/api/ibl/manage/program/?program_id=ds&org=Org',
+    });
+    subscription.unsubscribe();
   });
 
   it('getProgramMetadata reads from DM and wraps the payload as formData', async () => {

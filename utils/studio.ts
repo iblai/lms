@@ -19,6 +19,9 @@ export const studioBasePath = (tenant: string) => `/platform/${tenant}/studio`;
 export const studioCoursePath = (tenant: string, courseKey: string, section = 'details') =>
   `${studioBasePath(tenant)}/courses/${encodeURIComponent(courseKey)}/${section}`;
 
+export const programPath = (tenant: string, programId: string) =>
+  `/platform/${tenant}/programs/${encodeURIComponent(programId)}`;
+
 /** Studio's own page for a course (outline, units, xblocks) — what the Outline section embeds. */
 export const studioAuthoringUrl = (courseKey: string) =>
   `${config.urls.studioUrl()}/course/${courseKey}`;

@@ -20,6 +20,8 @@ vi.mock('next/navigation', () => ({
 
 // Mock helpers
 vi.mock('@/utils/helpers', () => ({
+  resolveLmsAssetUrl: (path?: string | null) =>
+    !path ? '' : path.startsWith('http') ? path : `https://lms.example.com${path}`,
   getRandomCourseImage: vi.fn(() => '/random-course-image.jpg'),
   getTenant: vi.fn(() => 'test-tenant'),
 }));
@@ -172,8 +174,9 @@ describe('CourseDetailsPage', () => {
 
     render(<CourseDetailsPage />);
 
-    // No in-page course title — it lives in the navbar's left cluster.
-    expect(screen.queryByRole('heading', { name: 'Test Course' })).not.toBeInTheDocument();
+    // The navbar title is the page's h1; the hero repeats it as an h2.
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByTestId('course-hero-title')).toHaveTextContent('Test Course Title');
     expect(screen.getByTestId('about-tab')).toHaveTextContent('Test Course');
     expect(screen.getByText('$99')).toBeInTheDocument();
     expect(screen.getByText('English')).toBeInTheDocument();
@@ -551,5 +554,159 @@ describe('CourseDetailsPage', () => {
 
     // Duration row should not be rendered
     expect(screen.queryByText('4 weeks')).not.toBeInTheDocument();
+  });
+});
+
+const renderWithCourse = (
+  course: Record<string, unknown>,
+  overrides: Record<string, unknown> = {},
+) => {
+  vi.mocked(useCourseDetailContext).mockReturnValue({
+    handleFetchCourseEligibilityInfo: mockHandleFetchCourseEligibilityInfo,
+    handleFetchCourseInfo: mockHandleFetchCourseInfo,
+    handleFetchCourseSyllabus: mockHandleFetchCourseSyllabus,
+    handleOpenLesson: mockHandleOpenLesson,
+    course,
+    courseOutline: null,
+    courseEligibility: { btn_label: 'Enroll Now', btn_action: vi.fn(), disabled: false },
+    courseOutlineLoading: false,
+    courseEligibilityLoading: false,
+    courseButtonActionLoading: false,
+    courseInfoLoadingState: 'successful',
+    ...overrides,
+  } as any);
+  return render(<CourseDetailsPage />);
+};
+
+describe('CourseDetailsPage hero', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('heads the page with the subject, title, short description and the access button', () => {
+    const btn_action = vi.fn();
+    renderWithCourse(
+      {
+        title: 'Data Science 101',
+        subject: 'Analytics',
+        short_description: 'Learn the basics.',
+        course_image_asset_path: '/img.jpg',
+      },
+      { courseEligibility: { btn_label: 'Enroll Now', btn_action, disabled: false } },
+    );
+    const hero = screen.getByTestId('course-hero');
+    expect(hero).toHaveTextContent('Course · Analytics');
+    expect(screen.getByTestId('course-hero-title')).toHaveTextContent('Data Science 101');
+    expect(hero).toHaveTextContent('Learn the basics.');
+    fireEvent.click(screen.getByTestId('course-page-cta'));
+    expect(btn_action).toHaveBeenCalled();
+  });
+
+  it('falls back to the subtitle when there is no short description', () => {
+    renderWithCourse({ title: 'T', subtitle: 'A subtitle', course_image_asset_path: '/i.jpg' });
+    expect(screen.getByTestId('course-hero')).toHaveTextContent('A subtitle');
+  });
+
+  it('lists each filled-in fact with its label and skips the empty ones', () => {
+    renderWithCourse({
+      title: 'T',
+      course_image_asset_path: '/i.jpg',
+      self_paced: true,
+      course_price: '$99',
+      level: 'Beginner',
+      language: 'English',
+      duration: '4 weeks',
+      effort: '3h/week',
+      start_date: '2024-01-01',
+      end_date: '2024-06-01',
+      enrollment_end: '2024-02-01',
+      credential: 'Certificate',
+    });
+    const facts = screen.getByTestId('course-page-facts');
+    for (const [label, value] of [
+      ['Pacing', 'Self-paced'],
+      ['Price', '$99'],
+      ['Level', 'Beginner'],
+      ['Language', 'English'],
+      ['Duration', '4 weeks'],
+      ['Effort', '3h/week'],
+      ['Starts', 'Jan 1, 2024'],
+      ['Ends', 'Jan 1, 2024'],
+      ['Enroll by', 'Jan 1, 2024'],
+      ['Credential', 'Certificate'],
+    ]) {
+      expect(facts).toHaveTextContent(`${label}${value}`);
+    }
+  });
+
+  it('calls instructor-led courses instructor-paced and hides the strip without facts', () => {
+    const { unmount } = renderWithCourse({
+      title: 'T',
+      course_image_asset_path: '/i.jpg',
+      self_paced: false,
+    });
+    expect(screen.getByTestId('course-page-facts')).toHaveTextContent('PacingInstructor-paced');
+    unmount();
+
+    renderWithCourse({ title: 'T', course_image_asset_path: '/i.jpg' });
+    expect(screen.queryByTestId('course-page-facts')).not.toBeInTheDocument();
+  });
+
+  it('notes an upcoming enrollment deadline, else an upcoming start, beside the button', () => {
+    const future = new Date(Date.now() + 7 * 864e5).toISOString();
+    const past = new Date(Date.now() - 7 * 864e5).toISOString();
+
+    const { unmount } = renderWithCourse({
+      title: 'T',
+      course_image_asset_path: '/i.jpg',
+      enrollment_end: future,
+      start_date: future,
+    });
+    expect(screen.getByTestId('course-hero')).toHaveTextContent('Enroll by Jan 1, 2024');
+    unmount();
+
+    const second = renderWithCourse({
+      title: 'T',
+      course_image_asset_path: '/i.jpg',
+      enrollment_end: past,
+      start_date: future,
+    });
+    expect(screen.getByTestId('course-hero')).toHaveTextContent('Starts Jan 1, 2024');
+    second.unmount();
+
+    renderWithCourse({ title: 'T', course_image_asset_path: '/i.jpg', start_date: past });
+    expect(screen.getByTestId('course-hero')).not.toHaveTextContent('Starts Jan 1, 2024');
+  });
+
+  it('lays the banner behind the hero and drops it when it fails to load', () => {
+    renderWithCourse({
+      title: 'T',
+      course_image_asset_path: '/i.jpg',
+      banner_image_asset_path: '/banner.jpg',
+    });
+    const hero = screen.getByTestId('course-hero');
+    expect(hero).toHaveAttribute('data-banner', 'true');
+    const background = screen
+      .getAllByTestId('course-image')
+      .find((image) => image.getAttribute('src') === 'https://lms.example.com/banner.jpg');
+    expect(background).toBeDefined();
+    fireEvent.error(background!);
+    expect(hero).not.toHaveAttribute('data-banner');
+  });
+
+  it('keeps the light hero without a banner', () => {
+    renderWithCourse({ title: 'T', course_image_asset_path: '/i.jpg' });
+    expect(screen.getByTestId('course-hero')).not.toHaveAttribute('data-banner');
+  });
+
+  it('marks the active tab', () => {
+    renderWithCourse({ title: 'T', course_image_asset_path: '/i.jpg' });
+    expect(screen.getByRole('button', { name: 'About' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Syllabus' }));
+    expect(screen.getByRole('button', { name: 'Syllabus' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'About' })).toHaveAttribute('aria-pressed', 'false');
   });
 });

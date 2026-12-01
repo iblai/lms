@@ -1,6 +1,6 @@
 # SkillsAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-11-27 | 295 checkpoints | 40 journeys | 100% covered
+> Last updated: 2026-12-01 | 297 checkpoints | 40 journeys | 100% covered
 
 ## How This Works
 
@@ -55,9 +55,9 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 4: Course About (6 checkpoints) — `journeys/04-course-about-and-configuration.spec.ts`
+## Journey 4: Course About (7 checkpoints) — `journeys/04-course-about-and-configuration.spec.ts`
 
-**Source files:** `app/courses/[course_id]/page.tsx`, `app/platform/[tenant]/courses/[course_id]/page.tsx`, `components/course-access-guard.tsx`
+**Source files:** `app/courses/[course_id]/page.tsx`, `app/platform/[tenant]/courses/[course_id]/page.tsx`, `app/platform/[tenant]/courses/[course_id]/_components/about-tab.tsx`, `components/content-hero.tsx`, `components/course-access-guard.tsx`
 
 > The admin Configuration/Learning Info/Instructors tabs and the Authoring link were moved off the about page into the course-content view; their coverage now lives in Journey 5 (`tabs-24`..`tabs-32`).
 
@@ -66,7 +66,8 @@ When adding a new page or modifying an existing user flow:
 - [x] "Access Course" button is visible for enrolled users and navigates to course content
 - [x] Enrollment button is shown for non-enrolled users
 - [x] About page exposes only About and Syllabus tabs; Configuration/Learning Info/Instructors tabs and the Authoring link are absent, and Syllabus still switches within the page
-- [x] Mobile viewport (375px): the course image, CTA and price/language/duration/date block come before the About description, visually and in the DOM
+- [x] Mobile viewport (375px): the hero (course image, CTA and facts strip) comes before the About description, visually and in the DOM
+- [x] The hero (over the course banner when set) repeats the navbar title (the only h1) as its headline beside the CTA, with a facts strip of labelled values; the About tab follows with the Course Description
 
 ---
 
@@ -461,21 +462,22 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 32: Program Detail Page (11 checkpoints) — `journeys/32-program-detail-page.spec.ts`
+## Journey 32: Program Detail Page (12 checkpoints) — `journeys/32-program-detail-page.spec.ts`
 
-**Source files:** `app/programs/[program_id]/page.tsx`, `app/profile/programs/page.tsx`, `components/discover-content-card.tsx`, `app/platform/[tenant]/programs/[program_id]/page.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx`
+**Source files:** `app/programs/[program_id]/page.tsx`, `app/profile/programs/page.tsx`, `components/discover-content-card.tsx`, `app/platform/[tenant]/programs/[program_id]/page.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-courses-editor.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-hero.tsx`
 
 - [x] Clicking a profile > programs card navigates to `/programs/[program_id]` and renders the page
-- [x] Clicking a discover program card navigates to `/programs/[program_id]` and renders the page
-- [x] Program name heading and card image are visible on the detail page
+- [x] Clicking a discover program card navigates to `/programs/[program_id]`, renders the page and names the program in the navbar (not its URL id)
+- [x] Program name (navbar and page hero, over the banner when set), card image and facts strip are visible on the detail page
 - [x] About and Courses tabs sit in an underlined tab bar like the course about page (About selected by default); admins also get a Settings tab
 - [x] Tab switching About → Courses → Settings updates `aria-selected` and tab content _(admin only)_
 - [x] Settings tab renders Basic Information, Pricing & Dates, Visibility & Access, Images, Social & Promotion sections plus Save button _(admin only)_
-- [x] Every viewer gets the About and Courses tabs; the Courses tab lists the program courses (or the empty state); non-admins get no Settings tab
-- [x] Clicking a course card on the program page navigates to `/courses/[course_id]`
+- [x] Every viewer gets the About and Courses tabs; the Courses tab lists the program courses (or the empty state), as catalog cards — editable for admins; non-admins get no Settings tab
+- [x] Clicking a course card on the program page (learner list or admin editor) navigates to `/courses/[course_id]`
 - [x] CTA button shows "Enroll Now" or "Purchase Now" for non-enrolled or paywalled users _(state-dependent)_
 - [x] Direct navigation to `/programs/[program_id]` renders the page
-- [x] The About section (banner, description, topic/tag chips) is shown to every viewer; admins get it on the About tab, everyone else above the course list
+- [x] The About tab (description, skills/tag chips and a numbered course overview whose View all courses opens the Courses tab) is shown to every viewer
+- [x] Admins add courses to the program from the Courses tab like Studio's program page: Add Course picks from the tenant's courses (or a pasted course ID), the list shows Save/Discard, and discarding restores it _(admin only)_
 
 ---
 
@@ -616,6 +618,6 @@ Skips when the launcher is not shown (mentor sidebar hidden on the tenant).
 - [x] Create Course opens the creation dialog with the course name and description fields; Cancel closes it
 - [x] Checking Programs in the Content filter lists both types (?content=courses,programs); unchecking Courses leaves programs only, with the last box locked; program cards open /programs/<program_id>; Create Program derives the program ID from the name and Cancel closes it
 - [x] Opening a course card lands on /studio/courses/<course-id>/details inside the Studio course shell: Studio breadcrumb and the section nav (Details, Outline, Grades, Settings) with Details active
-- [x] The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard changes reverts it
+- [x] The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard Changes reverts it
 - [x] Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host
 - [x] Settings shows the course configuration (credentials + advanced settings) inside Studio; the Studio breadcrumb returns to the Studio home

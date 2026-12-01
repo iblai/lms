@@ -178,7 +178,7 @@ export function StudioCourseShell({
             href={`/platform/${tenant}/courses/${encodeURIComponent(courseId)}`}
             className="shrink-0 text-sm font-medium text-amber-700 hover:text-amber-800"
           >
-            View course
+            View Course
           </Link>
         </header>
         <CourseAdminShell sections={sections} activeKey={activeKey}>

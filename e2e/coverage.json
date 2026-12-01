@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-27",
+  "lastUpdated": "2026-12-01",
   "summary": {
-    "totalCheckpoints": 295,
-    "coveredCheckpoints": 295,
+    "totalCheckpoints": 297,
+    "coveredCheckpoints": 297,
     "percent": 100,
     "totalJourneys": 40
   },
@@ -140,6 +140,8 @@
       "sourceFiles": [
         "app/courses/[course_id]/page.tsx",
         "app/platform/[tenant]/courses/[course_id]/page.tsx",
+        "app/platform/[tenant]/courses/[course_id]/_components/about-tab.tsx",
+        "components/content-hero.tsx",
         "components/course-access-guard.tsx"
       ],
       "checkpoints": [
@@ -170,7 +172,12 @@
         },
         {
           "id": "course-06",
-          "description": "Mobile viewport (375px): the course image, CTA and price/language/duration/date block come before the About description, visually and in the DOM",
+          "description": "Mobile viewport (375px): the hero (course image, CTA and facts strip) comes before the About description, visually and in the DOM",
+          "status": "covered"
+        },
+        {
+          "id": "course-07",
+          "description": "The hero (over the course banner when set) repeats the navbar title (the only h1) as its headline beside the CTA, with a facts strip of labelled values; the About tab follows with the Course Description",
           "status": "covered"
         }
       ]
@@ -1574,7 +1581,9 @@
         "app/profile/programs/page.tsx",
         "components/discover-content-card.tsx",
         "app/platform/[tenant]/programs/[program_id]/page.tsx",
-        "app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx"
+        "app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx",
+        "app/platform/[tenant]/programs/[program_id]/_components/program-courses-editor.tsx",
+        "app/platform/[tenant]/programs/[program_id]/_components/program-hero.tsx"
       ],
       "checkpoints": [
         {
@@ -1584,12 +1593,12 @@
         },
         {
           "id": "pdp-02",
-          "description": "Clicking a discover program card navigates to /programs/[id] and renders the page",
+          "description": "Clicking a discover program card navigates to /programs/[id], renders the page and names the program in the navbar (not its URL id)",
           "status": "covered"
         },
         {
           "id": "pdp-03",
-          "description": "Program name heading and card image are visible",
+          "description": "Program name (navbar and page hero, over the banner when set), card image and facts strip are visible",
           "status": "covered"
         },
         {
@@ -1609,12 +1618,12 @@
         },
         {
           "id": "pdp-07",
-          "description": "Every viewer gets the About and Courses tabs; the Courses tab lists the program courses (or the empty state); non-admins get no Settings tab",
+          "description": "Every viewer gets the About and Courses tabs; the Courses tab lists the program courses (or the empty state), as catalog cards — editable for admins; non-admins get no Settings tab",
           "status": "covered"
         },
         {
           "id": "pdp-08",
-          "description": "Course card click navigates to /courses/[course_id]",
+          "description": "Course card click (learner list or admin editor) navigates to /courses/[course_id]",
           "status": "covered"
         },
         {
@@ -1629,7 +1638,12 @@
         },
         {
           "id": "pdp-11",
-          "description": "The About section (banner, description, topic/tag chips) is shown to every viewer; admins get it on the About tab, everyone else above the course list",
+          "description": "The About tab (description, skills/tag chips and a numbered course overview whose View all courses opens the Courses tab) is shown to every viewer",
+          "status": "covered"
+        },
+        {
+          "id": "pdp-12",
+          "description": "Admins add courses to the program from the Courses tab like Studio's program page: Add Course picks from the tenant's courses (or a pasted course ID), the list shows Save/Discard, and discarding restores it",
           "status": "covered"
         }
       ]
@@ -2019,7 +2033,7 @@
         },
         {
           "id": "native-studio-06",
-          "description": "The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard changes reverts it",
+          "description": "The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard Changes reverts it",
           "status": "covered"
         },
         {

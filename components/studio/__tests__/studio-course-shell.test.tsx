@@ -94,7 +94,7 @@ describe('StudioCourseShell', () => {
       'href',
       '/platform/acme/studio',
     );
-    expect(screen.getByRole('link', { name: 'View course' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'View Course' })).toHaveAttribute(
       'href',
       '/platform/acme/courses/course-v1%3Aorg%2BCS101%2B2026',
     );

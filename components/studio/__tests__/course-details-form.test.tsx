@@ -171,8 +171,8 @@ const unwrapReject = (error: unknown) => ({ unwrap: () => Promise.reject(error) 
 describe('CourseDetailsForm', () => {
   const change = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-  const saveButton = () => screen.getByRole('button', { name: 'Save changes' });
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+  const saveButton = () => screen.getByRole('button', { name: 'Save Changes' });
   const selects = () => screen.getAllByTestId('select') as HTMLSelectElement[];
   const savedSettings = () => mockUpdateSettings.mock.calls[0][0].settings;
 
@@ -237,7 +237,7 @@ describe('CourseDetailsForm', () => {
     );
     expect(screen.getByRole('radiogroup')).toHaveAttribute('data-disabled', 'false');
     expect(saveButton()).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Discard changes' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Discard Changes' })).toBeDisabled();
   });
 
   it('previews the card image, the intro video and an instructor photo path', () => {
@@ -314,9 +314,9 @@ describe('CourseDetailsForm', () => {
     fireEvent.keyDown(tags, { key: 'Enter' });
     fireEvent.click(screen.getByRole('button', { name: 'Remove logic' }));
     change('Learning outcome 1', 'Solve equations well');
-    fireEvent.click(screen.getByRole('button', { name: 'Add outcome' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Outcome' }));
     change('Learning outcome 2', 'New outcome');
-    fireEvent.click(screen.getByRole('button', { name: 'Add instructor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add Instructor' }));
     fireEvent.change(screen.getAllByLabelText('Name')[1], { target: { value: 'Grace' } });
     const [language, level, prerequisite] = selects();
     fireEvent.change(language, { target: { value: 'fr' } });
@@ -517,7 +517,7 @@ describe('CourseDetailsForm', () => {
   it('discards the edits', () => {
     render(<CourseDetailsForm courseId={COURSE_KEY} />);
     change('Course Title *', 'Changed');
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard Changes' }));
     expect(screen.getByLabelText('Course Title *')).toHaveValue('Algebra');
     expect(saveButton()).toBeDisabled();
   });

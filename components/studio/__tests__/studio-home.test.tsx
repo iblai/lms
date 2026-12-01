@@ -334,9 +334,9 @@ describe('StudioHome', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Program' }));
     fireEvent.click(screen.getByTestId('program-modal'));
     expect(cards().map((entry) => entry.textContent)).toEqual(['New', 'Program One']);
-    expect(screen.queryByTestId('program-modal')).not.toBeInTheDocument();
+    // The dialog stays open on its success screen until the author leaves it.
+    expect(screen.getByTestId('program-modal')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create Program' }));
     fireEvent.click(screen.getByTestId('program-modal-indexed'));
     expect(cards()).toHaveLength(2);
   });

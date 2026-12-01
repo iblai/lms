@@ -46,7 +46,7 @@ export function CoursePreviewMedia({
 
   if (!videoId) {
     return (
-      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white">
+      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-white">
         {image}
       </div>
     );
@@ -59,7 +59,7 @@ export function CoursePreviewMedia({
           type="button"
           aria-label={`Play introduction video for ${title}`}
           data-testid="course-intro-video-trigger"
-          className="group relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-900 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+          className="group relative flex aspect-video w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-gray-900 focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           {image}
           <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/5 transition-colors duration-300 group-hover:via-black/30" />

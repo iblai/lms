@@ -48,6 +48,7 @@ async function navigateToCourseAbout(
  *  4. Enrollment button for non-enrolled
  *  5. Only About and Syllabus tabs remain (moved tabs/links are gone)
  *  6. Mobile: the image, CTA and course facts come before the description
+ *  7. The hero repeats the navbar title beside the CTA, with the facts strip
  */
 test.describe('Journey 04: Course About', () => {
   test.setTimeout(200000);
@@ -228,5 +229,30 @@ test.describe('Journey 04: Course About', () => {
     }, 'Course Description');
     expect(ctaPrecedesDescription).toBe(true);
     logger.info('Mobile about page shows the image/CTA/facts block before the description');
+  });
+
+  test('Checkpoint 7: The hero heads the page with the title, CTA and course facts', async ({
+    page,
+  }) => {
+    const courseName = await navigateToCourseAbout(page);
+    if (!courseName) {
+      test.skip();
+      return;
+    }
+
+    const hero = page.getByTestId('course-hero');
+    await expect(hero).toBeVisible({ timeout: 120_000 });
+    const navbarTitle = ((await page.getByTestId('navbar-page-title').textContent()) ?? '').trim();
+    await expect(hero.getByTestId('course-hero-title')).toHaveText(navbarTitle);
+    await expect(hero.getByTestId('course-page-cta')).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+
+    const facts = hero.getByTestId('course-page-facts');
+    if (await facts.isVisible().catch(() => false)) {
+      await expect(facts.locator('dt').first()).toBeVisible();
+      await expect(facts.locator('dd').first()).toBeVisible();
+    }
+    await expect(page.getByRole('heading', { name: 'Course Description' })).toBeVisible();
+    logger.info('Course hero shows the title, CTA and facts');
   });
 });

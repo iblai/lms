@@ -63,11 +63,14 @@ import {
   getRandomCourseImage,
   getUserName,
   handleNotLoggedInAction,
+  resolveLmsAssetUrl,
 } from '@/utils/helpers';
 import { useTenantParam } from '@/hooks/use-tenant-param';
 import { canMonetize, useCurrentTenant, useIsAdmin, useUserTenants } from '@/utils/localstorage';
 import { useLearnerMode } from '@/hooks/use-learner-mode';
-import { ProgramAbout } from './_components/program-about';
+import { ProgramAbout, type ProgramAboutCourse } from './_components/program-about';
+import { ProgramHero, type ProgramFact } from './_components/program-hero';
+import { ProgramCoursesEditor } from './_components/program-courses-editor';
 
 interface ProgramSettingsForm {
   subject: string;
@@ -271,6 +274,7 @@ export default function ProgramDetailPage() {
   const [randomImage] = useState(() => getRandomCourseImage());
   const [programDetail, setProgramDetail] = useState<Record<string, any> | null>(null);
   const [programDetailLoading, setProgramDetailLoading] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState('about');
 
   const [settingsForm, setSettingsForm] = useState<ProgramSettingsForm>({
     subject: '',
@@ -606,12 +610,6 @@ export default function ProgramDetailPage() {
     }
   }, [program?.program_id]);
 
-  const cardImage = program?.program_metadata?.card_image
-    ? String(program.program_metadata.card_image).startsWith('http')
-      ? program.program_metadata.card_image
-      : config.urls.lms() + program.program_metadata.card_image
-    : randomImage;
-
   const showCta =
     !hasMonetizationAccess || (!enrollmentStatus && !isEnrollmentSuccess && !isEnrollmentLoading);
   const ctaLabel = !hasMonetizationAccess
@@ -658,43 +656,46 @@ export default function ProgramDetailPage() {
   const metadata = program?.program_metadata as any;
   // Admins see the metadata they edit, fresh after a save; everyone else gets
   // what the catalog search carried.
+  const asText = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  // The saved image wins, but an emptied one must not hide the catalog's: the
+  // catalog search often carries no images at all.
+  const imageOf = (field: 'card_image' | 'banner_image') =>
+    asText(programMetadata?.formData?.[field]) || asText(metadata?.[field]);
   const details: Record<string, any> = {
     ...(metadata ?? {}),
     ...(programMetadata?.formData ?? {}),
+    banner_image: imageOf('banner_image'),
   };
+  const cardImage = resolveLmsAssetUrl(imageOf('card_image')) || randomImage;
   const programCourseCount: number | undefined = programDetailLoading
     ? undefined
     : (programDetail?.courses?.length ?? 0);
-  const sidebarFacts = [
-    { key: 'price', icon: DollarSign, value: details.display_price },
-    { key: 'language', icon: Globe, value: details.language },
-    { key: 'level', icon: BarChart3, value: details.level },
-    {
-      key: 'start',
-      icon: Calendar,
-      value: details.start_date ? dayjs(details.start_date).format('MMM D, YYYY') : '',
-    },
-    {
-      key: 'end',
-      icon: CalendarCheck,
-      value: details.end_date ? `Ends ${dayjs(details.end_date).format('MMM D, YYYY')}` : '',
-    },
-    {
-      key: 'enroll-by',
-      icon: CalendarClock,
-      value: details.enrollment_end
-        ? `Enroll by ${dayjs(details.enrollment_end).format('MMM D, YYYY')}`
-        : '',
-    },
-    { key: 'credential', icon: Award, value: details.credential },
-    {
-      key: 'courses',
-      icon: BookOpen,
-      value: programCourseCount
-        ? `${programCourseCount} ${programCourseCount === 1 ? 'course' : 'courses'}`
-        : '',
-    },
-  ].filter((fact) => typeof fact.value === 'string' && fact.value);
+  const formatDate = (value: unknown) =>
+    value ? dayjs(value as string).format('MMM D, YYYY') : '';
+  const heroFacts: ProgramFact[] = (
+    [
+      {
+        key: 'courses',
+        icon: BookOpen,
+        value: programCourseCount
+          ? `${programCourseCount} ${programCourseCount === 1 ? 'course' : 'courses'}`
+          : '',
+        label: 'Course series',
+      },
+      { key: 'level', icon: BarChart3, value: details.level, label: 'Level' },
+      { key: 'language', icon: Globe, value: details.language, label: 'Language' },
+      { key: 'price', icon: DollarSign, value: details.display_price, label: 'Price' },
+      { key: 'start', icon: Calendar, value: formatDate(details.start_date), label: 'Starts' },
+      { key: 'end', icon: CalendarCheck, value: formatDate(details.end_date), label: 'Ends' },
+      {
+        key: 'enroll-by',
+        icon: CalendarClock,
+        value: formatDate(details.enrollment_end),
+        label: 'Enroll by',
+      },
+      { key: 'credential', icon: Award, value: details.credential, label: 'Credential' },
+    ] as ProgramFact[]
+  ).filter((fact) => typeof fact.value === 'string' && fact.value);
 
   if (loadingState !== 'success' || !program) {
     return (
@@ -710,14 +711,14 @@ export default function ProgramDetailPage() {
   const renderCoursesList = () =>
     programDetailLoading ? (
       <div
-        className="flex items-center justify-center rounded-lg border border-gray-200 bg-white py-12"
+        className="flex items-center justify-center rounded-xl border border-gray-200 bg-white py-12"
         data-testid="courses-loading"
       >
         <Loader2 className="h-8 w-8 animate-spin text-amber-500" aria-label="Loading courses" />
       </div>
     ) : (
-      <div className="rounded-lg border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-medium text-gray-800">Courses</h2>
+      <div className="rounded-xl border border-gray-200 bg-white p-6">
+        <h2 className="mb-4 text-xl font-semibold text-gray-900">Courses</h2>
         {(!programDetail?.courses || programDetail?.courses?.length === 0) && (
           <DefaultEmptyBox message="No courses found under this program." className="w-full" />
         )}
@@ -730,7 +731,10 @@ export default function ProgramDetailPage() {
                     id: course?.course?.course_id,
                     title: course?.course?.name || '',
                     contentType: 'course',
-                    image: course?.course?.edx_data?.course_image_asset_path || '',
+                    // The search payload's asset paths often 404; the course
+                    // metadata lookup is what the catalog cards use.
+                    image: '',
+                    imageCourseId: course?.course?.course_id,
                     url: '',
                   }}
                 />
@@ -741,10 +745,21 @@ export default function ProgramDetailPage() {
       </div>
     );
 
+  const aboutCourses: ProgramAboutCourse[] = (programDetail?.courses ?? []).map((course: any) => ({
+    id: course?.course?.course_id,
+    title: course?.course?.name || course?.course?.course_id || '',
+    href: `/platform/${tenant}/courses/${course?.course?.course_id}`,
+  }));
+
   return (
-    <Tabs defaultValue="about" className="flex flex-1 overflow-hidden" data-testid="program-tabs">
+    <Tabs
+      value={activeTab}
+      onValueChange={setActiveTab}
+      className="flex flex-1 overflow-hidden"
+      data-testid="program-tabs"
+    >
       <div
-        className="flex-1 overflow-y-auto"
+        className="flex-1 overflow-y-auto bg-gray-50"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
         <style jsx>{`
@@ -752,9 +767,36 @@ export default function ProgramDetailPage() {
             display: none;
           }
         `}</style>
-        {/* The program title lives in the navbar's left cluster; the tab bar
-            matches the course about page's. */}
-        <div className="border-b border-gray-200">
+        <ProgramHero
+          title={program.name || details.name || programId}
+          subject={details.subject}
+          description={details.description}
+          image={cardImage}
+          fallbackImage={randomImage}
+          facts={heroFacts}
+          cta={
+            showCta
+              ? { label: ctaLabel, onClick: ctaAction, disabled: isEnrollmentSubmitting }
+              : null
+          }
+          enrolled={enrollmentStatus || isEnrollmentSuccess}
+          completion={
+            !isEmpty(programCompletion) &&
+            (enrollmentStatus ||
+              isEnrollmentSuccess ||
+              (programCompletion?.completion_percentage ?? 0) > 0)
+              ? (programCompletion?.completion_percentage ?? 0)
+              : null
+          }
+          banner={resolveLmsAssetUrl(details.banner_image)}
+          ctaNote={
+            showCta && details.enrollment_end
+              ? `Enroll by ${formatDate(details.enrollment_end)}`
+              : undefined
+          }
+        />
+
+        <div className="sticky top-0 z-10 border-b border-gray-200 bg-white">
           <div className="px-6">
             <TabsList
               className="h-auto w-full justify-start gap-8 overflow-x-auto rounded-none bg-transparent p-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -775,389 +817,325 @@ export default function ProgramDetailPage() {
           </div>
         </div>
 
-        <div className="w-full bg-amber-50 p-6" style={{ minHeight: 'calc(100% - 49px)' }}>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {/* Sidebar first in the DOM so mobile reading and tab order match the
-                layout; md:order-* puts the content column left from tablet up. */}
-            <div className="md:order-2 md:col-span-1">
-              <div className="sticky top-0 space-y-6" data-testid="program-sidebar">
-                <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white">
-                  <Image
-                    src={cardImage}
-                    alt={program.name || ''}
-                    fill
-                    className="object-cover"
-                    data-testid="program-page-card-image"
-                    onError={(e) => {
-                      e.currentTarget.src = randomImage;
-                    }}
+        <div className="w-full px-6 py-8" data-testid="program-detail-content">
+          <TabsContent value="about" className="mt-0" data-testid="about-tab-content">
+            <ProgramAbout
+              details={details}
+              courses={aboutCourses}
+              coursesLoading={programDetailLoading}
+              fallbackImage={randomImage}
+              onViewCourses={() => setActiveTab('courses')}
+            />
+          </TabsContent>
+          <TabsContent value="courses" className="mt-0" data-testid="courses-tab-content">
+            {showSettings ? (
+              <ProgramCoursesEditor
+                programId={programId}
+                org={programOrg}
+                onSaved={() => program && handleProgramDetailFetch(program)}
+              />
+            ) : (
+              renderCoursesList()
+            )}
+          </TabsContent>
+          {showSettings && (
+            <TabsContent
+              value="settings"
+              className="mt-0 rounded-xl border border-gray-200 bg-white p-6"
+              data-testid="settings-tab-content"
+            >
+              {isLoadingMetadata ? (
+                <div
+                  className="flex items-center justify-center py-8"
+                  data-testid="settings-loading"
+                >
+                  <Loader2
+                    className="h-8 w-8 animate-spin text-amber-500"
+                    aria-label="Loading settings"
                   />
                 </div>
+              ) : (
+                <div className="space-y-6">
+                  <fieldset className="space-y-4" data-testid="basic-information-section">
+                    <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
+                      Basic Information
+                    </legend>
 
-                {showCta && (
-                  <button
-                    onClick={ctaAction}
-                    disabled={isEnrollmentSubmitting}
-                    className="w-full rounded-md bg-gradient-to-r from-[var(--button-primary-gradient-from)] to-[var(--button-primary-gradient-to)] py-3 font-medium text-[var(--button-primary-text)] transition-opacity hover:opacity-[var(--button-primary-hover-opacity)] disabled:opacity-50"
-                    data-testid="program-page-cta"
-                  >
-                    {ctaLabel}
-                  </button>
-                )}
-
-                {!isEmpty(programCompletion) && (
-                  <div className="space-y-2 rounded-lg border border-gray-200 bg-white p-4">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-600">Progress</span>
-                      <span className="font-medium text-gray-800">
-                        {Math.round(programCompletion.completion_percentage || 0)}%
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-gray-200">
-                      <div
-                        className="h-2 rounded-full bg-amber-500"
-                        style={{
-                          width: `${programCompletion.completion_percentage || 0}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {sidebarFacts.length > 0 && (
-                  <div
-                    className="space-y-4 rounded-lg border border-gray-200 bg-white p-4"
-                    data-testid="program-page-facts"
-                  >
-                    {sidebarFacts.map(({ key, icon: Icon, value }) => (
-                      <div key={key} className="flex items-center text-gray-600">
-                        <Icon className="mr-3 h-5 w-5 shrink-0 text-amber-500" aria-hidden />
-                        <span className="min-w-0 truncate">{value}</span>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Subject</label>
+                        <input
+                          type="text"
+                          value={settingsForm.subject}
+                          onChange={(e) => handleSettingsChange('subject', e.target.value)}
+                          placeholder="e.g., Computer Science"
+                          className={baseInputClasses}
+                        />
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="md:order-1 md:col-span-2" data-testid="program-detail-content">
-              <TabsContent value="about" className="mt-0" data-testid="about-tab-content">
-                <ProgramAbout details={details} />
-              </TabsContent>
-              <TabsContent value="courses" className="mt-0" data-testid="courses-tab-content">
-                {renderCoursesList()}
-              </TabsContent>
-              {showSettings && (
-                <TabsContent
-                  value="settings"
-                  className="mt-0 rounded-lg border border-gray-200 bg-white p-6"
-                  data-testid="settings-tab-content"
-                >
-                  {isLoadingMetadata ? (
-                    <div
-                      className="flex items-center justify-center py-8"
-                      data-testid="settings-loading"
-                    >
-                      <Loader2
-                        className="h-8 w-8 animate-spin text-amber-500"
-                        aria-label="Loading settings"
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">URL Slug</label>
+                        <input
+                          type="text"
+                          value={settingsForm.slug}
+                          onChange={(e) => handleSettingsChange('slug', e.target.value)}
+                          placeholder="e.g., my-program"
+                          className={baseInputClasses}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Level</label>
+                        <input
+                          type="text"
+                          value={settingsForm.level}
+                          onChange={(e) => handleSettingsChange('level', e.target.value)}
+                          placeholder="e.g., Beginner, Intermediate, Advanced"
+                          className={baseInputClasses}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Language</label>
+                        <input
+                          type="text"
+                          value={settingsForm.language}
+                          onChange={(e) => handleSettingsChange('language', e.target.value)}
+                          placeholder="e.g., en"
+                          className={baseInputClasses}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700">Description</label>
+                      <textarea
+                        value={settingsForm.description}
+                        onChange={(e) => handleSettingsChange('description', e.target.value)}
+                        placeholder="Program description..."
+                        rows={3}
+                        className={baseInputClasses}
                       />
                     </div>
-                  ) : (
-                    <div className="space-y-6">
-                      <fieldset className="space-y-4" data-testid="basic-information-section">
-                        <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
-                          Basic Information
-                        </legend>
 
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Subject</label>
-                            <input
-                              type="text"
-                              value={settingsForm.subject}
-                              onChange={(e) => handleSettingsChange('subject', e.target.value)}
-                              placeholder="e.g., Computer Science"
-                              className={baseInputClasses}
-                            />
-                          </div>
+                    <MultiValueInput
+                      label="Tags"
+                      values={settingsForm.tags}
+                      onChange={(values) => handleSettingsChange('tags', values)}
+                      placeholder="Type a tag and press Enter"
+                    />
 
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">URL Slug</label>
-                            <input
-                              type="text"
-                              value={settingsForm.slug}
-                              onChange={(e) => handleSettingsChange('slug', e.target.value)}
-                              placeholder="e.g., my-program"
-                              className={baseInputClasses}
-                            />
-                          </div>
+                    <MultiValueInput
+                      label="Topics"
+                      values={settingsForm.topics}
+                      onChange={(values) => handleSettingsChange('topics', values)}
+                      placeholder="Type a topic and press Enter"
+                    />
+                  </fieldset>
 
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Level</label>
-                            <input
-                              type="text"
-                              value={settingsForm.level}
-                              onChange={(e) => handleSettingsChange('level', e.target.value)}
-                              placeholder="e.g., Beginner, Intermediate, Advanced"
-                              className={baseInputClasses}
-                            />
-                          </div>
+                  <fieldset className="space-y-4" data-testid="pricing-dates-section">
+                    <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
+                      Pricing & Dates
+                    </legend>
 
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Language</label>
-                            <input
-                              type="text"
-                              value={settingsForm.language}
-                              onChange={(e) => handleSettingsChange('language', e.target.value)}
-                              placeholder="e.g., en"
-                              className={baseInputClasses}
-                            />
-                          </div>
-                        </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700">Display Price</label>
+                      <input
+                        type="text"
+                        value={settingsForm.display_price}
+                        onChange={(e) => handleSettingsChange('display_price', e.target.value)}
+                        placeholder="e.g., $99.00"
+                        className={baseInputClasses}
+                      />
+                    </div>
 
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium text-gray-700">Description</label>
-                          <textarea
-                            value={settingsForm.description}
-                            onChange={(e) => handleSettingsChange('description', e.target.value)}
-                            placeholder="Program description..."
-                            rows={3}
-                            className={baseInputClasses}
-                          />
-                        </div>
-
-                        <MultiValueInput
-                          label="Tags"
-                          values={settingsForm.tags}
-                          onChange={(values) => handleSettingsChange('tags', values)}
-                          placeholder="Type a tag and press Enter"
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Start Date</label>
+                        <input
+                          type="date"
+                          value={settingsForm.start_date}
+                          onChange={(e) => handleSettingsChange('start_date', e.target.value)}
+                          max={settingsForm.end_date || undefined}
+                          className={baseInputClasses}
                         />
+                      </div>
 
-                        <MultiValueInput
-                          label="Topics"
-                          values={settingsForm.topics}
-                          onChange={(values) => handleSettingsChange('topics', values)}
-                          placeholder="Type a topic and press Enter"
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">End Date</label>
+                        <input
+                          type="date"
+                          value={settingsForm.end_date}
+                          onChange={(e) => handleSettingsChange('end_date', e.target.value)}
+                          min={settingsForm.start_date || undefined}
+                          className={baseInputClasses}
                         />
-                      </fieldset>
+                      </div>
 
-                      <fieldset className="space-y-4" data-testid="pricing-dates-section">
-                        <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
-                          Pricing & Dates
-                        </legend>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">
+                          Enrollment Start
+                        </label>
+                        <input
+                          type="date"
+                          value={settingsForm.enrollment_start}
+                          onChange={(e) => handleSettingsChange('enrollment_start', e.target.value)}
+                          max={settingsForm.enrollment_end || undefined}
+                          className={baseInputClasses}
+                        />
+                      </div>
 
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium text-gray-700">Display Price</label>
-                          <input
-                            type="text"
-                            value={settingsForm.display_price}
-                            onChange={(e) => handleSettingsChange('display_price', e.target.value)}
-                            placeholder="e.g., $99.00"
-                            className={baseInputClasses}
-                          />
-                        </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Enrollment End</label>
+                        <input
+                          type="date"
+                          value={settingsForm.enrollment_end}
+                          onChange={(e) => handleSettingsChange('enrollment_end', e.target.value)}
+                          min={settingsForm.enrollment_start || undefined}
+                          className={baseInputClasses}
+                        />
+                      </div>
+                    </div>
+                  </fieldset>
 
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Start Date</label>
-                            <input
-                              type="date"
-                              value={settingsForm.start_date}
-                              onChange={(e) => handleSettingsChange('start_date', e.target.value)}
-                              max={settingsForm.end_date || undefined}
-                              className={baseInputClasses}
-                            />
-                          </div>
+                  <fieldset className="space-y-4" data-testid="visibility-access-section">
+                    <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
+                      Visibility & Access
+                    </legend>
 
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">End Date</label>
-                            <input
-                              type="date"
-                              value={settingsForm.end_date}
-                              onChange={(e) => handleSettingsChange('end_date', e.target.value)}
-                              min={settingsForm.start_date || undefined}
-                              className={baseInputClasses}
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">
-                              Enrollment Start
-                            </label>
-                            <input
-                              type="date"
-                              value={settingsForm.enrollment_start}
-                              onChange={(e) =>
-                                handleSettingsChange('enrollment_start', e.target.value)
-                              }
-                              max={settingsForm.enrollment_end || undefined}
-                              className={baseInputClasses}
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">
-                              Enrollment End
-                            </label>
-                            <input
-                              type="date"
-                              value={settingsForm.enrollment_end}
-                              onChange={(e) =>
-                                handleSettingsChange('enrollment_end', e.target.value)
-                              }
-                              min={settingsForm.enrollment_start || undefined}
-                              className={baseInputClasses}
-                            />
-                          </div>
-                        </div>
-                      </fieldset>
-
-                      <fieldset className="space-y-4" data-testid="visibility-access-section">
-                        <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
-                          Visibility & Access
-                        </legend>
-
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">
-                              Catalog Visibility
-                            </label>
-                            <Select
-                              value={settingsForm.catalog_visibility}
-                              onValueChange={(value) =>
-                                handleSettingsChange('catalog_visibility', value)
-                              }
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select visibility" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="both">Both</SelectItem>
-                                <SelectItem value="about">About</SelectItem>
-                                <SelectItem value="none">None</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">
-                              Invitation Only
-                            </label>
-                            <div className="flex items-center gap-2 pt-2">
-                              <Switch
-                                checked={settingsForm.invitation_only}
-                                onCheckedChange={(checked) =>
-                                  handleSettingsChange('invitation_only', checked)
-                                }
-                                className="data-[state=checked]:bg-amber-500"
-                              />
-                              <span className="text-sm text-gray-600">
-                                {settingsForm.invitation_only ? 'Yes' : 'No'}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium text-gray-700">Credential</label>
-                          <input
-                            type="text"
-                            value={settingsForm.credential}
-                            onChange={(e) => handleSettingsChange('credential', e.target.value)}
-                            placeholder="Credential information"
-                            className={baseInputClasses}
-                          />
-                        </div>
-                      </fieldset>
-
-                      <fieldset className="space-y-4" data-testid="images-section">
-                        <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
-                          Images
-                        </legend>
-
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                          <ImageUrlInput
-                            label="Banner Image URL"
-                            value={settingsForm.banner_image}
-                            onChange={(value) => handleSettingsChange('banner_image', value)}
-                            placeholder="https://example.com/banner.jpg"
-                          />
-
-                          <ImageUrlInput
-                            label="Card Image URL"
-                            value={settingsForm.card_image}
-                            onChange={(value) => handleSettingsChange('card_image', value)}
-                            placeholder="https://example.com/card.jpg"
-                          />
-                        </div>
-                      </fieldset>
-
-                      <fieldset className="space-y-4" data-testid="social-promotion-section">
-                        <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
-                          Social & Promotion
-                        </legend>
-
-                        <div className="space-y-2">
-                          <label className="text-sm font-medium text-gray-700">Promotion</label>
-                          <input
-                            type="text"
-                            value={settingsForm.promotion}
-                            onChange={(e) => handleSettingsChange('promotion', e.target.value)}
-                            placeholder="Promotion data"
-                            className={baseInputClasses}
-                          />
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Social Team</label>
-                            <input
-                              type="text"
-                              value={settingsForm.social_team}
-                              onChange={(e) => handleSettingsChange('social_team', e.target.value)}
-                              placeholder="Social team info"
-                              className={baseInputClasses}
-                            />
-                          </div>
-
-                          <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">
-                              Social Channels
-                            </label>
-                            <input
-                              type="text"
-                              value={settingsForm.social_channels}
-                              onChange={(e) =>
-                                handleSettingsChange('social_channels', e.target.value)
-                              }
-                              placeholder="Social channels"
-                              className={baseInputClasses}
-                            />
-                          </div>
-                        </div>
-                      </fieldset>
-
-                      <div className="border-t border-gray-200 pt-4">
-                        <button
-                          onClick={handleSaveSettings}
-                          disabled={isSavingSettings}
-                          className="flex w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[var(--button-primary-gradient-from)] to-[var(--button-primary-gradient-to)] px-4 py-2 text-sm font-medium text-[var(--button-primary-text)] transition-opacity hover:opacity-[var(--button-primary-hover-opacity)] disabled:opacity-50"
-                          data-testid="save-settings-button"
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">
+                          Catalog Visibility
+                        </label>
+                        <Select
+                          value={settingsForm.catalog_visibility}
+                          onValueChange={(value) =>
+                            handleSettingsChange('catalog_visibility', value)
+                          }
                         >
-                          {isSavingSettings ? (
-                            <Loader2 className="h-4 w-4 animate-spin" aria-label="Saving" />
-                          ) : (
-                            <Save className="h-4 w-4" />
-                          )}
-                          Save Settings
-                        </button>
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select visibility" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="both">Both</SelectItem>
+                            <SelectItem value="about">About</SelectItem>
+                            <SelectItem value="none">None</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Invitation Only</label>
+                        <div className="flex items-center gap-2 pt-2">
+                          <Switch
+                            checked={settingsForm.invitation_only}
+                            onCheckedChange={(checked) =>
+                              handleSettingsChange('invitation_only', checked)
+                            }
+                            className="data-[state=checked]:bg-amber-500"
+                          />
+                          <span className="text-sm text-gray-600">
+                            {settingsForm.invitation_only ? 'Yes' : 'No'}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  )}
-                </TabsContent>
+
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700">Credential</label>
+                      <input
+                        type="text"
+                        value={settingsForm.credential}
+                        onChange={(e) => handleSettingsChange('credential', e.target.value)}
+                        placeholder="Credential information"
+                        className={baseInputClasses}
+                      />
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="space-y-4" data-testid="images-section">
+                    <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
+                      Images
+                    </legend>
+
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <ImageUrlInput
+                        label="Banner Image URL"
+                        value={settingsForm.banner_image}
+                        onChange={(value) => handleSettingsChange('banner_image', value)}
+                        placeholder="https://example.com/banner.jpg"
+                      />
+
+                      <ImageUrlInput
+                        label="Card Image URL"
+                        value={settingsForm.card_image}
+                        onChange={(value) => handleSettingsChange('card_image', value)}
+                        placeholder="https://example.com/card.jpg"
+                      />
+                    </div>
+                  </fieldset>
+
+                  <fieldset className="space-y-4" data-testid="social-promotion-section">
+                    <legend className="w-full border-b border-gray-200 pb-2 text-sm font-semibold text-gray-800">
+                      Social & Promotion
+                    </legend>
+
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-700">Promotion</label>
+                      <input
+                        type="text"
+                        value={settingsForm.promotion}
+                        onChange={(e) => handleSettingsChange('promotion', e.target.value)}
+                        placeholder="Promotion data"
+                        className={baseInputClasses}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Social Team</label>
+                        <input
+                          type="text"
+                          value={settingsForm.social_team}
+                          onChange={(e) => handleSettingsChange('social_team', e.target.value)}
+                          placeholder="Social team info"
+                          className={baseInputClasses}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700">Social Channels</label>
+                        <input
+                          type="text"
+                          value={settingsForm.social_channels}
+                          onChange={(e) => handleSettingsChange('social_channels', e.target.value)}
+                          placeholder="Social channels"
+                          className={baseInputClasses}
+                        />
+                      </div>
+                    </div>
+                  </fieldset>
+
+                  <div className="border-t border-gray-200 pt-4">
+                    <button
+                      onClick={handleSaveSettings}
+                      disabled={isSavingSettings}
+                      className="flex w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-[var(--button-primary-gradient-from)] to-[var(--button-primary-gradient-to)] px-4 py-2 text-sm font-medium text-[var(--button-primary-text)] transition-opacity hover:opacity-[var(--button-primary-hover-opacity)] disabled:opacity-50"
+                      data-testid="save-settings-button"
+                    >
+                      {isSavingSettings ? (
+                        <Loader2 className="h-4 w-4 animate-spin" aria-label="Saving" />
+                      ) : (
+                        <Save className="h-4 w-4" />
+                      )}
+                      Save Settings
+                    </button>
+                  </div>
+                </div>
               )}
-            </div>
-          </div>
+            </TabsContent>
+          )}
         </div>
       </div>
     </Tabs>

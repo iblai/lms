@@ -17,11 +17,21 @@ export interface StudioCourseSettings {
   formChoices: Record<string, { value: string; label: string }[]>;
 }
 
+/** A program as Studio's program manager stores it; saving sends it back whole. */
+export interface StudioProgram {
+  program_id: string;
+  name: string;
+  org: string;
+  program_key: string;
+  course_list: string[];
+  [field: string]: unknown;
+}
+
 // Define a service using a base URL and expected endpoints
 export const StudioSlice = createApi({
   reducerPath: 'StudioSlice',
   baseQuery: iblFetchBaseQuery,
-  tagTypes: ['studio-courses', 'studio-course-settings'],
+  tagTypes: ['studio-courses', 'studio-course-settings', 'studio-program'],
   endpoints: (builder) => ({
     // Studio's own course list: every course the caller can author, across
     // orgs, and unlike the search index it lists a course the moment it exists.
@@ -78,6 +88,28 @@ export const StudioSlice = createApi({
         body: { org, program_id: programId, name, course_list: [] },
         service: SERVICES.STUDIO_DIRECT,
       }),
+    }),
+    getStudioProgram: builder.query<StudioProgram, { programId: string; org: string }>({
+      query: ({ programId, org }) => ({
+        url: `/api/ibl/manage/program/?program_id=${encodeURIComponent(programId)}&org=${encodeURIComponent(org)}`,
+        service: SERVICES.STUDIO_DIRECT,
+      }),
+      providesTags: (_result, _error, { programId, org }) => [
+        { type: 'studio-program', id: `${org}+${programId}` },
+      ],
+    }),
+    // The endpoint replaces the program wholesale, so every field read from
+    // `getStudioProgram` goes back with the edited course list.
+    updateStudioProgram: builder.mutation<StudioProgram, StudioProgram>({
+      query: (program) => ({
+        url: '/api/ibl/manage/program/',
+        method: 'POST',
+        body: program,
+        service: SERVICES.STUDIO_DIRECT,
+      }),
+      invalidatesTags: (_result, _error, { program_id, org }) => [
+        { type: 'studio-program', id: `${org}+${program_id}` },
+      ],
     }),
     getCoursesAdvancedSettings: builder.query<Record<string, any>, { course_id: string }>({
       query: ({ course_id }) => ({
@@ -140,6 +172,8 @@ export const {
   useGetStudioCourseSettingsQuery,
   useUpdateStudioCourseSettingsMutation,
   useCreateStudioProgramMutation,
+  useGetStudioProgramQuery,
+  useUpdateStudioProgramMutation,
   useGetCoursesAdvancedSettingsQuery,
   useLazyGetCoursesAdvancedSettingsQuery,
   useUpdateCoursesAdvancedSettingsMutation,

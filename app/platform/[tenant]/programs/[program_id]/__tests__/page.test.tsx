@@ -109,6 +109,21 @@ vi.mock('@/services/studio', () => ({
   useUpdateProgramMetadataMutation: () => [mockUpdateProgramMetadata, updateMutationState],
 }));
 
+const mockCourseCardImage = vi.fn((_courseId?: string) => ({ image: '', isPending: false }));
+vi.mock('@/hooks/courses/use-course-card-image', () => ({
+  useCourseCardImage: (courseId?: string) => mockCourseCardImage(courseId),
+}));
+
+vi.mock('../_components/program-courses-editor', () => ({
+  ProgramCoursesEditor: ({ programId, org, onSaved }: any) => (
+    <div data-testid="program-courses-editor" data-program={programId} data-org={org}>
+      <button type="button" onClick={onSaved}>
+        Simulate courses saved
+      </button>
+    </div>
+  ),
+}));
+
 vi.mock('@/components/default-empty-box', () => ({
   DefaultEmptyBox: ({ message }: any) => <div data-testid="empty-box">{message}</div>,
 }));
@@ -171,6 +186,7 @@ vi.mock('lucide-react', () => {
     Calendar: stub('calendar'),
     CalendarCheck: stub('calendar-check'),
     CalendarClock: stub('calendar-clock'),
+    ChevronRight: stub('chevron-right'),
     Clock: stub('clock'),
     DollarSign: stub('dollar'),
     Globe: stub('globe'),
@@ -253,6 +269,7 @@ const renderPage = async () => {
 describe('ProgramDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCourseCardImage.mockImplementation(() => ({ image: '', isPending: false }));
     enrollmentMutationState.isError = false;
     enrollmentMutationState.isSuccess = false;
     updateMutationState.isLoading = false;
@@ -333,7 +350,7 @@ describe('ProgramDetailPage', () => {
     ).toHaveTextContent('Fresh copy');
   });
 
-  it('lists level, end date, enrollment deadline and course count in the sidebar', async () => {
+  it('lists level, end date, enrollment deadline and course count in the hero facts', async () => {
     setSearchToReturnProgram({
       program_metadata: {
         ...programFixture.program_metadata,
@@ -344,10 +361,42 @@ describe('ProgramDetailPage', () => {
     });
     await renderPage();
     const facts = screen.getByTestId('program-page-facts');
-    expect(facts).toHaveTextContent('Beginner');
-    expect(facts).toHaveTextContent('Ends Jan 1, 2026');
-    expect(facts).toHaveTextContent('Enroll by Jan 1, 2026');
-    await waitFor(() => expect(facts).toHaveTextContent('1 course'));
+    expect(within(facts).getByText('Beginner')).toBeInTheDocument();
+    expect(within(facts).getByText('Level')).toBeInTheDocument();
+    expect(within(facts).getByText('Ends')).toBeInTheDocument();
+    expect(within(facts).getByText('Enroll by')).toBeInTheDocument();
+    expect(facts).toHaveTextContent('Jan 1, 2026');
+    await waitFor(() => expect(within(facts).getByText('1 course')).toBeInTheDocument());
+    expect(within(facts).getByText('Course series')).toBeInTheDocument();
+  });
+
+  it('heads the page with the program name, subject and an enrollment deadline by the CTA', async () => {
+    setSearchToReturnProgram({
+      program_metadata: {
+        ...programFixture.program_metadata,
+        subject: 'Data Science',
+        enrollment_end: '2026-01-15',
+      } as any,
+    });
+    await renderPage();
+    const hero = screen.getByTestId('program-hero');
+    expect(within(hero).getByTestId('program-hero-title')).toHaveTextContent('Sample Program');
+    expect(hero).toHaveTextContent('Program · Data Science');
+    expect(within(hero).getByTestId('program-page-cta')).toBeInTheDocument();
+    expect(hero).toHaveTextContent('Enroll by Jan 1, 2026');
+  });
+
+  it('lists the program courses in the About overview, linking to each course', async () => {
+    isAdminState.value = false;
+    await renderPage();
+    const series = within(screen.getByTestId('about-tab-content')).getByTestId(
+      'program-course-series',
+    );
+    await waitFor(() => expect(series).toHaveTextContent('Course A'));
+    expect(within(series).getByRole('link', { name: /Course A/ })).toHaveAttribute(
+      'href',
+      '/platform/test-tenant/courses/cid-1',
+    );
   });
 
   it('hides the sidebar facts when the metadata has none', async () => {
@@ -381,6 +430,31 @@ describe('ProgramDetailPage', () => {
       { programId: 'prog-1', org: '7777' },
       expect.anything(),
     );
+  });
+
+  it('lets admins edit the program courses, keyed by the edX org', async () => {
+    setSearchToReturnProgram({ platform_org: '4242' } as any);
+    await renderPage();
+    const editor = screen.getByTestId('program-courses-editor');
+    expect(editor).toHaveAttribute('data-program', 'prog-1');
+    expect(editor).toHaveAttribute('data-org', '4242');
+    expect(screen.queryByTestId('course-card-0')).not.toBeInTheDocument();
+  });
+
+  it('reloads the learner-facing course list after the admin saves the courses', async () => {
+    await renderPage();
+    await waitFor(() => expect(mockHandleSearch).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate courses saved' }));
+    await waitFor(() => expect(mockHandleSearch).toHaveBeenCalledTimes(3));
+    expect(mockHandleSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ programId: 'prog-1', returnItems: true }),
+    );
+  });
+
+  it('keeps the course editor from learners', async () => {
+    isAdminState.value = false;
+    await renderPage();
+    expect(screen.queryByTestId('program-courses-editor')).not.toBeInTheDocument();
   });
 
   it('renders the courses as catalog-style content cards when programDetail loads', async () => {
@@ -584,6 +658,48 @@ describe('ProgramDetailPage', () => {
     expect(img).toHaveAttribute('src', 'https://lms.example.com/img.png');
   });
 
+  it("shows the card image saved in the program's metadata over the catalog's", async () => {
+    programMetadataState.data = { formData: { card_image: 'https://cdn.example.com/saved.png' } };
+    await renderPage();
+    expect(screen.getByTestId('program-page-card-image')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/saved.png',
+    );
+  });
+
+  it('lays the saved banner behind the hero, or the catalog one when it is emptied', async () => {
+    setSearchToReturnProgram({
+      program_metadata: {
+        ...programFixture.program_metadata,
+        banner_image: 'https://cdn.example.com/catalog-banner.png',
+      } as any,
+    });
+    programMetadataState.data = { formData: { banner_image: '' } };
+    const { unmount } = await renderPage();
+    expect(screen.getByTestId('program-hero-background')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/catalog-banner.png',
+    );
+    expect(screen.queryByTestId('program-about-banner')).not.toBeInTheDocument();
+    unmount();
+
+    programMetadataState.data = { formData: { banner_image: 'https://cdn.example.com/saved.png' } };
+    await renderPage();
+    expect(screen.getByTestId('program-hero-background')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/saved.png',
+    );
+  });
+
+  it('keeps the catalog card image when the saved one is empty', async () => {
+    programMetadataState.data = { formData: { card_image: '' } };
+    await renderPage();
+    expect(screen.getByTestId('program-page-card-image')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/card.png',
+    );
+  });
+
   it('falls back to randomImage when card image fails to load', async () => {
     await renderPage();
     const img = screen.getByTestId('program-page-card-image');
@@ -591,12 +707,18 @@ describe('ProgramDetailPage', () => {
     expect((img as HTMLImageElement).src).toContain('/random.png');
   });
 
-  it('falls back to randomImage when a course image fails to load', async () => {
+  it('takes the course card artwork from the course metadata, with the random image as fallback', async () => {
     isAdminState.value = false;
+    mockCourseCardImage.mockImplementation((courseId?: string) => ({
+      image: courseId === 'cid-1' ? 'https://cdn.example.com/course-a.png' : '',
+      isPending: false,
+    }));
     await renderPage();
     const cardImage = await screen.findByAltText('Course A');
+    expect((cardImage as HTMLImageElement).src).toBe('https://cdn.example.com/course-a.png');
     fireEvent.error(cardImage);
     expect((cardImage as HTMLImageElement).src).toContain('/random.png');
+    expect(mockCourseCardImage).toHaveBeenCalledWith('cid-1');
   });
 
   it('populates settings form when metadata loads', async () => {

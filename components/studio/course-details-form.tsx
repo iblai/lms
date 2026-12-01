@@ -851,7 +851,7 @@ export function CourseDetailsForm({ courseId }: { courseId: string }) {
             onClick={() => setValue('learning_info', [...values.learning_info, ''])}
           >
             <Plus className="mr-2 h-4 w-4" aria-hidden />
-            Add outcome
+            Add Outcome
           </Button>
         </div>
       </Section>
@@ -946,7 +946,7 @@ export function CourseDetailsForm({ courseId }: { courseId: string }) {
             }
           >
             <Plus className="mr-2 h-4 w-4" aria-hidden />
-            Add instructor
+            Add Instructor
           </Button>
         </div>
       </Section>
@@ -1037,7 +1037,7 @@ export function CourseDetailsForm({ courseId }: { courseId: string }) {
           disabled={!dirty || saving}
         >
           <Undo2 className="mr-2 h-4 w-4" aria-hidden />
-          Discard changes
+          Discard Changes
         </Button>
         <Button
           type="button"
@@ -1050,7 +1050,7 @@ export function CourseDetailsForm({ courseId }: { courseId: string }) {
           ) : (
             <Save className="mr-2 h-4 w-4" />
           )}
-          Save changes
+          Save Changes
         </Button>
       </div>
     </div>
