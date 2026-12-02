@@ -62,6 +62,32 @@ setup('authenticate', async ({ page }, testInfo) => {
     });
   }
 
+  // The auth SPA leaves `edx_jwt_token` out of the handoff that follows a fresh
+  // password login and only sends it once it already holds a session, so the
+  // direct LMS/Studio calls (e.g. Studio course settings) would go out as
+  // `JWT null`. A second pass through the auth SPA brings the token along.
+  // The app is still redirecting while these run, and a navigation destroys
+  // the evaluate context; expect.poll does not retry a callback that throws.
+  const hasStoredKeys = (keys: string[]) =>
+    page
+      .evaluate((names) => names.every((key) => localStorage.getItem(key)), keys)
+      .catch(() => false);
+  await page.waitForLoadState('load');
+  if (AUTH_HOST && !(await hasStoredKeys(['edx_jwt_token']))) {
+    const redirectTo = new URL(SKILL_HOST).origin;
+    await page.goto(`${AUTH_HOST}/login?app=skills&redirect-to=${redirectTo}`, {
+      timeout: 120_000,
+    });
+    await page.waitForURL((url) => url.href.startsWith(redirectTo), { timeout: 120_000 });
+    // The handoff clears the tenant keys and the app writes them back once its
+    // tenant bootstrap finishes, so wait for those too before saving the state.
+    await expect
+      .poll(() => hasStoredKeys(['edx_jwt_token', 'tenants', 'current_tenant']), {
+        timeout: 180_000,
+      })
+      .toBe(true);
+  }
+
   // TODO: restore `markProductTourSeen` (e2e/utils/product-tour.ts) once it
   // reads user metadata from DM (`/api/core/users/metadata/proxy/`); it still
   // waits for the edX GET and times out. Until then the tour isn't marked seen

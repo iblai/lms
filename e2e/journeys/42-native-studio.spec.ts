@@ -122,10 +122,14 @@ test.describe('Journey 42: Native Studio', () => {
     }
 
     const filters = page.getByTestId('studio-filters');
-    await filters.getByRole('checkbox', { name: 'Programs' }).check();
-    await expect(page).toHaveURL(/\/studio\?content=courses,programs$/);
-    await filters.getByRole('checkbox', { name: 'Courses' }).uncheck();
-    await expect(page).toHaveURL(/\/studio\?content=programs$/);
+    // The boxes mirror the `content` query param, which only flips once the
+    // router has replaced the URL, so check()/uncheck() (which assert the state
+    // right after the click) would fail; click and wait for the URL instead.
+    await filters.getByRole('checkbox', { name: 'Programs' }).click();
+    await expect(page).toHaveURL(/\/studio\?content=courses,programs$/, { timeout: 60_000 });
+    await filters.getByRole('checkbox', { name: 'Courses' }).click();
+    await expect(page).toHaveURL(/\/studio\?content=programs$/, { timeout: 60_000 });
+    await expect(filters.getByRole('checkbox', { name: 'Courses' })).not.toBeChecked();
     await expect(filters.getByRole('checkbox', { name: 'Programs' })).toBeChecked();
     await expect(filters.getByRole('checkbox', { name: 'Programs' })).toBeDisabled();
     if (await waitForCards(page)) {

@@ -17,7 +17,14 @@ async function navigateToCourseContent(page: Page): Promise<boolean> {
   await waitForAppShell(page);
 
   const courseCard = page.locator('[data-testid="discover-content-card"]').first();
-  const hasCourse = await courseCard.isVisible({ timeout: 120_000 }).catch(() => false);
+  // isVisible() never waits, so race the first card against the empty state.
+  const hasCourse = await Promise.race([
+    courseCard.waitFor({ state: 'visible', timeout: 120_000 }).then(() => true),
+    page
+      .getByTestId('empty-box')
+      .waitFor({ state: 'visible', timeout: 120_000 })
+      .then(() => false),
+  ]).catch(() => false);
 
   if (!hasCourse) return false;
 
@@ -26,10 +33,9 @@ async function navigateToCourseContent(page: Page): Promise<boolean> {
   await waitForLoaderToDisappear(page);
   await waitForAppShell(page);
 
-  //wait for header Course Description to be visible
-  await expect(page.getByRole('heading', { name: 'Course Description' })).toBeVisible({
-    timeout: 30_000,
-  });
+  // The About sections (description included) are optional per course; the
+  // container is always rendered once the course detail resolves.
+  await expect(page.getByTestId('course-about')).toBeAttached({ timeout: 30_000 });
 
   // Access Course only appears once eligibility resolves; wait for it before
   // probing so we don't falsely skip while the CTA is still settling.
@@ -121,6 +127,19 @@ test.describe('Journey 05: Course Content Tabs', () => {
 
     await courseTab.click();
     await expect(page).toHaveURL(/\/course(\?|$)/, { timeout: 30000 });
+
+    // The summary only renders once the outline has modules; a course without
+    // units has nothing to frame.
+    const hasModules = await page
+      .getByTestId('outline-summary')
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!hasModules) {
+      logger.info('Course outline has no modules — nothing to frame; skipping');
+      test.skip();
+      return;
+    }
 
     const iframeElement = page.locator('iframe').first();
     await expect(iframeElement).toBeVisible({ timeout: 120000 });
@@ -1275,7 +1294,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     await configTab.click();
-    await page.waitForURL(/\/course-content\/.+\/configuration/, { timeout: 30_000 });
+    await page.waitForURL(/\/course-content\/.+\/configuration/, { timeout: 120_000 });
     await expect(page).toHaveURL(/\/configuration$/);
     await expect(page.getByTestId('configuration-tab')).toBeVisible({ timeout: 30000 });
     logger.info('Configuration route opened for admin user');

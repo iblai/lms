@@ -47,7 +47,7 @@ async function navigateToCourseAbout(
  *  3. Access Course button
  *  4. Enrollment button for non-enrolled
  *  5. Only About and Syllabus tabs remain (moved tabs/links are gone)
- *  6. Mobile: the image, CTA and course facts come before the description
+ *  6. Mobile: the image, CTA and course facts come before the About sections
  *  7. The hero repeats the navbar title beside the CTA, with the facts strip
  */
 test.describe('Journey 04: Course About', () => {
@@ -184,7 +184,7 @@ test.describe('Journey 04: Course About', () => {
     logger.info('About page exposes only About and Syllabus tabs');
   });
 
-  test('Checkpoint 6: Mobile — image, CTA and course facts come before the description', async ({
+  test('Checkpoint 6: Mobile — image, CTA and course facts come before the About sections', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -206,29 +206,19 @@ test.describe('Journey 04: Course About', () => {
       })
       .first();
     await expect(cta).toBeVisible({ timeout: 120_000 });
-    const description = page.getByRole('heading', { name: 'Course Description' });
-    await expect(description).toBeVisible({ timeout: 30000 });
+    // Every About section is optional per course, so compare against the
+    // container that holds them rather than one particular heading.
+    const about = page.getByTestId('course-about');
+    await expect(about).toBeAttached({ timeout: 30000 });
 
-    const [ctaBox, descriptionBox] = await Promise.all([
-      cta.boundingBox(),
-      description.boundingBox(),
-    ]);
-    expect(ctaBox).not.toBeNull();
-    expect(descriptionBox).not.toBeNull();
-    expect(ctaBox!.y).toBeLessThan(descriptionBox!.y);
-
-    // DOM order has to match too, so tab and screen-reader order agree with
-    // what is on screen.
-    const ctaPrecedesDescription = await cta.evaluate((el, headingText) => {
-      const heading = [...document.querySelectorAll('h1, h2, h3')].find(
-        (h) => h.textContent?.trim() === headingText,
-      );
-      return (
-        !!heading && !!(el.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING)
-      );
-    }, 'Course Description');
-    expect(ctaPrecedesDescription).toBe(true);
-    logger.info('Mobile about page shows the image/CTA/facts block before the description');
+    const ctaPrecedesAbout = await cta.evaluate((el) => {
+      const container = document.querySelector('[data-testid="course-about"]');
+      if (!container) return false;
+      const follows = !!(el.compareDocumentPosition(container) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return follows && el.getBoundingClientRect().top < container.getBoundingClientRect().top;
+    });
+    expect(ctaPrecedesAbout).toBe(true);
+    logger.info('Mobile about page shows the image/CTA/facts block before the About sections');
   });
 
   test('Checkpoint 7: The hero heads the page with the title, CTA and course facts', async ({
@@ -252,7 +242,7 @@ test.describe('Journey 04: Course About', () => {
       await expect(facts.locator('dt').first()).toBeVisible();
       await expect(facts.locator('dd').first()).toBeVisible();
     }
-    await expect(page.getByRole('heading', { name: 'Course Description' })).toBeVisible();
+    await expect(page.getByTestId('course-about')).toBeAttached();
     logger.info('Course hero shows the title, CTA and facts');
   });
 });

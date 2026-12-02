@@ -45,30 +45,11 @@ test.describe('Journey 26: Error Pages', () => {
   test('CP-4: Error pages have a Home link', async ({ page }) => {
     await gotoErrorPage(page, 404, { timeout: 120_000 });
 
-    // Look for a link that navigates back to home
-    const homeLink = page
-      .getByRole('link', { name: /home|go back|return/i })
-      .or(page.getByRole('button', { name: /home|go back|return/i }));
+    const homeLink = page.getByRole('link', { name: 'Back to Home' });
+    await expect(homeLink).toBeVisible({ timeout: 120_000 });
+    await expect(homeLink).toHaveAttribute('href', '/');
 
-    const hasHomeLink = await homeLink
-      .first()
-      .isVisible({ timeout: 120_000 })
-      .catch(() => false);
-
-    if (hasHomeLink) {
-      await homeLink.first().click();
-      await page.waitForURL(/\/(home|start)?$/, { timeout: 60_000 });
-      const url = page.url();
-      expect(url.includes('/home') || url.endsWith('/') || url.includes('/start')).toBeTruthy();
-    } else {
-      // At minimum, the banner/navbar with logo link should still be present
-      const navbar = page.getByRole('banner');
-      const hasNavbar = await navbar.isVisible({ timeout: 120_000 }).catch(() => false);
-
-      if (hasNavbar) {
-        const logoLink = navbar.getByRole('link').first();
-        await expect(logoLink).toBeVisible({ timeout: 10_000 });
-      }
-    }
+    await homeLink.click();
+    await page.waitForURL(/\/(home|start)$/, { timeout: 120_000 });
   });
 });

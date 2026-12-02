@@ -61,6 +61,26 @@ test.describe('Journey 41: Certificates (admin)', () => {
     return visible;
   }
 
+  /**
+   * Waits for the list to settle on cards or the empty state. A failed list
+   * load shows an alert instead of either, so fail on its text rather than
+   * timing out without a cause.
+   */
+  async function waitForCertificateResults(page: Page): Promise<number> {
+    const results = page.getByTestId('certificates-results');
+    const cards = page.getByTestId('certificate-card');
+    const settled = cards
+      .first()
+      .or(results.getByTestId('empty-box'))
+      .or(results.getByRole('alert'));
+    await expect(settled).toBeVisible({ timeout: 120_000 });
+    const alert = results.getByRole('alert');
+    if (await alert.isVisible()) {
+      throw new Error(`The certificates list failed to load: ${await alert.innerText()}`);
+    }
+    return cards.count();
+  }
+
   /** Create a certificate attached to the first course the picker offers; null when the tenant has none. */
   async function createCertificate(page: Page, name: string): Promise<string | null> {
     await page.getByTestId('create-certificate').click();
@@ -202,8 +222,7 @@ test.describe('Journey 41: Certificates (admin)', () => {
     await expect(page.getByLabel('Search certificates')).toBeVisible();
     const cards = page.getByTestId('certificate-card');
     const empty = page.getByTestId('empty-box');
-    await expect(cards.first().or(empty)).toBeVisible({ timeout: 60_000 });
-    if ((await cards.count()) > 0) {
+    if ((await waitForCertificateResults(page)) > 0) {
       const first = cards.first();
       await expect(first.getByTestId('certificate-thumbnail')).toContainText('Learner name');
       await expect(first.getByRole('link')).toHaveAttribute('href', /\/certificates\/[^/]+$/);
@@ -223,9 +242,7 @@ test.describe('Journey 41: Certificates (admin)', () => {
       return;
     }
     const cards = page.getByTestId('certificate-card');
-    const empty = page.getByTestId('certificates-results').getByTestId('empty-box');
-    await expect(cards.first().or(empty)).toBeVisible({ timeout: 60_000 });
-    if ((await cards.count()) === 0) {
+    if ((await waitForCertificateResults(page)) === 0) {
       logger.info('No certificates to filter — skipping');
       test.skip();
       return;
