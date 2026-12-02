@@ -9,6 +9,21 @@ export default function DiscussionTab() {
   const courseId = decodeURIComponent(params.course_id as string);
   const { data: available } = useGetDiscussionsAvailableQuery({ courseId });
 
+  // Mounting the discussions UI before the check answers would show it, then
+  // swap it for the notice below on courses without discussions.
+  if (available === undefined) {
+    return (
+      <div
+        className="flex justify-center p-8"
+        role="status"
+        aria-label="Loading discussions"
+        data-testid="discussions-loading"
+      >
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+      </div>
+    );
+  }
+
   // The layout hides the tab in this case; this covers a direct link.
   if (available === false) {
     return (

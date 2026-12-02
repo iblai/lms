@@ -82,7 +82,7 @@ describe('DiscussionsSlice', () => {
   });
 
   it('treats only a 404 on the threads list as discussions being off', async () => {
-    const probe = async (error?: { status: number }) => {
+    const probe = async (error?: { status: number | string; originalStatus?: number }) => {
       statusResult.current = { error };
       const before = captured.length;
       const result = await store.dispatch(
@@ -102,7 +102,10 @@ describe('DiscussionsSlice', () => {
     expect(ok.call.service).toBe('LMS');
     expect(ok.available).toBe(true);
     expect((await probe({ status: 404 })).available).toBe(false);
+    // edX's 404 is an HTML page, so fetchBaseQuery reports a parsing error.
+    expect((await probe({ status: 'PARSING_ERROR', originalStatus: 404 })).available).toBe(false);
     expect((await probe({ status: 500 })).available).toBe(true);
+    expect((await probe({ status: 'PARSING_ERROR', originalStatus: 502 })).available).toBe(true);
   });
 
   it('lists threads with only the filters that are set', async () => {

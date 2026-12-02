@@ -34,7 +34,11 @@ vi.mock('../skeleton-discover-filter-box', () => ({
 }));
 
 vi.mock('../default-empty-box', () => ({
-  DefaultEmptyBox: ({ message }: any) => <div data-testid="default-empty-box">{message}</div>,
+  DefaultEmptyBox: ({ message, testId }: any) => (
+    <div data-testid="default-empty-box" data-test-id-prop={testId}>
+      {message}
+    </div>
+  ),
 }));
 
 import { DiscoverFacetsFilter } from '../discover-facets-filter';
@@ -79,6 +83,11 @@ describe('DiscoverFacetsFilter', () => {
   it('renders the empty box when not loading and error', () => {
     renderWithContext({ facetsLoading: false, isError: true });
     expect(screen.getByTestId('default-empty-box')).toHaveTextContent('No content filters found.');
+    // Kept apart from the page's own empty state, which e2e looks up as `empty-box`.
+    expect(screen.getByTestId('default-empty-box')).toHaveAttribute(
+      'data-test-id-prop',
+      'facets-empty',
+    );
   });
 
   it('renders the empty box when not loading, no error, and empty facets', () => {

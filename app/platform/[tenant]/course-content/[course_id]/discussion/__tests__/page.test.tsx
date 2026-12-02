@@ -32,17 +32,20 @@ describe('DiscussionTab', () => {
     props.mockClear();
   });
 
-  it('renders the native discussions page for the decoded course id', () => {
-    render(<DiscussionTab />);
-    expect(screen.getByTestId('course-discussions')).toBeInTheDocument();
-    expect(props).toHaveBeenCalledWith({ courseId: 'course-v1:test+course+2024' });
-  });
-
-  it('keeps the discussions page up while availability is unknown or confirmed', () => {
+  it('renders the native discussions page for the decoded course id once available', () => {
     availability.data = true;
     render(<DiscussionTab />);
     expect(screen.getByTestId('course-discussions')).toBeInTheDocument();
+    expect(props).toHaveBeenCalledWith({ courseId: 'course-v1:test+course+2024' });
     expect(availabilityQuery).toHaveBeenCalledWith({ courseId: 'course-v1:test+course+2024' });
+  });
+
+  it('shows a loader, not the discussions page, while availability is unknown', () => {
+    render(<DiscussionTab />);
+    expect(screen.getByTestId('discussions-loading')).toBeInTheDocument();
+    expect(screen.queryByTestId('course-discussions')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('discussions-unavailable')).not.toBeInTheDocument();
+    expect(props).not.toHaveBeenCalled();
   });
 
   it('says discussions are unavailable when the threads list 404s', () => {

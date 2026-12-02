@@ -26,7 +26,7 @@ export const DiscoverFacetsFilter = () => {
   }
 
   if ((!facetsLoading && isError) || (!facetsLoading && !isError && facets.length === 0)) {
-    return <DefaultEmptyBox message="No content filters found." />;
+    return <DefaultEmptyBox message="No content filters found." testId="facets-empty" />;
   }
 
   if (!facetsLoading && !isError && facets.length > 0) {

@@ -221,7 +221,8 @@ test.describe('Journey 41: Certificates (admin)', () => {
     await expect(page.getByTestId('create-certificate')).toBeVisible();
     await expect(page.getByLabel('Search certificates')).toBeVisible();
     const cards = page.getByTestId('certificate-card');
-    const empty = page.getByTestId('empty-box');
+    // Scoped: the filter sidebar has an empty state of its own.
+    const empty = page.getByTestId('certificates-results').getByTestId('empty-box');
     if ((await waitForCertificateResults(page)) > 0) {
       const first = cards.first();
       await expect(first.getByTestId('certificate-thumbnail')).toContainText('Learner name');
