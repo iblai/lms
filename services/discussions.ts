@@ -61,10 +61,11 @@ export const DiscussionsSlice = createApi({
     }),
     // edX answers the threads list with a 404 when discussions are off for the
     // course. Any other failure counts as available, so a transient error
-    // doesn't hide the tab.
+    // doesn't hide the tab. That 404 is edX's HTML error page, which reaches us
+    // as a PARSING_ERROR carrying the real status in `originalStatus`.
     getDiscussionsAvailable: builder.query<boolean, { courseId: string }>({
       queryFn: async ({ courseId }, api, extraOptions) => {
-        const result = await iblStatusFetchBaseQuery(
+        const { error } = await iblStatusFetchBaseQuery(
           {
             url: `/api/discussion/v1/threads/?${query({ course_id: courseId, page: 1, page_size: 1 })}`,
             service: SERVICES.LMS,
@@ -72,7 +73,8 @@ export const DiscussionsSlice = createApi({
           api,
           extraOptions,
         );
-        return { data: result.error?.status !== 404 };
+        const status = error && 'originalStatus' in error ? error.originalStatus : error?.status;
+        return { data: status !== 404 };
       },
     }),
 
