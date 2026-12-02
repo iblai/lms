@@ -423,6 +423,18 @@ describe('ProgramDetailPage', () => {
     );
   });
 
+  it('waits for the program before asking for its metadata', async () => {
+    setSearchToReturnProgram({ platform_org: '4242' } as any);
+    await renderPage();
+    const calls = vi.mocked(useGetProgramMetadataQuery).mock.calls;
+    expect(calls[0][1]).toEqual({ skip: true });
+    for (const [args, options] of calls) {
+      if (!(options as { skip: boolean }).skip) {
+        expect((args as { org: string }).org).toBe('4242');
+      }
+    }
+  });
+
   it('reads the edX org off the program key when nothing names it', async () => {
     setSearchToReturnProgram({ program_key: 'program-v1:7777+prog-1', org: undefined } as any);
     await renderPage();

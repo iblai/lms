@@ -119,13 +119,6 @@ describe('utils', () => {
       expect(config.urls.dm).toHaveBeenCalled();
     });
 
-    it('returns the LMS and Studio hosts for the *_DIRECT services', () => {
-      expect(getServiceUrl(SERVICES.LMS_DIRECT)).toBe('https://lms.example.com');
-      expect(config.urls.lms).toHaveBeenCalled();
-      expect(getServiceUrl(SERVICES.STUDIO_DIRECT)).toBe('https://studio.example.com');
-      expect(config.urls.studio).toHaveBeenCalled();
-    });
-
     it('returns DM URL as default for unknown service', () => {
       // Cast to any to test default case
       const result = getServiceUrl('UNKNOWN' as any);
@@ -354,14 +347,7 @@ describe('utils', () => {
 
     it('handles different service types for proper header generation', async () => {
       // Test each service type
-      const services = [
-        SERVICES.LMS,
-        SERVICES.DM,
-        SERVICES.AXD,
-        SERVICES.STUDIO,
-        SERVICES.LMS_DIRECT,
-        SERVICES.STUDIO_DIRECT,
-      ];
+      const services = [SERVICES.LMS, SERVICES.DM, SERVICES.AXD, SERVICES.STUDIO];
 
       for (const service of services) {
         mockFetchBaseQueryResult.mockResolvedValueOnce({ data: { success: true } });
@@ -435,18 +421,6 @@ describe('utils', () => {
       }
     });
 
-    it('keeps the LMS host and the edX JWT for the LMS_DIRECT service', async () => {
-      mockFetchBaseQueryResult.mockResolvedValueOnce({ data: {} });
-
-      await iblFetchBaseQuery({ url: '/test', service: SERVICES.LMS_DIRECT }, mockApi, {});
-
-      expect(capturedFetchBaseQueryConfig.baseUrl).toBe('https://lms.example.com');
-      const mockHeaders = new Map<string, string>();
-      mockHeaders.set = vi.fn();
-      capturedFetchBaseQueryConfig.prepareHeaders(mockHeaders);
-      expect(mockHeaders.set).toHaveBeenCalledWith('Authorization', 'JWT test-jwt-token');
-    });
-
     it('prepareHeaders adds Token Authorization for DM service', async () => {
       mockFetchBaseQueryResult.mockResolvedValueOnce({ data: {} });
 
@@ -471,20 +445,6 @@ describe('utils', () => {
       capturedFetchBaseQueryConfig.prepareHeaders(mockHeaders);
 
       expect(mockHeaders.set).toHaveBeenCalledWith('Authorization', 'Token test-axd-token');
-    });
-
-    it('prepareHeaders adds the edX JWT for the STUDIO_DIRECT service', async () => {
-      mockFetchBaseQueryResult.mockResolvedValueOnce({ data: {} });
-
-      await iblFetchBaseQuery({ url: '/test', service: SERVICES.STUDIO_DIRECT }, mockApi, {});
-
-      expect(capturedFetchBaseQueryConfig.baseUrl).toBe('https://studio.example.com');
-      const mockHeaders = new Map<string, string>();
-      mockHeaders.set = vi.fn();
-
-      capturedFetchBaseQueryConfig.prepareHeaders(mockHeaders);
-
-      expect(mockHeaders.set).toHaveBeenCalledWith('Authorization', 'JWT test-jwt-token');
     });
 
     it('prepareHeaders sends a JSON-quoted stored token bare', async () => {

@@ -269,7 +269,7 @@ describe('StudioSlice query functions (executed via store dispatch)', () => {
     expect(result.data).toEqual([]);
   });
 
-  it('getStudioCourseSettings reads the course settings from the Studio host', async () => {
+  it('getStudioCourseSettings reads the course settings through the DM Studio proxy', async () => {
     await store.dispatch(
       (StudioSlice.endpoints.getStudioCourseSettings as any).initiate({
         courseKey: 'course-v1:Org+Run+1',
@@ -279,7 +279,7 @@ describe('StudioSlice query functions (executed via store dispatch)', () => {
     expect(capturedBaseQueryArgs[0]).toMatchObject({
       method: 'GET',
       url: '/api/ibl/v1/course_settings/?course_key=course-v1%3AOrg%2BRun%2B1',
-      service: SERVICES.STUDIO_DIRECT,
+      service: SERVICES.STUDIO,
     });
   });
 
@@ -295,7 +295,7 @@ describe('StudioSlice query functions (executed via store dispatch)', () => {
       method: 'POST',
       url: '/api/ibl/v1/course_settings/',
       body: { title: 'New', course_key: 'course-v1:Org+Run+1' },
-      service: SERVICES.STUDIO_DIRECT,
+      service: SERVICES.STUDIO,
     });
   });
 
@@ -332,7 +332,7 @@ describe('StudioSlice query functions (executed via store dispatch)', () => {
       method: 'POST',
       url: '/api/ibl/manage/program/',
       body: { org: 'Org', program_id: 'data-science', name: 'Data Science', course_list: [] },
-      service: SERVICES.STUDIO_DIRECT,
+      service: SERVICES.STUDIO,
     });
   });
 
@@ -347,7 +347,7 @@ describe('StudioSlice query functions (executed via store dispatch)', () => {
     expect(capturedBaseQueryArgs[0]).toMatchObject({
       method: 'GET',
       url: '/api/ibl/manage/program/?program_id=data%20science&org=Org%26Co',
-      service: SERVICES.STUDIO_DIRECT,
+      service: SERVICES.STUDIO,
     });
   });
 
@@ -370,7 +370,7 @@ describe('StudioSlice query functions (executed via store dispatch)', () => {
       method: 'POST',
       url: '/api/ibl/manage/program/',
       body: program,
-      service: SERVICES.STUDIO_DIRECT,
+      service: SERVICES.STUDIO,
     });
     await vi.waitFor(() => expect(capturedBaseQueryArgs).toHaveLength(3));
     expect(capturedBaseQueryArgs[2]).toMatchObject({
@@ -420,8 +420,7 @@ describe('StudioSlice query functions (executed via store dispatch)', () => {
       method: 'POST',
       url: '/api/ibl/catalog/metadata/program/settings/?program_id=p1&org=o1',
       body: { program_id: 'p1', org: 'o1', name: 'Renamed' },
-      service: SERVICES.STUDIO_DIRECT,
-      includeCredentials: true,
+      service: SERVICES.STUDIO,
     });
   });
 });

@@ -312,11 +312,13 @@ export default function ProgramDetailPage() {
     tenant;
   const showSettings = !!program && programTenant === tenant && isAdmin && isInstructorMode;
 
+  // Until the program loads, programOrg is only the tenant fallback, which the
+  // metadata endpoint answers with a 404.
   const {
     data: programMetadata,
     isLoading: isLoadingMetadata,
     refetch: refetchMetadata,
-  } = useGetProgramMetadataQuery({ programId, org: programOrg }, { skip: !programId });
+  } = useGetProgramMetadataQuery({ programId, org: programOrg }, { skip: !programId || !program });
 
   useEffect(() => {
     if (programMetadata) {

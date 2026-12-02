@@ -50,12 +50,11 @@ export const StudioSlice = createApi({
       providesTags: ['studio-courses'],
     }),
     // The plugin's combined settings view (edX course details + DM catalog
-    // metadata). DM's Studio proxy does not reach `api/ibl`, so this goes to
-    // the Studio host with the edX JWT.
+    // metadata), one of the `api/ibl` paths DM's Studio proxy opens.
     getStudioCourseSettings: builder.query<StudioCourseSettings, { courseKey: string }>({
       query: ({ courseKey }) => ({
         url: `/api/ibl/v1/course_settings/?course_key=${encodeURIComponent(courseKey)}`,
-        service: SERVICES.STUDIO_DIRECT,
+        service: SERVICES.STUDIO,
       }),
       providesTags: (_result, _error, { courseKey }) => [
         { type: 'studio-course-settings', id: courseKey },
@@ -71,7 +70,7 @@ export const StudioSlice = createApi({
         url: '/api/ibl/v1/course_settings/',
         method: 'POST',
         body: { ...settings, course_key: courseKey },
-        service: SERVICES.STUDIO_DIRECT,
+        service: SERVICES.STUDIO,
       }),
       invalidatesTags: (_result, _error, { courseKey }) => [
         { type: 'studio-course-settings', id: courseKey },
@@ -86,13 +85,13 @@ export const StudioSlice = createApi({
         url: '/api/ibl/manage/program/',
         method: 'POST',
         body: { org, program_id: programId, name, course_list: [] },
-        service: SERVICES.STUDIO_DIRECT,
+        service: SERVICES.STUDIO,
       }),
     }),
     getStudioProgram: builder.query<StudioProgram, { programId: string; org: string }>({
       query: ({ programId, org }) => ({
         url: `/api/ibl/manage/program/?program_id=${encodeURIComponent(programId)}&org=${encodeURIComponent(org)}`,
-        service: SERVICES.STUDIO_DIRECT,
+        service: SERVICES.STUDIO,
       }),
       providesTags: (_result, _error, { programId, org }) => [
         { type: 'studio-program', id: `${org}+${programId}` },
@@ -105,7 +104,7 @@ export const StudioSlice = createApi({
         url: '/api/ibl/manage/program/',
         method: 'POST',
         body: program,
-        service: SERVICES.STUDIO_DIRECT,
+        service: SERVICES.STUDIO,
       }),
       invalidatesTags: (_result, _error, { program_id, org }) => [
         { type: 'studio-program', id: `${org}+${program_id}` },
@@ -158,8 +157,7 @@ export const StudioSlice = createApi({
           org: org,
           ...settings,
         },
-        service: SERVICES.STUDIO_DIRECT,
-        includeCredentials: true,
+        service: SERVICES.STUDIO,
       }),
     }),
   }),

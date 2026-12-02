@@ -74,22 +74,17 @@ const fieldErrorsMessage = (data: unknown): string | null => {
   return lines.length ? lines.join('; ') : null;
 };
 
-// `LMS` / `STUDIO` go through DM's edX proxy with the DM token; only the
-// `*_DIRECT` services reach the edX hosts themselves, with the edX JWT.
+// `LMS` / `STUDIO` go through DM's edX proxy with the DM token.
 export const getServiceUrl = (service: SERVICES) => {
   switch (service) {
     case SERVICES.LMS:
       return `${config.urls.dm()}/v1/lms`;
-    case SERVICES.LMS_DIRECT:
-      return config.urls.lms();
     case SERVICES.DM:
       return config.urls.dm();
     case SERVICES.AXD:
       return config.urls.axd();
     case SERVICES.STUDIO:
       return `${config.urls.dm()}/v1/studio`;
-    case SERVICES.STUDIO_DIRECT:
-      return config.urls.studio();
     default:
       return config.urls.dm(); // Default to DM URL if no match
   }
@@ -107,9 +102,6 @@ export const getStoredToken = (key: string) => {
 
 function getHeaders(service: SERVICES) {
   switch (service) {
-    case SERVICES.LMS_DIRECT:
-    case SERVICES.STUDIO_DIRECT:
-      return { Authorization: `JWT ${getStoredToken(LOCALSTORAGE_KEYS.EDX_TOKEN_KEY)}` };
     case SERVICES.AXD:
       return { Authorization: `Token ${getStoredToken(LOCALSTORAGE_KEYS.AXD_TOKEN_KEY)}` };
     default:

@@ -92,7 +92,7 @@ describe('user, platform and program reads that moved to DM (iblai-platform#2707
     expect(result.data).toEqual({ formData: { ok: true, program_id: 'P1', org: 'acme' } });
   });
 
-  it('still saves program metadata through the Studio plugin (gap B4)', async () => {
+  it('saves program metadata through the Studio plugin via the DM proxy', async () => {
     await store.dispatch(
       StudioSlice.endpoints.updateProgramMetadata.initiate({
         programId: 'P1',
@@ -103,7 +103,7 @@ describe('user, platform and program reads that moved to DM (iblai-platform#2707
     expect(captured[0]).toEqual({
       url: '/api/ibl/catalog/metadata/program/settings/?program_id=P1&org=acme',
       method: 'POST',
-      service: 'STUDIO_DIRECT',
+      service: 'STUDIO',
     });
   });
 
