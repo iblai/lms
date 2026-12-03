@@ -944,3 +944,40 @@ describe('useDiscover', () => {
     });
   });
 });
+
+describe('useDiscover Studio options', () => {
+  beforeEach(() => {
+    mockCatalogQuery.calls = [];
+    mockCatalogQuery.isError = false;
+    mockCatalogQuery.facetsData = { facets: { language: { terms: { en: 2 } } } };
+    mockCatalogQuery.contentsData = { results: [] };
+    mockTenantMetadata.metadata = { skills_include_community_courses: true };
+    mockTenantMetadata.isLoading = false;
+  });
+
+  it('keeps the Access facet by default', async () => {
+    const { result } = renderHook(() => useDiscover({}));
+    await waitFor(() =>
+      expect(result.current.facets.map((facet) => facet.slug)).toEqual(['enrollment', 'language']),
+    );
+  });
+
+  it('leaves the Access facet out when accessFacet is off', async () => {
+    const { result } = renderHook(() => useDiscover({ accessFacet: false }));
+    await waitFor(() =>
+      expect(result.current.facets.map((facet) => facet.slug)).toEqual(['language']),
+    );
+  });
+
+  it('scopes every search to the tenant with tenantOnly, community courses or not', () => {
+    renderHook(() => useDiscover({ tenantOnly: true }));
+    expect(contentCalls().at(-1)?.params.tenant).toBe('test-tenant');
+    expect(facetCalls().at(-1)?.params.tenant).toBe('test-tenant');
+  });
+
+  it('follows the tenant setting without tenantOnly', () => {
+    renderHook(() => useDiscover({}));
+    expect(contentCalls().at(-1)?.params.tenant).toBeUndefined();
+    expect(facetCalls().at(-1)?.params.tenant).toBeUndefined();
+  });
+});

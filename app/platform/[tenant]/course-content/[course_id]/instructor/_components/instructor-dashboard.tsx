@@ -6,6 +6,7 @@ import { CohortsSection } from './cohorts-section';
 import { ExtensionsSection } from './extensions-section';
 import { AttemptsSection } from './attempts-section';
 import { ReportsSection } from './reports-section';
+import { CertificatesSection } from './certificates-section';
 
 /** Sections of the native instructor page, each reachable as `?section=<key>`. */
 export const DASHBOARD_SECTIONS = [
@@ -14,6 +15,7 @@ export const DASHBOARD_SECTIONS = [
   { key: 'cohorts', label: 'Cohorts' },
   { key: 'extensions', label: 'Extensions' },
   { key: 'attempts', label: 'Attempts' },
+  { key: 'certificates', label: 'Certificates' },
   { key: 'reports', label: 'Reports' },
 ] as const;
 
@@ -48,6 +50,7 @@ export function InstructorDashboard({
       {section === 'cohorts' && <CohortsSection courseId={courseId} />}
       {section === 'extensions' && <ExtensionsSection courseId={courseId} />}
       {section === 'attempts' && <AttemptsSection courseId={courseId} />}
+      {section === 'certificates' && <CertificatesSection courseId={courseId} />}
       {section === 'reports' && <ReportsSection courseId={courseId} />}
     </div>
   );

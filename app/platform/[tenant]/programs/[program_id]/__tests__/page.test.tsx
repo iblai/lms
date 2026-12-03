@@ -65,6 +65,8 @@ vi.mock('@/utils/helpers', () => ({
     tenant ? `/error/${code}?tenant=${encodeURIComponent(tenant)}` : `/error/${code}`,
   getRandomCourseImage: vi.fn(() => '/random.png'),
   getTenant: vi.fn(() => 'test-tenant'),
+  resolveLmsAssetUrl: (path?: string | null) =>
+    !path ? '' : String(path).startsWith('http') ? String(path) : `https://lms.example.com${path}`,
   getUserName: vi.fn(() => 'test-user'),
   handleNotLoggedInAction: vi.fn(),
 }));
@@ -105,6 +107,21 @@ const updateMutationState = vi.hoisted(() => ({ isLoading: false }));
 vi.mock('@/services/studio', () => ({
   useGetProgramMetadataQuery: vi.fn(() => programMetadataState),
   useUpdateProgramMetadataMutation: () => [mockUpdateProgramMetadata, updateMutationState],
+}));
+
+const mockCourseCardImage = vi.fn((_courseId?: string) => ({ image: '', isPending: false }));
+vi.mock('@/hooks/courses/use-course-card-image', () => ({
+  useCourseCardImage: (courseId?: string) => mockCourseCardImage(courseId),
+}));
+
+vi.mock('../_components/program-courses-editor', () => ({
+  ProgramCoursesEditor: ({ programId, org, onSaved }: any) => (
+    <div data-testid="program-courses-editor" data-program={programId} data-org={org}>
+      <button type="button" onClick={onSaved}>
+        Simulate courses saved
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock('@/components/default-empty-box', () => ({
@@ -164,7 +181,12 @@ vi.mock('lucide-react', () => {
   };
   return {
     Award: stub('award'),
+    BarChart3: stub('bar-chart'),
+    BookOpen: stub('book-open'),
     Calendar: stub('calendar'),
+    CalendarCheck: stub('calendar-check'),
+    CalendarClock: stub('calendar-clock'),
+    ChevronRight: stub('chevron-right'),
     Clock: stub('clock'),
     DollarSign: stub('dollar'),
     Globe: stub('globe'),
@@ -190,6 +212,7 @@ vi.mock('dayjs', () => {
 
 import ProgramDetailPage from '../page';
 import { toast } from 'sonner';
+import { useGetProgramMetadataQuery } from '@/services/studio';
 
 const programFixture = {
   program_id: 'prog-1',
@@ -246,6 +269,7 @@ const renderPage = async () => {
 describe('ProgramDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCourseCardImage.mockImplementation(() => ({ image: '', isPending: false }));
     enrollmentMutationState.isError = false;
     enrollmentMutationState.isSuccess = false;
     updateMutationState.isLoading = false;
@@ -299,10 +323,150 @@ describe('ProgramDetailPage', () => {
     expect(screen.getByTestId('settings-tab')).toBeInTheDocument();
   });
 
-  it('does NOT render tabs when the user is not admin', async () => {
+  it('gives everyone the About and Courses tabs but keeps Settings for admins', async () => {
     isAdminState.value = false;
     await renderPage();
-    expect(screen.queryByTestId('program-tabs')).not.toBeInTheDocument();
+    expect(screen.getByTestId('about-tab')).toBeInTheDocument();
+    expect(screen.getByTestId('courses-tab')).toBeInTheDocument();
+    expect(screen.queryByTestId('settings-tab')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('settings-tab-content')).not.toBeInTheDocument();
+  });
+
+  it('shows the About section to learners above the course list', async () => {
+    isAdminState.value = false;
+    setSearchToReturnProgram({
+      program_metadata: { ...programFixture.program_metadata, description: 'Learn it all' } as any,
+    });
+    await renderPage();
+    expect(screen.getByTestId('program-about')).toHaveTextContent('Learn it all');
+    await waitFor(() => expect(screen.getByTestId('course-card-0')).toBeInTheDocument());
+  });
+
+  it('shows the About tab from the editable metadata once it loads', async () => {
+    programMetadataState.data = { formData: { description: 'Fresh copy' } };
+    await renderPage();
+    expect(
+      within(screen.getByTestId('about-tab-content')).getByTestId('program-about'),
+    ).toHaveTextContent('Fresh copy');
+  });
+
+  it('lists level, end date, enrollment deadline and course count in the hero facts', async () => {
+    setSearchToReturnProgram({
+      program_metadata: {
+        ...programFixture.program_metadata,
+        level: 'Beginner',
+        end_date: '2026-02-01',
+        enrollment_end: '2026-01-15',
+      } as any,
+    });
+    await renderPage();
+    const facts = screen.getByTestId('program-page-facts');
+    expect(within(facts).getByText('Beginner')).toBeInTheDocument();
+    expect(within(facts).getByText('Level')).toBeInTheDocument();
+    expect(within(facts).getByText('Ends')).toBeInTheDocument();
+    expect(within(facts).getByText('Enroll by')).toBeInTheDocument();
+    expect(facts).toHaveTextContent('Jan 1, 2026');
+    await waitFor(() => expect(within(facts).getByText('1 course')).toBeInTheDocument());
+    expect(within(facts).getByText('Course series')).toBeInTheDocument();
+  });
+
+  it('heads the page with the program name, subject and an enrollment deadline by the CTA', async () => {
+    setSearchToReturnProgram({
+      program_metadata: {
+        ...programFixture.program_metadata,
+        subject: 'Data Science',
+        enrollment_end: '2026-01-15',
+      } as any,
+    });
+    await renderPage();
+    const hero = screen.getByTestId('program-hero');
+    expect(within(hero).getByTestId('program-hero-title')).toHaveTextContent('Sample Program');
+    expect(hero).toHaveTextContent('Program · Data Science');
+    expect(within(hero).getByTestId('program-page-cta')).toBeInTheDocument();
+    expect(hero).toHaveTextContent('Enroll by Jan 1, 2026');
+  });
+
+  it('lists the program courses in the About overview, linking to each course', async () => {
+    isAdminState.value = false;
+    await renderPage();
+    const series = within(screen.getByTestId('about-tab-content')).getByTestId(
+      'program-course-series',
+    );
+    await waitFor(() => expect(series).toHaveTextContent('Course A'));
+    expect(within(series).getByRole('link', { name: /Course A/ })).toHaveAttribute(
+      'href',
+      '/platform/test-tenant/courses/cid-1',
+    );
+  });
+
+  it('hides the sidebar facts when the metadata has none', async () => {
+    mockHandleSearch.mockReset();
+    mockHandleSearch.mockImplementation(async () => ({
+      data: { results: [{ ...programFixture, program_metadata: undefined }] },
+    }));
+    await renderPage();
+    expect(screen.queryByTestId('program-page-facts')).not.toBeInTheDocument();
+  });
+
+  it('shows the Settings tab when the search names the tenant as `platform`', async () => {
+    setSearchToReturnProgram({ platform_key: undefined, platform: 'test-tenant' } as any);
+    await renderPage();
+    expect(screen.getByTestId('settings-tab')).toBeInTheDocument();
+  });
+
+  it('keys the metadata by the edX org rather than the tenant', async () => {
+    setSearchToReturnProgram({ platform_org: '4242' } as any);
+    await renderPage();
+    expect(vi.mocked(useGetProgramMetadataQuery)).toHaveBeenLastCalledWith(
+      { programId: 'prog-1', org: '4242' },
+      expect.anything(),
+    );
+  });
+
+  it('waits for the program before asking for its metadata', async () => {
+    setSearchToReturnProgram({ platform_org: '4242' } as any);
+    await renderPage();
+    const calls = vi.mocked(useGetProgramMetadataQuery).mock.calls;
+    expect(calls[0][1]).toEqual({ skip: true });
+    for (const [args, options] of calls) {
+      if (!(options as { skip: boolean }).skip) {
+        expect((args as { org: string }).org).toBe('4242');
+      }
+    }
+  });
+
+  it('reads the edX org off the program key when nothing names it', async () => {
+    setSearchToReturnProgram({ program_key: 'program-v1:7777+prog-1', org: undefined } as any);
+    await renderPage();
+    expect(vi.mocked(useGetProgramMetadataQuery)).toHaveBeenLastCalledWith(
+      { programId: 'prog-1', org: '7777' },
+      expect.anything(),
+    );
+  });
+
+  it('lets admins edit the program courses, keyed by the edX org', async () => {
+    setSearchToReturnProgram({ platform_org: '4242' } as any);
+    await renderPage();
+    const editor = screen.getByTestId('program-courses-editor');
+    expect(editor).toHaveAttribute('data-program', 'prog-1');
+    expect(editor).toHaveAttribute('data-org', '4242');
+    expect(screen.queryByTestId('course-card-0')).not.toBeInTheDocument();
+  });
+
+  it('reloads the learner-facing course list after the admin saves the courses', async () => {
+    await renderPage();
+    await waitFor(() => expect(mockHandleSearch).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate courses saved' }));
+    await waitFor(() => expect(mockHandleSearch).toHaveBeenCalledTimes(3));
+    expect(mockHandleSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ programId: 'prog-1', returnItems: true }),
+    );
+  });
+
+  it('keeps the course editor from learners', async () => {
+    isAdminState.value = false;
+    await renderPage();
+    expect(screen.queryByTestId('program-courses-editor')).not.toBeInTheDocument();
   });
 
   it('renders the courses as catalog-style content cards when programDetail loads', async () => {
@@ -506,6 +670,48 @@ describe('ProgramDetailPage', () => {
     expect(img).toHaveAttribute('src', 'https://lms.example.com/img.png');
   });
 
+  it("shows the card image saved in the program's metadata over the catalog's", async () => {
+    programMetadataState.data = { formData: { card_image: 'https://cdn.example.com/saved.png' } };
+    await renderPage();
+    expect(screen.getByTestId('program-page-card-image')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/saved.png',
+    );
+  });
+
+  it('lays the saved banner behind the hero, or the catalog one when it is emptied', async () => {
+    setSearchToReturnProgram({
+      program_metadata: {
+        ...programFixture.program_metadata,
+        banner_image: 'https://cdn.example.com/catalog-banner.png',
+      } as any,
+    });
+    programMetadataState.data = { formData: { banner_image: '' } };
+    const { unmount } = await renderPage();
+    expect(screen.getByTestId('program-hero-background')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/catalog-banner.png',
+    );
+    expect(screen.queryByTestId('program-about-banner')).not.toBeInTheDocument();
+    unmount();
+
+    programMetadataState.data = { formData: { banner_image: 'https://cdn.example.com/saved.png' } };
+    await renderPage();
+    expect(screen.getByTestId('program-hero-background')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/saved.png',
+    );
+  });
+
+  it('keeps the catalog card image when the saved one is empty', async () => {
+    programMetadataState.data = { formData: { card_image: '' } };
+    await renderPage();
+    expect(screen.getByTestId('program-page-card-image')).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/card.png',
+    );
+  });
+
   it('falls back to randomImage when card image fails to load', async () => {
     await renderPage();
     const img = screen.getByTestId('program-page-card-image');
@@ -513,12 +719,18 @@ describe('ProgramDetailPage', () => {
     expect((img as HTMLImageElement).src).toContain('/random.png');
   });
 
-  it('falls back to randomImage when a course image fails to load', async () => {
+  it('takes the course card artwork from the course metadata, with the random image as fallback', async () => {
     isAdminState.value = false;
+    mockCourseCardImage.mockImplementation((courseId?: string) => ({
+      image: courseId === 'cid-1' ? 'https://cdn.example.com/course-a.png' : '',
+      isPending: false,
+    }));
     await renderPage();
     const cardImage = await screen.findByAltText('Course A');
+    expect((cardImage as HTMLImageElement).src).toBe('https://cdn.example.com/course-a.png');
     fireEvent.error(cardImage);
     expect((cardImage as HTMLImageElement).src).toContain('/random.png');
+    expect(mockCourseCardImage).toHaveBeenCalledWith('cid-1');
   });
 
   it('populates settings form when metadata loads', async () => {

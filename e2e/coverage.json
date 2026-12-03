@@ -1,11 +1,11 @@
 {
   "version": 2,
-  "lastUpdated": "2026-11-19",
+  "lastUpdated": "2026-12-03",
   "summary": {
-    "totalCheckpoints": 287,
-    "coveredCheckpoints": 287,
+    "totalCheckpoints": 308,
+    "coveredCheckpoints": 308,
     "percent": 100,
-    "totalJourneys": 39
+    "totalJourneys": 41
   },
   "journeys": [
     {
@@ -140,6 +140,8 @@
       "sourceFiles": [
         "app/courses/[course_id]/page.tsx",
         "app/platform/[tenant]/courses/[course_id]/page.tsx",
+        "app/platform/[tenant]/courses/[course_id]/_components/about-tab.tsx",
+        "components/content-hero.tsx",
         "components/course-access-guard.tsx"
       ],
       "checkpoints": [
@@ -170,7 +172,12 @@
         },
         {
           "id": "course-06",
-          "description": "Mobile viewport (375px): the course image, CTA and price/language/duration/date block come before the About description, visually and in the DOM",
+          "description": "Mobile viewport (375px): the hero (course image, CTA and facts strip) comes before the About description, visually and in the DOM",
+          "status": "covered"
+        },
+        {
+          "id": "course-07",
+          "description": "The hero (over the course banner when set) repeats the navbar title (the only h1) as its headline beside the CTA, with a facts strip of labelled values; the About tab follows with the Course Description",
           "status": "covered"
         }
       ]
@@ -200,6 +207,7 @@
         "app/platform/[tenant]/course-content/[course_id]/learning-info/page.tsx",
         "app/platform/[tenant]/course-content/[course_id]/instructors/page.tsx",
         "app/platform/[tenant]/course-content/[course_id]/analytics/page.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/monetization/page.tsx",
         "app/platform/[tenant]/course-content/[course_id]/layout.tsx",
         "components/course-content-tabs.tsx",
         "components/course-content-header.tsx",
@@ -247,7 +255,8 @@
         "app/platform/[tenant]/course-content/[course_id]/discussion/_components/discussion-html.tsx",
         "services/course-home.ts",
         "services/discussions.ts",
-        "utils/course-outline-links.ts"
+        "utils/course-outline-links.ts",
+        "app/platform/[tenant]/course-content/[course_id]/instructor/_components/certificates-section.tsx"
       ],
       "checkpoints": [
         {
@@ -292,7 +301,7 @@
         },
         {
           "id": "tabs-09",
-          "description": "Administration area (staff) renders natively behind one \"Administration\" tab — a grouped section nav (Overview · Grades · Membership · Cohorts · Extensions · Attempts · Reports · Analytics · Settings · Authoring), overview stat cards, and ?section= deep links",
+          "description": "Administration area (staff) renders natively behind one \"Administration\" tab — a grouped section nav (Overview · Grades · Membership · Cohorts · Extensions · Attempts · Certificates · Reports · Analytics · Settings · Authoring), overview stat cards, and ?section= deep links",
           "status": "covered"
         },
         {
@@ -448,6 +457,11 @@
         {
           "id": "tabs-40",
           "description": "An assessment unit whose outline entry lacks the ibl_mentor_xblock child (a course not republished since the outline gained it) but whose getCourseBlockDetails still carries one falls back to assessment mode on the edX iframe (iframe shown, no page-embedded mentor) with the \"Switched to assessment mode\" toast",
+          "status": "covered"
+        },
+        {
+          "id": "tabs-41",
+          "description": "Monetization (platform admin or course staff, on a tenant with monetization on and `#can_sell_items`) navigates to `/monetization` and renders the SDK's ItemMonetization for the course: the paywall wizard, or the connect-Stripe notice when payments are not ready",
           "status": "covered"
         }
       ]
@@ -1580,7 +1594,11 @@
       "sourceFiles": [
         "app/programs/[program_id]/page.tsx",
         "app/profile/programs/page.tsx",
-        "components/discover-content-card.tsx"
+        "components/discover-content-card.tsx",
+        "app/platform/[tenant]/programs/[program_id]/page.tsx",
+        "app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx",
+        "app/platform/[tenant]/programs/[program_id]/_components/program-courses-editor.tsx",
+        "app/platform/[tenant]/programs/[program_id]/_components/program-hero.tsx"
       ],
       "checkpoints": [
         {
@@ -1590,12 +1608,12 @@
         },
         {
           "id": "pdp-02",
-          "description": "Clicking a discover program card navigates to /programs/[id] and renders the page",
+          "description": "Clicking a discover program card navigates to /programs/[id], renders the page and names the program in the navbar (not its URL id)",
           "status": "covered"
         },
         {
           "id": "pdp-03",
-          "description": "Program name heading and card image are visible",
+          "description": "Program name (navbar and page hero, over the banner when set), card image and facts strip are visible",
           "status": "covered"
         },
         {
@@ -1615,12 +1633,12 @@
         },
         {
           "id": "pdp-07",
-          "description": "Non-admin / non-tenant view renders the courses list (or empty state) directly",
+          "description": "Every viewer gets the About and Courses tabs; the Courses tab lists the program courses (or the empty state), as catalog cards — editable for admins; non-admins get no Settings tab",
           "status": "covered"
         },
         {
           "id": "pdp-08",
-          "description": "Course card click navigates to /courses/[course_id]",
+          "description": "Course card click (learner list or admin editor) navigates to /courses/[course_id]",
           "status": "covered"
         },
         {
@@ -1631,6 +1649,16 @@
         {
           "id": "pdp-10",
           "description": "Direct navigation to /programs/[id] renders the page",
+          "status": "covered"
+        },
+        {
+          "id": "pdp-11",
+          "description": "The About tab (description, skills/tag chips and a numbered course overview whose View all courses opens the Courses tab) is shown to every viewer",
+          "status": "covered"
+        },
+        {
+          "id": "pdp-12",
+          "description": "Admins add courses to the program from the Courses tab like Studio's program page: Add Course picks from the tenant's courses (or a pasted course ID), the list shows Save/Discard, and discarding restores it",
           "status": "covered"
         }
       ]
@@ -1950,6 +1978,179 @@
         {
           "id": "chat-close-04",
           "description": "Reopening from the launcher shows the same agent again with its close button",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "certificates-admin",
+      "name": "Certificates (admin)",
+      "spec": "41-certificates-admin.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenant]/certificates/page.tsx",
+        "app/platform/[tenant]/certificates/[credential_id]/page.tsx",
+        "app/certificates/page.tsx",
+        "app/certificates/[credential_id]/page.tsx",
+        "app/credentials/[credential_id]/page.tsx",
+        "components/app-sidebar/index.tsx",
+        "components/certificates/certificates-list.tsx",
+        "components/certificates/credential-detail.tsx",
+        "components/certificates/credential-form-dialog.tsx",
+        "components/certificates/catalog-item-picker.tsx",
+        "components/certificates/issue-certificate-dialog.tsx",
+        "components/certificates/user-picker.tsx",
+        "components/certificates/issued-certificates-table.tsx",
+        "components/certificates/revoke-certificate-dialog.tsx",
+        "components/certificates/delete-credential-dialog.tsx",
+        "components/certificates/certificate-ui.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/instructor/_components/certificates-section.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-dashboard.tsx",
+        "hooks/certificates/use-certificates-admin-access.ts",
+        "hooks/use-debounced-value.ts",
+        "services/credentials.ts",
+        "services/platform.ts",
+        "utils/certificates.ts",
+        "components/certificates/certificate-card.tsx",
+        "components/certificates/public-certificate.tsx",
+        "constants/global.ts",
+        "providers/index.tsx",
+        "hooks/certificates/use-certificate-facets.ts",
+        "components/discover-filter-drawer.tsx",
+        "components/discover-facets-filter.tsx",
+        "components/certificates/public-certificate-page.tsx",
+        "lib/utils/certificate-seo.ts",
+        "lib/certificate-social-image.tsx",
+        "app/certificates/[credential_id]/opengraph-image.tsx",
+        "app/certificates/[credential_id]/twitter-image.tsx",
+        "app/credentials/[credential_id]/opengraph-image.tsx",
+        "app/credentials/[credential_id]/twitter-image.tsx",
+        "app/platform/[tenant]/credentials/[credential_id]/page.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "cert-01",
+          "description": "Sidebar shows a Certificates entry to platform / department admins (between Studio and Analytics) that opens /platform/<tenant>/certificates",
+          "status": "covered"
+        },
+        {
+          "id": "cert-02",
+          "description": "Certificates page shows the tenant's certificates as cards (a miniature of the certificate as a learner receives it, type, name, attachments; the card opens the certificate, where it is edited or deleted) or the empty state, with search and a Create certificate button",
+          "status": "covered"
+        },
+        {
+          "id": "cert-03",
+          "description": "Create Certificate dialog offers name, description, a type (Course certificate or Program certificate), the auto-issue signal and a picker for the courses or programs that type attaches to (switching the type swaps the picker), with no issuer or badge image to fill in; Create Certificate stays disabled until it is filled and Cancel closes it",
+          "status": "covered"
+        },
+        {
+          "id": "cert-04",
+          "description": "Creating a certificate attached to a course adds it to the list; its page shows the type, where it is earned, an empty issued list and an enabled Issue button; Delete removes it",
+          "status": "covered"
+        },
+        {
+          "id": "cert-05",
+          "description": "Issue certificate dialog pre-selects the only attachment, finds a learner in the platform directory, issues it (success summary) and the copy appears Active; Revoke needs a reason and marks the copy Revoked with the reason",
+          "status": "covered"
+        },
+        {
+          "id": "cert-06",
+          "description": "Course Administration → Certificates section lists the certificates attached to the course with their issued copies, an Issue button each, a Create certificate button and a link to all certificates (or the no-certificate notice)",
+          "status": "covered"
+        },
+        {
+          "id": "cert-07",
+          "description": "An issued copy's public link (View public certificate, /certificates/<id> and its /credentials/<id> alias) shows the certificate with the organisation logo, the course and a Verified badge to a signed-out visitor, without the app chrome; someone signed in here is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>); once revoked it shows Certificate not found",
+          "status": "covered"
+        },
+        {
+          "id": "cert-08",
+          "description": "Certificates page filters the cards from a Discover-style sidebar (Type, Course, Program, Pathway and Awarded facets with counts and a term search; a Filter drawer on small screens), shows the selection as removable chips with Clear filters",
+          "status": "covered"
+        },
+        {
+          "id": "cert-09",
+          "description": "A shared certificate link is ready for social networks and search: canonical /certificates URL, Open Graph and Twitter tags with a generated 1200x630 certificate image, indexable while valid, plus Share on LinkedIn / Facebook / X buttons; Add to LinkedIn Profile is offered only inside the app, to people signed in here",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "native-studio",
+      "name": "Native Studio",
+      "spec": "42-native-studio.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenant]/studio/page.tsx",
+        "app/platform/[tenant]/studio/layout.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/layout.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/page.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/details/page.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/outline/page.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/configuration/page.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/instructor/page.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/gradebook/page.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/analytics/page.tsx",
+        "app/platform/[tenant]/studio/courses/[course_id]/monetization/page.tsx",
+        "app/studio/page.tsx",
+        "components/studio/studio-home.tsx",
+        "components/studio/studio-access-guard.tsx",
+        "components/studio/studio-course-shell.tsx",
+        "components/studio/course-details-form.tsx",
+        "components/studio/studio-frame.tsx",
+        "components/studio/program-creation-modal.tsx",
+        "components/course-creation/course-creation-form.tsx",
+        "components/course-creation/course-creation-modal.tsx",
+        "components/app-sidebar/index.tsx",
+        "hooks/course-creation/use-course-creation.ts",
+        "services/studio.ts",
+        "utils/studio.ts",
+        "components/studio/tags-input.tsx",
+        "components/discover-facets-filter.tsx",
+        "components/discover-filter-drawer.tsx",
+        "hooks/discover/use-discover.ts",
+        "components/nav-bar.tsx",
+        "components/studio/studio-content-filter.tsx",
+        "components/studio/audience-select.tsx",
+        "hooks/studio/use-studio-asset-upload.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "native-studio-01",
+          "description": "Admin's sidebar Studio entry opens /platform/<tenant>/studio inside the LMS (no new tab); the navbar title reads \"Studio\"",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-02",
+          "description": "Courses view lists the tenant's courses as catalog cards beside the filters (Content checkboxes for Courses / Programs above the catalog's facets); searching narrows the grid and a term with no match shows the no-match state",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-03",
+          "description": "Create Course opens the creation dialog with the course name and description fields; Cancel closes it",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-04",
+          "description": "Checking Programs in the Content filter lists both types (?content=courses,programs); unchecking Courses leaves programs only, with the last box locked; program cards open /programs/<program_id>; Create Program derives the program ID from the name and Cancel closes it",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-05",
+          "description": "Opening a course card lands on /studio/courses/<course-id>/details inside the Studio course shell: Studio breadcrumb and the section nav (Details, Outline, Grades, Settings) with Details active",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-06",
+          "description": "The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard Changes reverts it",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-07",
+          "description": "Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-08",
+          "description": "Settings shows the course configuration (credentials + advanced settings) inside Studio; the Studio breadcrumb returns to the Studio home",
           "status": "covered"
         }
       ]

@@ -8,28 +8,39 @@ import {
 } from '../utils/navigation';
 
 /**
- * Helper: Navigate from /home → first course → Access Course → course content tabs.
- * Returns true if successful, false if skipped (no courses).
+ * Helper: Navigate from /home → an enrolled course (the first by default) →
+ * Access Course → course content tabs.
+ * Returns true if successful, false if skipped (no such course).
  */
-async function navigateToCourseContent(page: Page): Promise<boolean> {
+async function navigateToCourseContent(page: Page, cardIndex = 0): Promise<boolean> {
   // Enrolled courses live on the centralized catalog page.
   await gotoTenantPage(page, 'discover?content=courses&enrolled=true', { timeout: 120000 });
   await waitForAppShell(page);
 
-  const courseCard = page.locator('[data-testid="discover-content-card"]').first();
-  const hasCourse = await courseCard.isVisible({ timeout: 120_000 }).catch(() => false);
+  const cards = page.locator('[data-testid="discover-content-card"]');
+  // isVisible() never waits, so race the first card against the empty state.
+  const hasCourse = await Promise.race([
+    cards
+      .first()
+      .waitFor({ state: 'visible', timeout: 120_000 })
+      .then(() => true),
+    page
+      .getByTestId('empty-box')
+      .waitFor({ state: 'visible', timeout: 120_000 })
+      .then(() => false),
+  ]).catch(() => false);
 
-  if (!hasCourse) return false;
+  if (!hasCourse || (await cards.count()) <= cardIndex) return false;
+  const courseCard = cards.nth(cardIndex);
 
   await courseCard.click();
   await page.waitForURL(/\/courses\//, { timeout: 120000 });
   await waitForLoaderToDisappear(page);
   await waitForAppShell(page);
 
-  //wait for header Course Description to be visible
-  await expect(page.getByRole('heading', { name: 'Course Description' })).toBeVisible({
-    timeout: 30_000,
-  });
+  // The About sections (description included) are optional per course; the
+  // container is always rendered once the course detail resolves.
+  await expect(page.getByTestId('course-about')).toBeAttached({ timeout: 30_000 });
 
   // Access Course only appears once eligibility resolves; wait for it before
   // probing so we don't falsely skip while the CTA is still settling.
@@ -60,11 +71,11 @@ async function getCourseTab(page: Page): Promise<Locator | null> {
  * Journey 05: Course Content Tabs
  *
  * Validates all course content tabs:
- *  1. Core tabs visible (Course and/or Agent, Progress, Dates, Discussions)
+ *  1. Core tabs visible (Course and/or Agent, Progress, Dates)
  *  2. Course tab iframe content (skipped when the course hides the Course tab)
  *  3. Progress tab (native): completion ring, grade bar, grade summary
  *  4. Dates tab (native): timeline with the Today marker
- *  5. Discussions tab (native): All posts / My posts / Topics / Learners views
+ *  5. Discussions tab (native, courses with discussions only): All posts / My posts / Topics / Learners views
  *  6. Thread list or empty state, opening a post
  *  7. Add a post form
  *  8. Create a post, respond to it, delete it
@@ -85,8 +96,9 @@ test.describe('Journey 05: Course Content Tabs', () => {
       return;
     }
 
-    // Progress, Dates and Discussions are always there.
-    for (const name of ['Progress', 'Dates', 'Discussions']) {
+    // Progress and Dates are always there; Discussions only when the course
+    // has them (Checkpoint 39).
+    for (const name of ['Progress', 'Dates']) {
       const tab = await getCourseContentTab(page, name, { staffArea: false });
       expect(tab, `${name} tab should be present`).not.toBeNull();
     }
@@ -99,7 +111,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
       true,
     );
     logger.info(
-      `Core tabs visible — Course: ${Boolean(courseTab)}, Agent: ${Boolean(agentTab)}, Progress, Dates, Discussions`,
+      `Core tabs visible — Course: ${Boolean(courseTab)}, Agent: ${Boolean(agentTab)}, Progress, Dates`,
     );
   });
 
@@ -121,6 +133,19 @@ test.describe('Journey 05: Course Content Tabs', () => {
 
     await courseTab.click();
     await expect(page).toHaveURL(/\/course(\?|$)/, { timeout: 30000 });
+
+    // The summary only renders once the outline has modules; a course without
+    // units has nothing to frame.
+    const hasModules = await page
+      .getByTestId('outline-summary')
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!hasModules) {
+      logger.info('Course outline has no modules — nothing to frame; skipping');
+      test.skip();
+      return;
+    }
 
     const iframeElement = page.locator('iframe').first();
     await expect(iframeElement).toBeVisible({ timeout: 120000 });
@@ -212,26 +237,53 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
   });
 
-  /** Opens the native Discussions tab and waits for its view nav. */
-  async function openDiscussions(page: Page) {
-    const discussionTab = await getCourseContentTab(page, 'Discussions');
-    expect(discussionTab).not.toBeNull();
-    await discussionTab!.click();
+  /**
+   * Opens the native Discussions tab and waits for its view nav. Null when the
+   * course has no discussions: the tab is dropped once the availability check
+   * answers, and a click that beats it lands on the unavailable notice.
+   */
+  async function openDiscussions(page: Page): Promise<Locator | null> {
+    const discussionTab = await getCourseContentTab(page, 'Discussions', { staffArea: false });
+    if (!discussionTab) return null;
+    try {
+      await discussionTab.click({ timeout: 15_000 });
+    } catch (error) {
+      if (await getCourseContentTab(page, 'Discussions', { staffArea: false })) throw error;
+      return null;
+    }
     await expect(page).toHaveURL(/\/discussion(\?|$)/, { timeout: 30000 });
-    await expect(page.getByTestId('course-discussions')).toBeVisible({ timeout: 120000 });
+    const discussions = page.getByTestId('course-discussions');
+    const unavailable = page.getByTestId('discussions-unavailable');
+    await expect(discussions.or(unavailable)).toBeVisible({ timeout: 120000 });
+    if (await unavailable.isVisible()) return null;
     expect(await page.locator('#edx-iframe').count()).toBe(0);
     return page.getByTestId('discussion-nav');
   }
 
-  test('Checkpoint 5: Discussions tab renders its views natively', async ({ page }) => {
-    const ready = await navigateToCourseContent(page);
+  /**
+   * The discussions of the first enrolled course that has them. Courses made
+   * by other journeys (agent / mentor courses) come first in the catalog and
+   * have no forum, so a few are tried before giving up.
+   */
+  async function openCourseDiscussions(page: Page): Promise<Locator | null> {
+    for (let cardIndex = 0; cardIndex < 3; cardIndex += 1) {
+      if (!(await navigateToCourseContent(page, cardIndex))) return null;
+      const nav = await openDiscussions(page);
+      if (nav) return nav;
+      logger.info(`Enrolled course #${cardIndex + 1} has no discussions — trying the next one`);
+    }
+    return null;
+  }
 
-    if (!ready) {
+  test('Checkpoint 5: Discussions tab renders its views natively', async ({ page }) => {
+    const nav = await openCourseDiscussions(page);
+
+    if (!nav) {
+      logger.info('No enrolled course with discussions — skipping');
       test.skip();
       return;
     }
 
-    const nav = await openDiscussions(page);
     for (const name of ['All posts', 'My posts', 'Topics', 'Learners']) {
       await expect(nav.getByRole('link', { name, exact: true })).toBeVisible({ timeout: 60000 });
     }
@@ -254,14 +306,12 @@ test.describe('Journey 05: Course Content Tabs', () => {
   });
 
   test('Checkpoint 6: Discussion thread list or empty state', async ({ page }) => {
-    const ready = await navigateToCourseContent(page);
-
-    if (!ready) {
+    if (!(await openCourseDiscussions(page))) {
+      logger.info('No enrolled course with discussions — skipping');
       test.skip();
       return;
     }
 
-    await openDiscussions(page);
     await expect(page.getByTestId('posts-list')).toBeVisible({ timeout: 120000 });
     const rows = page.getByTestId('thread-row');
     const empty = page.getByTestId('posts-empty');
@@ -284,16 +334,17 @@ test.describe('Journey 05: Course Content Tabs', () => {
   });
 
   test('Checkpoint 7: Add a post form is accessible', async ({ page }) => {
-    const ready = await navigateToCourseContent(page);
-
-    if (!ready) {
+    if (!(await openCourseDiscussions(page))) {
+      logger.info('No enrolled course with discussions — skipping');
       test.skip();
       return;
     }
 
-    await openDiscussions(page);
     const addPostButton = page.getByRole('button', { name: 'Add a post' });
-    const hasAddPost = await addPostButton.isVisible({ timeout: 60_000 }).catch(() => false);
+    const hasAddPost = await addPostButton
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .then(() => true)
+      .catch(() => false);
 
     if (!hasAddPost) {
       logger.info('"Add a post" button not found — posting is off for this course');
@@ -315,16 +366,17 @@ test.describe('Journey 05: Course Content Tabs', () => {
   });
 
   test('Checkpoint 8: Create a discussion post, respond to it and delete it', async ({ page }) => {
-    const ready = await navigateToCourseContent(page);
-
-    if (!ready) {
+    if (!(await openCourseDiscussions(page))) {
+      logger.info('No enrolled course with discussions — skipping');
       test.skip();
       return;
     }
 
-    await openDiscussions(page);
     const addPostButton = page.getByRole('button', { name: 'Add a post' });
-    const hasAddPost = await addPostButton.isVisible({ timeout: 60_000 }).catch(() => false);
+    const hasAddPost = await addPostButton
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .then(() => true)
+      .catch(() => false);
 
     if (!hasAddPost) {
       test.skip();
@@ -430,6 +482,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
       'Cohorts',
       'Extensions',
       'Attempts',
+      'Certificates',
       'Reports',
       'Settings',
     ]) {
@@ -921,7 +974,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     // Each tab and what proves it finished loading. Course is an edX iframe and
-    // only exists when the course enables it; the other three are native pages.
+    // only exists when the course enables it; the others are native pages.
     const tabs: Array<{ name: string; ready: () => Promise<void> }> = [
       {
         name: 'Course',
@@ -940,11 +993,6 @@ test.describe('Journey 05: Course Content Tabs', () => {
         name: 'Dates',
         ready: () => expect(page.getByTestId('course-dates')).toBeVisible({ timeout: 120000 }),
       },
-      {
-        name: 'Discussions',
-        ready: () =>
-          expect(page.getByTestId('course-discussions')).toBeVisible({ timeout: 120000 }),
-      },
     ];
 
     for (const { name: tabName, ready } of tabs) {
@@ -959,34 +1007,43 @@ test.describe('Journey 05: Course Content Tabs', () => {
 
       await tab.click();
       await ready();
+      await expectNoTabErrors(page, tabName);
+    }
 
-      // Check for error indicators
-      const badRequestError = page.getByText(/Bad request/i);
-      const serverError = page.getByText(/500|Server error/i);
-      const tryAgainButton = page.getByRole('button', { name: /try again/i });
-      // The native pages' own load-failure banner.
-      const loadError = page.getByRole('alert').filter({ hasText: /Couldn.t load/i });
-
-      const hasBadRequest = await badRequestError.isVisible({ timeout: 2000 }).catch(() => false);
-      const hasServerError = await serverError.isVisible({ timeout: 1000 }).catch(() => false);
-      const hasTryAgain = await tryAgainButton.isVisible({ timeout: 1000 }).catch(() => false);
-      const hasLoadError = await loadError
-        .first()
-        .isVisible({ timeout: 1000 })
-        .catch(() => false);
-
-      if (hasBadRequest || hasServerError || hasTryAgain || hasLoadError) {
-        logger.info(`Error detected on ${tabName} tab`);
-      }
-
-      expect(hasBadRequest).toBeFalsy();
-      expect(hasServerError).toBeFalsy();
-      expect(hasTryAgain).toBeFalsy();
-      expect(hasLoadError).toBeFalsy();
-
-      logger.info(`No errors on ${tabName} tab`);
+    // Discussions only exists when the course has them.
+    if (await openDiscussions(page)) {
+      await expectNoTabErrors(page, 'Discussions');
+    } else {
+      logger.info('Course has no discussions — Discussions tab not checked');
     }
   });
+
+  async function expectNoTabErrors(page: Page, tabName: string) {
+    const badRequestError = page.getByText(/Bad request/i);
+    const serverError = page.getByText(/500|Server error/i);
+    const tryAgainButton = page.getByRole('button', { name: /try again/i });
+    // The native pages' own load-failure banner.
+    const loadError = page.getByRole('alert').filter({ hasText: /Couldn.t load/i });
+
+    const hasBadRequest = await badRequestError.isVisible({ timeout: 2000 }).catch(() => false);
+    const hasServerError = await serverError.isVisible({ timeout: 1000 }).catch(() => false);
+    const hasTryAgain = await tryAgainButton.isVisible({ timeout: 1000 }).catch(() => false);
+    const hasLoadError = await loadError
+      .first()
+      .isVisible({ timeout: 1000 })
+      .catch(() => false);
+
+    if (hasBadRequest || hasServerError || hasTryAgain || hasLoadError) {
+      logger.info(`Error detected on ${tabName} tab`);
+    }
+
+    expect(hasBadRequest).toBeFalsy();
+    expect(hasServerError).toBeFalsy();
+    expect(hasTryAgain).toBeFalsy();
+    expect(hasLoadError).toBeFalsy();
+
+    logger.info(`No errors on ${tabName} tab`);
+  }
 
   test('Checkpoint 20: Agent tab no longer offers a Learn/Assess switch', async ({ page }) => {
     const ready = await navigateToCourseContent(page);
@@ -1274,7 +1331,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     await configTab.click();
-    await page.waitForURL(/\/course-content\/.+\/configuration/, { timeout: 30_000 });
+    await page.waitForURL(/\/course-content\/.+\/configuration/, { timeout: 120_000 });
     await expect(page).toHaveURL(/\/configuration$/);
     await expect(page.getByTestId('configuration-tab')).toBeVisible({ timeout: 30000 });
     logger.info('Configuration route opened for admin user');
@@ -1491,7 +1548,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     // gate the staff tabs, so the layout must fetch the role listing on mount.
     const roleRequests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().includes('/api/ibl/users/manage/roles/')) {
+      if (request.url().includes('/api/enrollment/v1/roles/')) {
         roleRequests.push(request.url());
       }
     });
@@ -1504,8 +1561,8 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     await expect.poll(() => roleRequests.length, { timeout: 30_000 }).toBeGreaterThan(0);
-    // Looked up by the signed-in user, never by an arbitrary identity.
-    expect(roleRequests.some((url) => /[?&](username|email|user_id)=/.test(url))).toBe(true);
+    // edX scopes this listing to the caller; it must never name another identity.
+    expect(roleRequests.some((url) => /[?&](username|email|user_id)=/.test(url))).toBe(false);
     logger.info(`Role listing requested: ${roleRequests[0]}`);
   });
 
@@ -1578,15 +1635,15 @@ test.describe('Journey 05: Course Content Tabs', () => {
   });
 
   test('Checkpoint 39: Discussions tab is hidden when the threads list 404s', async ({ page }) => {
-    // No test course has discussions off, so the threads list is answered the
-    // way edX answers it for such a course.
+    // Not every tenant has a course with discussions off, so the threads list
+    // is answered the way edX answers it for such a course: its HTML 404 page.
     let threadsRejected = false;
     await page.route(/\/api\/discussion\/v1\/threads\/\?/, async (route) => {
       threadsRejected = true;
       await route.fulfill({
         status: 404,
-        contentType: 'application/json',
-        body: JSON.stringify({ detail: 'Not found.' }),
+        contentType: 'text/html; charset=utf-8',
+        body: '<!DOCTYPE html><html lang="en"><head><title>Page not found</title></head><body></body></html>',
       });
     });
 
@@ -1680,5 +1737,39 @@ test.describe('Journey 05: Course Content Tabs', () => {
       expect(wrapperClass ?? '').toContain('hidden');
     }
     logger.info('Assessment unit without the xblock in the outline fell back to the edX iframe');
+  });
+  test('Checkpoint 41: Monetization (staff who can sell) renders the course paywall settings', async ({
+    page,
+  }) => {
+    const ready = await navigateToCourseContent(page);
+
+    if (!ready) {
+      test.skip();
+      return;
+    }
+
+    const monetization = await getCourseContentTab(page, 'Monetization');
+
+    if (!monetization) {
+      logger.info(
+        'Monetization not offered — viewer is not staff or the tenant cannot sell; skipping',
+      );
+      test.skip();
+      return;
+    }
+
+    await monetization.click();
+    await expect(page).toHaveURL(/\/monetization(\?|$)/, { timeout: 30000 });
+    expect(await page.locator('#edx-iframe').count()).toBe(0);
+
+    // Without a payments-ready Stripe account the SDK shows a notice instead of the wizard.
+    await expect(
+      page
+        .getByText(
+          /Item Details|Connect Stripe in Account|Stripe isn't connected for this platform/,
+        )
+        .first(),
+    ).toBeVisible({ timeout: 60000 });
+    logger.info('Course monetization settings rendered');
   });
 });

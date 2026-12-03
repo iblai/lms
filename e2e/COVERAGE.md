@@ -1,6 +1,6 @@
 # SkillsAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-11-19 | 287 checkpoints | 39 journeys | 100% covered
+> Last updated: 2026-12-03 | 308 checkpoints | 41 journeys | 100% covered
 
 ## How This Works
 
@@ -55,9 +55,9 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 4: Course About (6 checkpoints) — `journeys/04-course-about-and-configuration.spec.ts`
+## Journey 4: Course About (7 checkpoints) — `journeys/04-course-about-and-configuration.spec.ts`
 
-**Source files:** `app/courses/[course_id]/page.tsx`, `app/platform/[tenant]/courses/[course_id]/page.tsx`, `components/course-access-guard.tsx`
+**Source files:** `app/courses/[course_id]/page.tsx`, `app/platform/[tenant]/courses/[course_id]/page.tsx`, `app/platform/[tenant]/courses/[course_id]/_components/about-tab.tsx`, `components/content-hero.tsx`, `components/course-access-guard.tsx`
 
 > The admin Configuration/Learning Info/Instructors tabs and the Authoring link were moved off the about page into the course-content view; their coverage now lives in Journey 5 (`tabs-24`..`tabs-32`).
 
@@ -66,23 +66,24 @@ When adding a new page or modifying an existing user flow:
 - [x] "Access Course" button is visible for enrolled users and navigates to course content
 - [x] Enrollment button is shown for non-enrolled users
 - [x] About page exposes only About and Syllabus tabs; Configuration/Learning Info/Instructors tabs and the Authoring link are absent, and Syllabus still switches within the page
-- [x] Mobile viewport (375px): the course image, CTA and price/language/duration/date block come before the About description, visually and in the DOM
+- [x] Mobile viewport (375px): the hero (course image, CTA and facts strip) comes before the About description, visually and in the DOM
+- [x] The hero (over the course banner when set) repeats the navbar title (the only h1) as its headline beside the CTA, with a facts strip of labelled values; the About tab follows with the Course Description
 
 ---
 
-## Journey 5: Course Content — Tab Navigation & Iframes (40 checkpoints) — `journeys/05-course-content-tabs.spec.ts`
+## Journey 5: Course Content — Tab Navigation & Iframes (41 checkpoints) — `journeys/05-course-content-tabs.spec.ts`
 
-**Source files:** `app/course-content/[course_id]/course/page.tsx`, `app/course-content/[course_id]/agent/page.tsx`, `app/course-content/[course_id]/progress/page.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/page.tsx`, `app/course-content/[course_id]/dates/page.tsx`, `app/course-content/[course_id]/discussion/page.tsx`, `app/course-content/[course_id]/instructor/page.tsx`, `app/course-content/[course_id]/bookmarks/page.tsx`, `app/course-content/[course_id]/configuration/page.tsx`, `app/course-content/[course_id]/learning-info/page.tsx`, `app/course-content/[course_id]/instructors/page.tsx`, `app/course-content/[course_id]/analytics/page.tsx`, `app/course-content/[course_id]/layout.tsx`, `components/course-content-tabs.tsx`, `components/course-content-header.tsx`, `components/course-admin-shell.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/course-gradebook.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/grade-override-dialog.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-dashboard.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/overview-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/membership-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/cohorts-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/extensions-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/attempts-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/reports-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-ui.tsx`, `services/instructor.ts`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/course-progress.tsx`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/progress-grades.tsx`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/progress-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/dates/_components/course-dates.tsx`, `app/platform/[tenant]/course-content/[course_id]/dates/_components/dates-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/course-discussions.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/posts-list.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/thread-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/comment-item.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/post-form.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/topics-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/learners-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/discussion-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/discussion-html.tsx`, `services/course-home.ts`, `services/discussions.ts`, `utils/course-outline-links.ts`, `components/course-lesson-navigator.tsx`, `components/course-agent-chat.tsx`, `components/assessment-mentor-chat.tsx`, `utils/assessment-mentor.ts`, `hooks/courses/use-course-agent-bridge.ts`, `components/course-access-guard.tsx`, `components/edx-iframe/edx-iframe.tsx`, `hooks/courses/edx-iframe-context.ts`, `hooks/courses/use-edx-iframe-loaded.ts`, `hooks/courses/use-edx-iframe.ts`, `components/course-media-dropdown.tsx`, `services/course-metadata.ts`, `hooks/courses/use-course-user-roles.ts`
+**Source files:** `app/course-content/[course_id]/course/page.tsx`, `app/course-content/[course_id]/agent/page.tsx`, `app/course-content/[course_id]/progress/page.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/page.tsx`, `app/course-content/[course_id]/dates/page.tsx`, `app/course-content/[course_id]/discussion/page.tsx`, `app/course-content/[course_id]/instructor/page.tsx`, `app/course-content/[course_id]/bookmarks/page.tsx`, `app/course-content/[course_id]/configuration/page.tsx`, `app/course-content/[course_id]/learning-info/page.tsx`, `app/course-content/[course_id]/instructors/page.tsx`, `app/course-content/[course_id]/analytics/page.tsx`, `app/platform/[tenant]/course-content/[course_id]/monetization/page.tsx`, `app/course-content/[course_id]/layout.tsx`, `components/course-content-tabs.tsx`, `components/course-content-header.tsx`, `components/course-admin-shell.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/course-gradebook.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/grade-override-dialog.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-dashboard.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/overview-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/membership-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/cohorts-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/extensions-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/attempts-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/reports-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/certificates-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-ui.tsx`, `services/instructor.ts`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/course-progress.tsx`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/progress-grades.tsx`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/progress-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/dates/_components/course-dates.tsx`, `app/platform/[tenant]/course-content/[course_id]/dates/_components/dates-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/course-discussions.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/posts-list.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/thread-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/comment-item.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/post-form.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/topics-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/learners-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/discussion-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/discussion-html.tsx`, `services/course-home.ts`, `services/discussions.ts`, `utils/course-outline-links.ts`, `components/course-lesson-navigator.tsx`, `components/course-agent-chat.tsx`, `components/assessment-mentor-chat.tsx`, `utils/assessment-mentor.ts`, `hooks/courses/use-course-agent-bridge.ts`, `components/course-access-guard.tsx`, `components/edx-iframe/edx-iframe.tsx`, `hooks/courses/edx-iframe-context.ts`, `hooks/courses/use-edx-iframe-loaded.ts`, `hooks/courses/use-edx-iframe.ts`, `components/course-media-dropdown.tsx`, `services/course-metadata.ts`, `hooks/courses/use-course-user-roles.ts`
 
-- [x] Course content page loads with Progress, Dates and Discussions tab links, plus the Course and/or Agent tab (the Course tab is hidden when the course turns off `course_content_mode` for the viewer)
+- [x] Course content page loads with Progress and Dates tab links (Discussions too when the course has them), plus the Course and/or Agent tab (the Course tab is hidden when the course turns off `course_content_mode` for the viewer)
 - [x] Course tab displays an iframe with edX course content loaded _(skips when the course hides the Course tab)_
 - [x] Progress tab renders natively off the course-home progress API: "Your progress", the course-completion ring, the current/passing grade bar, the grade summary (or the no-grading-policy note), detailed grades and related links
 - [x] Dates tab renders natively off the course-home dates API: "Important dates" and a timeline grouped by day with the Today marker (or the empty state)
-- [x] Discussions tab renders natively with All posts / My posts / Topics / Learners views; Topics lists the course topics and Learners the activity table
+- [x] Discussions tab (first enrolled course that has discussions) renders natively with All posts / My posts / Topics / Learners views; Topics lists the course topics and Learners the activity table
 - [x] Discussions tab shows the thread list or the "Nothing here yet" empty state, and opening a post puts `?thread=` in the URL and renders it beside the list
 - [x] "Add a post" button opens the native post form (Discussion/Question type, topic area, title, content) with Submit disabled until it is filled
 - [x] A new discussion post can be created, opens straight away, takes a response, and is deleted again
-- [x] Administration area (staff) renders natively behind one "Administration" tab — a grouped section nav (Overview · Grades · Membership · Cohorts · Extensions · Attempts · Reports · Analytics · Settings · Authoring), overview stat cards, and `?section=` deep links _(skips gracefully if absent)_
+- [x] Administration area (staff) renders natively behind one "Administration" tab — a grouped section nav (Overview · Grades · Membership · Cohorts · Extensions · Attempts · Certificates · Reports · Analytics · Settings · Authoring), overview stat cards, and `?section=` deep links _(skips gracefully if absent)_
 - [x] Bookmarks tab is accessible from the course content navigation _(if available)_
 - [x] URL updates correctly when switching between tabs
 - [x] No error messages (Bad request, 500, Server error, or the native pages' "Couldn't load" banner) appear on any course tab the course shows
@@ -109,11 +110,12 @@ When adding a new page or modifying an existing user flow:
 - [x] Analytics tab (gated on the `can_view_analytics` RBAC permission) navigates to `/analytics` and renders `AnalyticsCourseDetail` (enrollment stat cards + Enrolled Users table) _(permission-gated; skips gracefully if absent)_
 - [x] Agent tab fullscreen toggle expands the chat into a fixed inset-0 overlay and the floating exit bubble restores the normal layout
 - [x] Unit media dropdown (beside the fullscreen control) lists the current unit’s pdf / video / ibl-media-catalog blocks with name and type; selecting one previews `student_view_url` in an overlay on the Agent tab and posts a `SCROLL_TO` message to the edX iframe on the Course tab _(skips gracefully when the unit has no media blocks)_
-- [x] Course content layout requests the signed-in user's role listing (`GET /api/ibl/users/manage/roles/`, looked up by `username` / `email` / `user_id`) so course-scoped roles can gate the staff tabs
+- [x] Course content layout requests the signed-in user's role listing (`GET /api/enrollment/v1/roles/` through DM's proxy, scoped to the caller with no `username` / `email` / `user_id` parameter) so course-scoped roles can gate the staff tabs
 - [x] Staff pages share one "Administration" tab (after the divider in the tab row) whose nav follows the course-role gates: `course-staff` / `course-instructor` (and platform admins) see every section including Authoring, `course-limited-staff` sees the instructor sections / Settings / Analytics but never Authoring, and a viewer with no staff role sees neither the tab nor the area
 - [x] Grades (staff only, same gate as the admin Overview) navigates to `/gradebook` and renders the native grade table off the grades API (learner count, search, per-subsection columns, Percent/Absolute score view, a Filters popover with the edX gradebook's filters — assignment type / assignment / assignment grade range, overall grade range, track, cohort, include course team — and removable filter chips; learners are shown by profile name or email, never username) _(skips gracefully for non-staff viewers)_
-- [x] Discussions tab is left out of the tab row when the course's threads list (`GET /api/discussion/v1/threads/`) answers 404, and a direct visit to `/discussion` shows a "Discussions aren't available" notice instead of the forum
+- [x] Discussions tab is left out of the tab row when the course's threads list (`GET /api/discussion/v1/threads/`) answers 404 (edX's HTML error page, not JSON), and a direct visit to `/discussion` shows a "Discussions aren't available" notice instead of the forum
 - [x] An assessment unit whose outline entry lacks the `ibl_mentor_xblock` child (a course not republished since the outline gained it) but whose `getCourseBlockDetails` still carries one falls back to assessment mode on the edX iframe (iframe shown, no page-embedded mentor) with the "Switched to assessment mode" toast _(skips gracefully when the outline lists no such unit)_
+- [x] Monetization (platform admin or course staff, on a tenant with monetization on and `#can_sell_items`) navigates to `/monetization` and renders the SDK's ItemMonetization for the course: the paywall wizard, or the connect-Stripe notice when payments are not ready _(skips gracefully when the tab is not offered)_
 
 ---
 
@@ -175,7 +177,7 @@ When adding a new page or modifying an existing user flow:
 - [x] Clicking a program card navigates to the program detail page at `/programs/[program_id]`
 - [x] Program detail page displays the program name heading and card image
 - [x] Browser back from the detail page returns to /profile/programs
-- [x] Admin users see About, Courses, and Settings tabs with About selected by default _(admin only)_
+- [x] About and Courses tabs sit in an underlined tab bar like the course about page (About selected by default); admins also get a Settings tab
 - [x] Settings tab displays form sections: Basic Information, Pricing & Dates, Visibility & Access, Images, Social & Promotion _(admin only)_
 - [x] Switching between About → Courses → Settings tabs updates content correctly _(admin only)_
 - [x] Clicking a course card on the program detail page navigates to the course page
@@ -462,20 +464,22 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 32: Program Detail Page (10 checkpoints) — `journeys/32-program-detail-page.spec.ts`
+## Journey 32: Program Detail Page (12 checkpoints) — `journeys/32-program-detail-page.spec.ts`
 
-**Source files:** `app/programs/[program_id]/page.tsx`, `app/profile/programs/page.tsx`, `components/discover-content-card.tsx`
+**Source files:** `app/programs/[program_id]/page.tsx`, `app/profile/programs/page.tsx`, `components/discover-content-card.tsx`, `app/platform/[tenant]/programs/[program_id]/page.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-courses-editor.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-hero.tsx`
 
 - [x] Clicking a profile > programs card navigates to `/programs/[program_id]` and renders the page
-- [x] Clicking a discover program card navigates to `/programs/[program_id]` and renders the page
-- [x] Program name heading and card image are visible on the detail page
-- [x] Admin users see About, Courses, and Settings tabs with About selected by default _(admin only)_
+- [x] Clicking a discover program card navigates to `/programs/[program_id]`, renders the page and names the program in the navbar (not its URL id)
+- [x] Program name (navbar and page hero, over the banner when set), card image and facts strip are visible on the detail page
+- [x] About and Courses tabs sit in an underlined tab bar like the course about page (About selected by default); admins also get a Settings tab
 - [x] Tab switching About → Courses → Settings updates `aria-selected` and tab content _(admin only)_
 - [x] Settings tab renders Basic Information, Pricing & Dates, Visibility & Access, Images, Social & Promotion sections plus Save button _(admin only)_
-- [x] Non-admin / non-tenant view renders the program courses list (or empty state) directly without tabs
-- [x] Clicking a course card on the program page navigates to `/courses/[course_id]`
+- [x] Every viewer gets the About and Courses tabs; the Courses tab lists the program courses (or the empty state), as catalog cards — editable for admins; non-admins get no Settings tab
+- [x] Clicking a course card on the program page (learner list or admin editor) navigates to `/courses/[course_id]`
 - [x] CTA button shows "Enroll Now" or "Purchase Now" for non-enrolled or paywalled users _(state-dependent)_
 - [x] Direct navigation to `/programs/[program_id]` renders the page
+- [x] The About tab (description, skills/tag chips and a numbered course overview whose View all courses opens the Courses tab) is shown to every viewer
+- [x] Admins add courses to the program from the Courses tab like Studio's program page: Add Course picks from the tenant's courses (or a pasted course ID), the list shows Save/Discard, and discarding restores it _(admin only)_
 
 ---
 
@@ -600,6 +604,48 @@ Skips when the launcher is not shown (mentor sidebar hidden on the tenant).
 - [x] The sidebar embeds the resolved agent: the iframe points at `/platform/<tenant>/<mentor>` and carries `show-close-button=true`
 - [x] Clicking the agent's Close chat (X) button inside the embed hides the chat sidebar and brings the launcher back
 - [x] Reopening from the launcher shows the same agent again with its close button
+
+---
+
+## Journey 41: Certificates (admin) (9 checkpoints) — `journeys/41-certificates-admin.spec.ts`
+
+**Source files:** `app/platform/[tenant]/certificates/page.tsx`, `app/platform/[tenant]/certificates/[credential_id]/page.tsx`, `app/certificates/page.tsx`, `app/certificates/[credential_id]/page.tsx`, `app/credentials/[credential_id]/page.tsx`, `components/app-sidebar/index.tsx`, `components/certificates/certificates-list.tsx`, `components/certificates/credential-detail.tsx`, `components/certificates/credential-form-dialog.tsx`, `components/certificates/catalog-item-picker.tsx`, `components/certificates/issue-certificate-dialog.tsx`, `components/certificates/user-picker.tsx`, `components/certificates/issued-certificates-table.tsx`, `components/certificates/revoke-certificate-dialog.tsx`, `components/certificates/delete-credential-dialog.tsx`, `components/certificates/certificate-ui.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/certificates-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-dashboard.tsx`, `hooks/certificates/use-certificates-admin-access.ts`, `hooks/use-debounced-value.ts`, `services/credentials.ts`, `services/platform.ts`, `utils/certificates.ts`, `components/certificates/certificate-card.tsx`, `components/certificates/public-certificate.tsx`, `constants/global.ts`, `providers/index.tsx`, `hooks/certificates/use-certificate-facets.ts`, `components/discover-filter-drawer.tsx`, `components/discover-facets-filter.tsx`, `components/certificates/public-certificate-page.tsx`, `lib/utils/certificate-seo.ts`, `lib/certificate-social-image.tsx`, `app/certificates/[credential_id]/opengraph-image.tsx`, `app/certificates/[credential_id]/twitter-image.tsx`, `app/credentials/[credential_id]/opengraph-image.tsx`, `app/credentials/[credential_id]/twitter-image.tsx`, `app/platform/[tenant]/credentials/[credential_id]/page.tsx`
+
+Platform and department admins get a Certificates entry in the sidebar (beside Studio and Analytics) that
+opens `/platform/<tenant>/certificates`: the tenant's certificate definitions (DM credentials). A certificate
+is created with a name, type, issuer and auto-issue signal and attached to courses and/or programs (fixed
+once created); its page lists where it is earned and every issued copy, with Issue (one learner through the
+single endpoint, several through the bulk one, learners picked from the platform directory since the API
+takes usernames) and Revoke (reason required). Deleting a certificate is refused while active copies exist.
+The same issuing is reachable from a course's Administration area (Certificates section). Every issued
+copy has a public link (`/certificates/<id>`, alias `/credentials/<id>`) that anyone can open without
+signing in, backed by DM's anonymous assertion lookup, until the copy is revoked. Writing
+checkpoints create a timestamped certificate and delete it again; all skip for non-admin accounts.
+
+- [x] Sidebar shows a Certificates entry to platform / department admins (between Studio and Analytics) that opens /platform/<tenant>/certificates
+- [x] Certificates page shows the tenant's certificates as cards (a miniature of the certificate as a learner receives it, type, name, attachments; the card opens the certificate, where it is edited or deleted) or the empty state, with search and a Create certificate button
+- [x] Create Certificate dialog offers name, description, a type (Course certificate or Program certificate), the auto-issue signal and a picker for the courses or programs that type attaches to (switching the type swaps the picker), with no issuer or badge image to fill in; Create Certificate stays disabled until it is filled and Cancel closes it
+- [x] Creating a certificate attached to a course adds it to the list; its page shows the type, where it is earned, an empty issued list and an enabled Issue button; Delete removes it
+- [x] Issue certificate dialog pre-selects the only attachment, finds a learner in the platform directory, issues it (success summary) and the copy appears Active; Revoke needs a reason and marks the copy Revoked with the reason
+- [x] Course Administration → Certificates section lists the certificates attached to the course with their issued copies, an Issue button each, a Create certificate button and a link to all certificates (or the no-certificate notice)
+- [x] Certificates page filters the cards from a Discover-style sidebar (Type, Course, Program, Pathway and Awarded facets with counts and a term search; a Filter drawer on small screens), shows the selection as removable chips with Clear filters
+- [x] An issued copy's public link (View public certificate, /certificates/<id> and its /credentials/<id> alias) shows the certificate with the organisation logo, the course and a Verified badge to a signed-out visitor, without the app chrome; someone signed in here is taken to the same certificate inside the app (/platform/<tenant>/credentials/<id>); once revoked it shows Certificate not found
+- [x] A shared certificate link is ready for social networks and search: canonical /certificates URL, Open Graph and Twitter tags with a generated 1200x630 certificate image, indexable while valid, plus Share on LinkedIn / Facebook / X buttons; Add to LinkedIn Profile is offered only inside the app, to people signed in here
+
+---
+
+## Journey 42: Native Studio (8 checkpoints) — `journeys/42-native-studio.spec.ts`
+
+**Source files:** `app/platform/[tenant]/studio/page.tsx`, `app/platform/[tenant]/studio/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/details/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/outline/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/configuration/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/instructor/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/gradebook/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/analytics/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/monetization/page.tsx`, `app/studio/page.tsx`, `components/studio/studio-home.tsx`, `components/studio/studio-access-guard.tsx`, `components/studio/studio-course-shell.tsx`, `components/studio/course-details-form.tsx`, `components/studio/studio-frame.tsx`, `components/studio/program-creation-modal.tsx`, `components/course-creation/course-creation-form.tsx`, `components/course-creation/course-creation-modal.tsx`, `components/app-sidebar/index.tsx`, `hooks/course-creation/use-course-creation.ts`, `services/studio.ts`, `utils/studio.ts`, `components/studio/tags-input.tsx`, `components/studio/studio-content-filter.tsx`, `components/studio/audience-select.tsx`, `hooks/studio/use-studio-asset-upload.ts`, `components/discover-facets-filter.tsx`, `components/discover-filter-drawer.tsx`, `hooks/discover/use-discover.ts`, `components/nav-bar.tsx`
+
+- [x] Admin's sidebar Studio entry opens /platform/<tenant>/studio inside the LMS (no new tab); the navbar title reads "Studio"
+- [x] Courses view lists the tenant's courses as catalog cards beside the filters (Content checkboxes for Courses / Programs above the catalog's facets); searching narrows the grid and a term with no match shows the no-match state
+- [x] Create Course opens the creation dialog with the course name and description fields; Cancel closes it
+- [x] Checking Programs in the Content filter lists both types (?content=courses,programs); unchecking Courses leaves programs only, with the last box locked; program cards open /programs/<program_id>; Create Program derives the program ID from the name and Cancel closes it
+- [x] Opening a course card lands on /studio/courses/<course-id>/details inside the Studio course shell: Studio breadcrumb and the section nav (Details, Outline, Grades, Settings) with Details active
+- [x] The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard Changes reverts it
+- [x] Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host
+- [x] Settings shows the course configuration (credentials + advanced settings) inside Studio; the Studio breadcrumb returns to the Studio home
 
 ---
 

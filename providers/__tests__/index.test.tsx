@@ -48,14 +48,29 @@ vi.mock('@/utils/localstorage', () => ({
 }));
 
 const mockHandle402Error = vi.hoisted(() => vi.fn(async () => {}));
+const mockPathname = vi.hoisted(() => ({ current: '/dashboard' }));
+const mockParams = vi.hoisted(() => ({
+  current: { tenant: 'test-tenant' } as Record<string, string>,
+}));
+const providerProps = vi.hoisted(() => ({ auth: {} as any, tenant: {} as any }));
 
 vi.mock('@iblai/iblai-js/web-utils', () => ({
-  AuthProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="auth-provider">{children}</div>
-  ),
-  TenantProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="tenant-provider">{children}</div>
-  ),
+  AuthProvider: (props: any) => {
+    providerProps.auth = props;
+    return (
+      <div data-testid="auth-provider" data-skip={String(!!props.skip)}>
+        {props.children}
+      </div>
+    );
+  },
+  TenantProvider: (props: any) => {
+    providerProps.tenant = props;
+    return (
+      <div data-testid="tenant-provider" data-skip={String(!!props.skip)}>
+        {props.children}
+      </div>
+    );
+  },
   SubscriptionConfigProvider: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="subscription-config-provider">{children}</div>
   ),
@@ -70,11 +85,12 @@ vi.mock('@/utils/helpers', () => ({
   getUserName: () => 'test-user',
   hasNonExpiredAuthToken: vi.fn(() => true),
   redirectToAuthSpa: vi.fn(),
+  getErrorPageUrl: (code: number, tenant: string) => `/error/${code}?tenant=${tenant}`,
 }));
 
 vi.mock('next/navigation', () => ({
-  useParams: () => ({ tenant: 'test-tenant' }),
-  usePathname: () => '/dashboard',
+  useParams: () => mockParams.current,
+  usePathname: () => mockPathname.current,
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -152,6 +168,35 @@ describe('Providers', () => {
     });
   });
 
+  it('lets a shared certificate link past the sign-in and tenant checks', async () => {
+    const store = createTestStore();
+    const renderAt = (pathname: string) => {
+      mockPathname.current = pathname;
+      return render(
+        <Provider store={store}>
+          <Providers>
+            <div>Test Child</div>
+          </Providers>
+        </Provider>,
+      );
+    };
+    try {
+      const shared = renderAt('/certificates/abc');
+      await waitFor(() => {
+        expect(shared.getByTestId('auth-provider')).toHaveAttribute('data-skip', 'true');
+        expect(shared.getByTestId('tenant-provider')).toHaveAttribute('data-skip', 'true');
+      });
+      shared.unmount();
+
+      const admin = renderAt('/dashboard');
+      await waitFor(() => {
+        expect(admin.getByTestId('auth-provider')).toHaveAttribute('data-skip', 'false');
+      });
+    } finally {
+      mockPathname.current = '/dashboard';
+    }
+  });
+
   it('initializes data layer when window.__ENV__ is defined', async () => {
     const store = createTestStore();
     // @ts-ignore
@@ -226,6 +271,117 @@ describe('Providers', () => {
       handlers[402](paywall);
       expect(setAccessCheckResponse).toHaveBeenCalledWith(paywall);
       expect(mockHandle402Error).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('wiring', () => {
+    const renderProviders = () =>
+      render(
+        <Provider store={createTestStore()}>
+          <Providers>
+            <div>Test Child</div>
+          </Providers>
+        </Provider>,
+      );
+
+    it('lets the public routes past the auth check and logs out on a 401', async () => {
+      // @ts-ignore
+      const { initializeDataLayer } = await import('@iblai/iblai-js/data-layer');
+      const helpers = await import('@/utils/helpers');
+      renderProviders();
+      await waitFor(() => expect(providerProps.auth.middleware).toBeDefined());
+
+      const middleware = providerProps.auth.middleware as Map<RegExp, () => Promise<boolean>>;
+      for (const check of middleware.values()) {
+        await expect(check()).resolves.toBe(false);
+      }
+      const isPublic = (path: string) => [...middleware.keys()].some((re) => re.test(path));
+      expect(isPublic('/certificates/abc')).toBe(true);
+      expect(isPublic('/credentials/abc')).toBe(true);
+      expect(isPublic('/platform/acme/certificates/abc')).toBe(false);
+
+      providerProps.auth.redirectToAuthSpa();
+      expect(helpers.redirectToAuthSpa).toHaveBeenLastCalledWith(undefined, undefined, false, true);
+
+      const handlers = vi.mocked(initializeDataLayer).mock.calls.at(-1)![4] as Record<
+        number,
+        (body?: unknown) => void
+      >;
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      handlers[401]();
+      expect(helpers.redirectToAuthSpa).toHaveBeenLastCalledWith(undefined, undefined, true);
+    });
+
+    it('hands tenant events to storage, the store and the error page', async () => {
+      const localstorage = await import('@/utils/localstorage');
+      const { updateRbacPermissions } = await import('@/features/rbac');
+      renderProviders();
+      await waitFor(() => expect(providerProps.tenant.onTenantMismatch).toBeDefined());
+      const tenant = providerProps.tenant;
+
+      tenant.saveCurrentTenant({ key: 'acme' });
+      tenant.saveUserTokens({ axd_token: 't' });
+      expect(localstorage.saveUserTokens).toHaveBeenCalledWith({ axd_token: 't' });
+      tenant.handleTenantSwitch('acme', true);
+      expect(localstorage.handleTenantSwitch).toHaveBeenCalledWith('acme', true);
+      tenant.onLoadPlatformPermissions({ can: true });
+      tenant.onLoadPlatformPermissions(undefined);
+      expect(updateRbacPermissions).toHaveBeenCalledWith({ can: true });
+      expect(updateRbacPermissions).toHaveBeenCalledWith({});
+
+      const original = window.location;
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...original, href: '', pathname: '/dashboard' },
+      });
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        tenant.onAuthFailure('denied');
+        expect(window.location.href).toBe('/error/409?tenant=test-tenant');
+        window.location.href = '';
+        tenant.onTenantMismatch();
+        expect(window.location.href).toBe('/error/409?tenant=test-tenant');
+      } finally {
+        Object.defineProperty(window, 'location', { configurable: true, value: original });
+        errorSpy.mockRestore();
+      }
+    });
+
+    it('renders nothing on a tenant URL that names no tenant', async () => {
+      const original = window.location;
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: { ...original, pathname: '/platform/' },
+      });
+      mockParams.current = {};
+      mockPathname.current = '/platform/';
+      try {
+        // @ts-ignore
+        const { initializeDataLayer } = await import('@iblai/iblai-js/data-layer');
+        vi.mocked(initializeDataLayer).mockClear();
+        const { queryByText } = renderProviders();
+        await waitFor(() => expect(initializeDataLayer).toHaveBeenCalled());
+        expect(queryByText('Test Child')).not.toBeInTheDocument();
+      } finally {
+        Object.defineProperty(window, 'location', { configurable: true, value: original });
+        mockParams.current = { tenant: 'test-tenant' };
+        mockPathname.current = '/dashboard';
+      }
+    });
+
+    it('boots once /env.js has loaded', async () => {
+      // @ts-expect-error deliberately unset so Providers injects the script.
+      delete window.__ENV__;
+      // @ts-ignore
+      const { initializeDataLayer } = await import('@iblai/iblai-js/data-layer');
+      vi.mocked(initializeDataLayer).mockClear();
+      const { getByText } = renderProviders();
+      const scripts = document.querySelectorAll('script[src="/env.js"]');
+      const script = scripts[scripts.length - 1] as HTMLScriptElement;
+      script.onload?.(new Event('load'));
+      await waitFor(() => expect(getByText('Test Child')).toBeInTheDocument());
+      expect(initializeDataLayer).toHaveBeenCalled();
+      scripts.forEach((node) => node.remove());
     });
   });
 

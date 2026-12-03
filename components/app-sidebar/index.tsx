@@ -7,6 +7,7 @@ import {
   Award,
   ClipboardList,
   Compass,
+  FileBadge,
   GraduationCap,
   Home,
   Layers,
@@ -50,9 +51,11 @@ import { checkRbacPermission } from '@/hoc';
 import { WATCHER_RBAC_RESOURCE } from '@/utils/course-content-mode';
 import { getUserEmail, getUserName, onAccountDeleted } from '@/utils/helpers';
 import { isDiscoverEnabled } from '@/utils/discover-visibility';
+import { studioBasePath } from '@/utils/studio';
 import { TOUR_TARGET } from '@/components/product-tour/tour-targets';
 import { useLearnerMode } from '@/hooks/use-learner-mode';
 import { canMonetize, useCurrentTenant, useUserTenants } from '@/utils/localstorage';
+import { publicCertificateUrl } from '@/utils/certificates';
 
 type SidebarOpenSection = 'analytics';
 
@@ -240,12 +243,18 @@ export function AppSidebar() {
     enableDiscoverPage: metadata?.enable_discover_page,
   });
 
-  // Studio mirrors the nav-bar implementation: config-flag gated,
-  // admin-only, external link to the Studio host.
+  // Studio is config-flag gated and admin-only; it opens the native Studio
+  // pages rather than the Studio host.
   const studioAllowed =
     isInstructorMode &&
     config.settings.studioHeaderMenuEnabled() &&
     (departmentMemberCheck?.is_platform_admin || departmentMemberCheck?.is_department_admin);
+
+  // Certificates are managed by platform and department admins, like Studio.
+  const certificatesAllowed =
+    isInstructorMode &&
+    (departmentMemberCheck?.is_platform_admin || departmentMemberCheck?.is_department_admin);
+  const certificatesPath = `/platform/${tenant}/certificates`;
 
   const analyticsMenu = React.useMemo<PlatformSidebarMenu>(() => {
     const base = `/platform/${tenant}/analytics`;
@@ -387,14 +396,20 @@ export function AppSidebar() {
     }
     list.push({ type: 'divider', id: 'library-divider' });
     if (studioAllowed) {
-      list.push(flat('studio', PencilRuler, 'Studio', config.urls.studioUrl()));
+      list.push(flat('studio', PencilRuler, 'Studio', studioBasePath(tenant)));
     } else if (showTrialGatedAdminMenu) {
       list.push(
-        flat('studio', PencilRuler, 'Studio', config.urls.studioUrl(), {
-          onClick: () =>
-            runAdminAction(() =>
-              window.open(config.urls.studioUrl(), '_blank', 'noopener,noreferrer'),
-            ),
+        flat('studio', PencilRuler, 'Studio', studioBasePath(tenant), {
+          onClick: () => runAdminAction(() => router.push(studioBasePath(tenant))),
+        }),
+      );
+    }
+    if (certificatesAllowed) {
+      list.push(flat('certificates', FileBadge, 'Certificates', certificatesPath));
+    } else if (showTrialGatedAdminMenu) {
+      list.push(
+        flat('certificates', FileBadge, 'Certificates', certificatesPath, {
+          onClick: () => runAdminAction(() => router.push(certificatesPath)),
         }),
       );
     }
@@ -418,6 +433,8 @@ export function AppSidebar() {
     analyticsAllowed,
     analyticsMenu,
     studioAllowed,
+    certificatesAllowed,
+    certificatesPath,
     showTrialGatedAdminMenu,
     runAdminAction,
     router,
@@ -536,6 +553,7 @@ export function AppSidebar() {
           useGravatarPicFallback={config.settings.enableGravatarOnProfilePic() !== 'false'}
           onAccountDeleted={() => onAccountDeleted()}
           enableMemoryTab
+          certificateUrl={publicCertificateUrl}
         />
       )}
     </>

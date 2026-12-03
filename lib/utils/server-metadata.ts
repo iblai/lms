@@ -89,10 +89,8 @@ async function fetchTenantMetadata(tenantKey: string): Promise<TenantMetadata | 
   }
 }
 
-/**
- * Fetches custom domain metadata from the server
- */
-async function fetchCustomDomainMetadata(domain: string): Promise<AppWebConfig | null> {
+/** The custom domain's record for this SPA, when the host is one. */
+async function fetchCustomDomain(domain: string): Promise<CustomDomain | null> {
   try {
     const baseUrl = config.urls.dm();
     const response = await fetch(
@@ -111,14 +109,11 @@ async function fetchCustomDomainMetadata(domain: string): Promise<AppWebConfig |
     // Check if we have a response with custom_domains array
     if (data && Array.isArray(data.custom_domains)) {
       // Find first match where skillsai is contained in the spa key
-      const match = data.custom_domains.find((cd: CustomDomain) =>
-        cd.spa?.toLowerCase().includes('skillsai'),
+      return (
+        data.custom_domains.find((cd: CustomDomain) =>
+          cd.spa?.toLowerCase().includes('skillsai'),
+        ) ?? null
       );
-
-      if (match?.platform_metadata) {
-        const metadata = match.platform_metadata.auth_web_skillsai;
-        return metadata || null;
-      }
     }
 
     return null;
@@ -126,6 +121,33 @@ async function fetchCustomDomainMetadata(domain: string): Promise<AppWebConfig |
     console.error('Failed to fetch custom domain data:', error);
     return null;
   }
+}
+
+/**
+ * Fetches custom domain metadata from the server
+ */
+async function fetchCustomDomainMetadata(domain: string): Promise<AppWebConfig | null> {
+  const match = await fetchCustomDomain(domain);
+  return match?.platform_metadata?.auth_web_skillsai || null;
+}
+
+/**
+ * The logo printed on a shared certificate, which lives at no
+ * `/platform/<tenant>` route. Resolved like the page metadata: the custom
+ * domain's tenant, then the tenant cookie, then the main platform; the
+ * tenant's display logo, or its org logo endpoint.
+ */
+export async function fetchTenantLogo(
+  host?: string,
+  tenantCookie?: string | null,
+): Promise<string | null> {
+  const customDomain = host ? await fetchCustomDomain(host) : null;
+  const tenantKey = customDomain?.platform_key || tenantCookie || config.settings.mainPlatformKey();
+  if (!tenantKey) return null;
+  const displayLogo =
+    customDomain?.platform_metadata?.auth_web_skillsai?.display_logo ||
+    (await fetchTenantMetadata(tenantKey))?.metadata?.auth_web_skillsai?.display_logo;
+  return displayLogo || `${config.urls.dm()}/api/core/orgs/${encodeURIComponent(tenantKey)}/logo/`;
 }
 
 /**

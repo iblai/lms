@@ -31,6 +31,8 @@ export const useDiscover = ({
   limit = 12,
   initialFacets,
   recommendationBadges = true,
+  accessFacet = true,
+  tenantOnly = false,
 }: {
   limit?: number;
   /**
@@ -39,6 +41,16 @@ export const useDiscover = ({
    * that show neither can turn it off to save the request.
    */
   recommendationBadges?: boolean;
+  /**
+   * Offer the synthetic Access facet (Enrolled / Recommended) to signed-in
+   * users. Off for listings that are not about the viewer's own content.
+   */
+  accessFacet?: boolean;
+  /**
+   * Always scope the search to the tenant, even where the tenant lets its
+   * catalog include community courses (Studio only lists the tenant's own).
+   */
+  tenantOnly?: boolean;
   /**
    * Deep-linked facets (q / content / enrollment) known at mount time.
    * Seeding them here — instead of only via an effect after mount — lets
@@ -157,11 +169,13 @@ export const useDiscover = ({
     ),
   );
 
+  const tenantScoped = tenantOnly || !metadata?.skills_include_community_courses;
+
   const contentSearchParams = useMemo(
     () => ({
       limit,
       offset: (page - 1) * limit,
-      ...(!metadata?.skills_include_community_courses && { tenant: tenant }),
+      ...(tenantScoped && { tenant: tenant }),
       ...(!isEmpty(selectedFacets?.q) && {
         query: selectedFacets?.q[0],
       }),
@@ -208,7 +222,7 @@ export const useDiscover = ({
       }),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [searchFacetsKey, page, limit, metadata?.skills_include_community_courses, tenant],
+    [searchFacetsKey, page, limit, tenantScoped, tenant],
   );
 
   // Soften rapid facet toggling like the old imperative debounce did; the
@@ -220,9 +234,9 @@ export const useDiscover = ({
   const facetSearchParams = useMemo(
     () => ({
       returnFacet: true,
-      ...(!metadata?.skills_include_community_courses && { tenant: tenant }),
+      ...(tenantScoped && { tenant: tenant }),
     }),
-    [metadata?.skills_include_community_courses, tenant],
+    [tenantScoped, tenant],
   );
 
   // Wait for tenant metadata before subscribing: it decides whether the
@@ -259,7 +273,7 @@ export const useDiscover = ({
 
   const handleFormatFacets = (allFacets: Record<string, any>) => {
     try {
-      let formattedFacets: CourseFacet[] = [];
+      const formattedFacets: CourseFacet[] = [];
       Object.keys(allFacets).forEach((key) => {
         if (!isEmpty(allFacets[key]?.terms)) {
           const terms = Object.keys(allFacets[key]?.terms || {})
@@ -344,16 +358,17 @@ export const useDiscover = ({
     }
     if (!facetsQuery.data) return;
     const allFacets = facetsQuery.data.facets ?? {};
-    const formattedFacets = isUserLoggedIn
-      ? [
-          buildAccessFacet(knownEnrolledTotal, recommendedCourses.length),
-          ...handleFormatFacets(allFacets),
-        ]
-      : handleFormatFacets(allFacets);
+    const formattedFacets =
+      isUserLoggedIn && accessFacet
+        ? [
+            buildAccessFacet(knownEnrolledTotal, recommendedCourses.length),
+            ...handleFormatFacets(allFacets),
+          ]
+        : handleFormatFacets(allFacets);
     setFacets(formattedFacets);
     setFilteredFacets(formattedFacets);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [facetsQuery.data, facetsQuery.isError, isUserLoggedIn]);
+  }, [facetsQuery.data, facetsQuery.isError, isUserLoggedIn, accessFacet]);
 
   // Keep the synthetic facet's counts in sync — both when the user data
   // lands and when the facet fetch itself completes (whichever finishes

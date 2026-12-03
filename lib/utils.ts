@@ -46,6 +46,15 @@ const isErrorObject = (data: unknown): data is { detail?: string; message?: stri
   return typeof data === 'object' && data !== null && ('detail' in data || 'message' in data);
 };
 
+/** DM's own envelope for a refused write: `{ status: { success: false, description } }`. */
+const statusDescription = (data: unknown): string | null => {
+  if (typeof data !== 'object' || data === null || !('status' in data)) return null;
+  const status = (data as { status: unknown }).status;
+  if (typeof status !== 'object' || status === null) return null;
+  const description = (status as { description?: unknown }).description;
+  return typeof description === 'string' && description ? description : null;
+};
+
 /**
  * DRF-style validation errors (`{ field_errors: { field: { developer_message } } }`),
  * as the Open edX discussion API returns them, flattened to one line per field.
@@ -65,22 +74,17 @@ const fieldErrorsMessage = (data: unknown): string | null => {
   return lines.length ? lines.join('; ') : null;
 };
 
-// `LMS` / `STUDIO` go through DM's edX proxy with the DM token; only the
-// `*_DIRECT` services reach the edX hosts themselves, with the edX JWT.
+// `LMS` / `STUDIO` go through DM's edX proxy with the DM token.
 export const getServiceUrl = (service: SERVICES) => {
   switch (service) {
     case SERVICES.LMS:
       return `${config.urls.dm()}/v1/lms`;
-    case SERVICES.LMS_DIRECT:
-      return config.urls.lms();
     case SERVICES.DM:
       return config.urls.dm();
     case SERVICES.AXD:
       return config.urls.axd();
     case SERVICES.STUDIO:
       return `${config.urls.dm()}/v1/studio`;
-    case SERVICES.STUDIO_DIRECT:
-      return config.urls.studio();
     default:
       return config.urls.dm(); // Default to DM URL if no match
   }
@@ -98,9 +102,6 @@ export const getStoredToken = (key: string) => {
 
 function getHeaders(service: SERVICES) {
   switch (service) {
-    case SERVICES.LMS_DIRECT:
-    case SERVICES.STUDIO_DIRECT:
-      return { Authorization: `JWT ${getStoredToken(LOCALSTORAGE_KEYS.EDX_TOKEN_KEY)}` };
     case SERVICES.AXD:
       return { Authorization: `Token ${getStoredToken(LOCALSTORAGE_KEYS.AXD_TOKEN_KEY)}` };
     default:
@@ -162,7 +163,9 @@ export const iblFetchBaseQuery: BaseQueryFn<
           ? errorData
           : isErrorObject(errorData)
             ? errorData.detail || errorData.message || 'Unknown server error'
-            : (fieldErrorsMessage(errorData) ?? 'Unknown server error');
+            : (fieldErrorsMessage(errorData) ??
+              statusDescription(errorData) ??
+              'Unknown server error');
       throw new Error(errorMessage); // Let this error bubble up directly
     }
     return { data: result?.data };

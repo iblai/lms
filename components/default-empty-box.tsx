@@ -5,6 +5,7 @@ interface DefaultEmptyBoxProps {
   imageSize?: number;
   bordered?: boolean;
   className?: string;
+  testId?: string;
 }
 export const DefaultEmptyBox = ({
   image = '/images/empty-data-icon.svg',
@@ -12,9 +13,11 @@ export const DefaultEmptyBox = ({
   imageSize = 40,
   bordered = true,
   className = '',
+  testId = 'empty-box',
 }: DefaultEmptyBoxProps) => {
   return (
     <div
+      data-testid={testId}
       className={`border ${
         bordered ? 'border-gray-200' : 'border-none'
       } rounded-lg p-12 ${className}`}

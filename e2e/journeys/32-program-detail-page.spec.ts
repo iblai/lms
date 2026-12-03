@@ -80,10 +80,25 @@ test.describe('Journey 32: Program Detail Page', () => {
       return;
     }
 
+    const cardText = await programCard.innerText();
     await programCard.click();
     await page.waitForURL(/\/programs\/[^/]+$/, { timeout: 60_000 });
     await waitForProgramPage(page);
     logger.info(`Opened program page from discover: ${page.url()}`);
+
+    // Discover lists programs the viewer may not be enrolled in, so the navbar
+    // must name the program from the catalog rather than echo its URL id.
+    await expect
+      .poll(
+        async () =>
+          cardText.includes(
+            ((await page.getByTestId('navbar-page-title').textContent()) ?? '').trim(),
+          ),
+        {
+          timeout: 30_000,
+        },
+      )
+      .toBe(true);
   });
 
   test('CP-3: Program name and card image are visible', async ({ page }) => {
@@ -97,6 +112,7 @@ test.describe('Journey 32: Program Detail Page', () => {
     await expect(name).toBeVisible();
     const nameText = (await name.textContent())?.trim() ?? '';
     expect(nameText.length).toBeGreaterThan(0);
+    await expect(page.getByTestId('program-hero-title')).toHaveText(nameText);
 
     await expect(page.getByTestId('program-page-card-image')).toBeVisible({
       timeout: 10_000,
@@ -110,10 +126,10 @@ test.describe('Journey 32: Program Detail Page', () => {
       return;
     }
 
-    const tabs = page.getByTestId('program-tabs');
-    const hasTabs = await tabs.isVisible({ timeout: 10_000 }).catch(() => false);
-    if (!hasTabs) {
-      test.skip(true, 'Tabs not shown — non-admin or platform_key mismatch');
+    const settingsTab = page.getByTestId('settings-tab');
+    const isAdminView = await settingsTab.isVisible({ timeout: 10_000 }).catch(() => false);
+    if (!isAdminView) {
+      test.skip(true, 'Settings tab not shown — non-admin or platform_key mismatch');
       return;
     }
 
@@ -133,9 +149,13 @@ test.describe('Journey 32: Program Detail Page', () => {
       return;
     }
 
-    const tabs = page.getByTestId('program-tabs');
-    if (!(await tabs.isVisible({ timeout: 10_000 }).catch(() => false))) {
-      test.skip(true, 'Tabs not shown');
+    if (
+      !(await page
+        .getByTestId('settings-tab')
+        .isVisible({ timeout: 10_000 })
+        .catch(() => false))
+    ) {
+      test.skip(true, 'Settings tab not shown — non-admin view');
       return;
     }
 
@@ -189,31 +209,28 @@ test.describe('Journey 32: Program Detail Page', () => {
     await expect(page.getByTestId('save-settings-button')).toBeVisible();
   });
 
-  test('CP-7: Non-admin / non-tenant program renders courses list directly', async ({ page }) => {
+  test('CP-7: Every viewer gets About and Courses tabs; the Courses tab lists the courses', async ({
+    page,
+  }) => {
     const opened = await openFirstProfileProgram(page);
     if (!opened) {
       test.skip(true, 'No programs');
       return;
     }
 
-    const hasTabs = await page
-      .getByTestId('program-tabs')
-      .isVisible({ timeout: 5_000 })
-      .catch(() => false);
-
-    if (hasTabs) {
-      // Admin path — courses are reachable via the Courses tab
-      await page.getByTestId('courses-tab').click();
-      await expect(page.getByTestId('courses-tab-content')).toBeVisible();
-    } else {
-      // No-tab path — the courses list (or empty box) is rendered inline
-      const firstCourse = page.getByTestId('course-card-0');
-      const emptyCourses = page.getByText('No courses found under this program.');
-      await expect(firstCourse.or(emptyCourses)).toBeVisible({ timeout: 30_000 });
-    }
+    await expect(page.getByTestId('about-tab')).toHaveAttribute('aria-selected', 'true');
+    await page.getByTestId('courses-tab').click();
+    await expect(page.getByTestId('courses-tab-content')).toBeVisible();
+    // Admins get the course editor instead of the learner cards.
+    const firstCourse = page.getByTestId('course-card-0');
+    const emptyCourses = page.getByText('No courses found under this program.');
+    const editor = page.getByTestId('program-courses-editor');
+    await expect(firstCourse.or(emptyCourses).or(editor)).toBeVisible({ timeout: 30_000 });
   });
 
-  test('CP-8: Course card click navigates to /courses/...', async ({ page }) => {
+  test('CP-8: Course card click navigates to /courses/... (learner list or admin editor)', async ({
+    page,
+  }) => {
     const opened = await openFirstProfileProgram(page);
     if (!opened) {
       test.skip(true, 'No programs');
@@ -230,9 +247,16 @@ test.describe('Journey 32: Program Detail Page', () => {
       await expect(page.getByTestId('courses-tab-content')).toBeVisible();
     }
 
-    const firstCourse = page.getByTestId('course-card-0');
+    const firstCourse = page
+      .getByTestId('course-card-0')
+      .or(
+        page
+          .getByRole('list', { name: 'Program courses' })
+          .getByTestId('discover-content-card')
+          .first(),
+      );
     if (!(await firstCourse.isVisible({ timeout: 10_000 }).catch(() => false))) {
-      test.skip(true, 'No course cards in this program');
+      test.skip(true, 'No courses in this program');
       return;
     }
 
@@ -284,5 +308,74 @@ test.describe('Journey 32: Program Detail Page', () => {
     await waitForAppShell(page);
     await waitForProgramPage(page);
     expect(page.url()).toBe(url);
+  });
+
+  test('CP-12: Admin adds a course to the program from the Courses tab, as in Studio', async ({
+    page,
+  }) => {
+    const opened = await openFirstProfileProgram(page);
+    if (!opened) {
+      test.skip(true, 'No programs');
+      return;
+    }
+    if (
+      !(await page
+        .getByTestId('settings-tab')
+        .isVisible({ timeout: 10_000 })
+        .catch(() => false))
+    ) {
+      test.skip(true, 'Admin view not shown — non-admin or platform mismatch');
+      return;
+    }
+
+    await page.getByTestId('courses-tab').click();
+    const editor = page.getByTestId('program-courses-editor');
+    await expect(editor).toBeVisible({ timeout: 60_000 });
+    const rows = editor.getByRole('list', { name: 'Program courses' }).getByRole('listitem');
+    const before = await rows.count();
+
+    await editor.getByRole('button', { name: 'Add Course' }).click();
+    const candidates = page.getByRole('listbox', { name: 'Courses to add' }).getByRole('option');
+    if (
+      !(await candidates
+        .first()
+        .isVisible({ timeout: 30_000 })
+        .catch(() => false))
+    ) {
+      test.skip(true, 'No other course to add to this program');
+      return;
+    }
+    await candidates.first().click();
+    await expect(rows).toHaveCount(before + 1);
+    await expect(editor.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+
+    // Discarded so the program is left as it was.
+    await editor.getByRole('button', { name: 'Discard Changes' }).click();
+    await expect(rows).toHaveCount(before);
+    await expect(editor.getByRole('button', { name: 'Save Changes' })).toBeHidden();
+  });
+
+  test('CP-11: About section with the description and course overview is shown to every viewer', async ({
+    page,
+  }) => {
+    const opened = await openFirstProfileProgram(page);
+    if (!opened) {
+      test.skip(true, 'No programs in profile — skipping');
+      return;
+    }
+    const about = page.getByTestId('program-about');
+    await expect(about).toBeVisible({ timeout: 60_000 });
+    await expect(about.getByRole('heading', { name: 'About this program' })).toBeVisible();
+
+    const series = about.getByTestId('program-course-series');
+    await expect(series.getByRole('heading')).toHaveText(
+      /Courses in this program|There (is|are) \d+ courses? in this program/,
+      { timeout: 60_000 },
+    );
+    const viewAll = series.getByRole('button', { name: 'View all courses' });
+    if (await viewAll.isVisible().catch(() => false)) {
+      await viewAll.click();
+      await expect(page.getByTestId('courses-tab')).toHaveAttribute('aria-selected', 'true');
+    }
   });
 });

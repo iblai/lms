@@ -11,8 +11,13 @@ export const NON_AUTH_PAGES = ['/sso-login', '/sso-login-complete', '/version', 
  * (sso-login, version, root) OR a tenant-prefixed onboarding/start page
  * such as `/platform/main/start`.
  */
+/** A shared certificate link: `/certificates/<id>` or its `/credentials/<id>` alias. */
+export const isPublicCertificatePathname = (pathname: string): boolean =>
+  /^\/(certificates|credentials)\/[^/]+\/?$/.test(pathname);
+
 export const isNonAuthPathname = (pathname: string): boolean => {
   if (NON_AUTH_PAGES.includes(pathname)) return true;
+  if (isPublicCertificatePathname(pathname)) return true;
   // /platform/{tenant}/start
   if (/^\/platform\/[^/]+\/start\/?$/.test(pathname)) return true;
   return false;

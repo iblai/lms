@@ -6,6 +6,7 @@ import { Profile, InviteUserDialog, InvitedUsersDialog } from '@iblai/iblai-js/w
 import { Dialog, DialogTitle, DialogContent } from '@/components/ui/dialog';
 import { getTenant, getTenants, getUserName } from '@/utils/helpers';
 import { config } from '@/lib/config';
+import { publicCertificateUrl } from '@/utils/certificates';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -50,6 +51,7 @@ export function UserProfileModal({ isOpen, onClose }: UserProfileModalProps) {
             tenants={getTenants()}
             username={getUserName()}
             onClose={() => {}}
+            certificateUrl={publicCertificateUrl}
             customization={{
               showMentorAIDisplayCheckbox: true,
               showLeaderboardDisplayCheckbox: true,

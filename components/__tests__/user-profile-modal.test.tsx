@@ -22,6 +22,7 @@ vi.mock('@iblai/iblai-js/web-containers', () => ({
     <div data-testid="profile-component">
       <span data-testid="profile-tenant">{props.tenant}</span>
       <span data-testid="profile-username">{props.username}</span>
+      <span data-testid="profile-certificate-url">{props.certificateUrl?.('a 1')}</span>
     </div>
   ),
   InviteUserDialog: (props: any) => (
@@ -79,6 +80,13 @@ describe('UserProfileModal', () => {
   it('renders Profile component with correct username', () => {
     render(<UserProfileModal isOpen={true} onClose={vi.fn()} />);
     expect(screen.getByTestId('profile-username')).toHaveTextContent('test-user');
+  });
+
+  it("links the profile's certificates to this app's public certificate page", () => {
+    render(<UserProfileModal isOpen={true} onClose={vi.fn()} />);
+    expect(screen.getByTestId('profile-certificate-url')).toHaveTextContent(
+      `${window.location.origin}/certificates/a%201`,
+    );
   });
 
   it('calls onClose when dialog open changes', () => {

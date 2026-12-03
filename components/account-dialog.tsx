@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { X, User, Briefcase, Globe, Shield, Search } from 'lucide-react';
+import { FacebookIcon, LinkedInIcon, XIcon } from '@/components/icons/social-icons';
 import Image from 'next/image';
 
 interface AccountInfo {
@@ -362,9 +363,7 @@ export function AccountDialog({ open, onOpenChange, onSave, initialInfo }: Accou
                   </Label>
                   <div className="relative">
                     <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
-                      <div className="flex h-6 w-6 items-center justify-center rounded bg-[#1877F2] text-white">
-                        <span className="text-lg font-bold">f</span>
-                      </div>
+                      <FacebookIcon className="h-6 w-6 text-[#1877F2]" />
                     </div>
                     <Input
                       id="facebook"
@@ -386,9 +385,7 @@ export function AccountDialog({ open, onOpenChange, onSave, initialInfo }: Accou
                   </Label>
                   <div className="relative">
                     <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
-                      <div className="flex h-6 w-6 items-center justify-center rounded bg-[#0A66C2] text-white">
-                        <span className="text-sm font-bold">in</span>
-                      </div>
+                      <LinkedInIcon className="h-6 w-6 text-[#0A66C2]" />
                     </div>
                     <Input
                       id="linkedin"
@@ -410,9 +407,7 @@ export function AccountDialog({ open, onOpenChange, onSave, initialInfo }: Accou
                   </Label>
                   <div className="relative">
                     <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
-                      <div className="flex h-6 w-6 items-center justify-center rounded bg-black text-white">
-                        <span className="font-bold">X</span>
-                      </div>
+                      <XIcon className="h-5 w-5 text-black" />
                     </div>
                     <Input
                       id="twitter"

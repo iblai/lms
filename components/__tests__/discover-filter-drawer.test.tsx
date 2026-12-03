@@ -46,11 +46,11 @@ const getDefaultContextValue = () => ({
   handleSelectFacets: vi.fn(),
 });
 
-const renderWithContext = (contextOverrides = {}) => {
+const renderWithContext = (contextOverrides = {}, title?: string, children?: React.ReactNode) => {
   const value = { ...getDefaultContextValue(), ...contextOverrides };
   return render(
     <FacetFilterContext.Provider value={value as any}>
-      <DiscoverFilterDrawer />
+      <DiscoverFilterDrawer title={title}>{children}</DiscoverFilterDrawer>
     </FacetFilterContext.Provider>,
   );
 };
@@ -69,6 +69,21 @@ describe('DiscoverFilterDrawer', () => {
     renderWithContext({ filterDrawerOpen: true });
     expect(screen.getByTestId('sheet')).toBeInTheDocument();
     expect(screen.getByText('Explore Content')).toBeInTheDocument();
+  });
+
+  it('takes a title for pages other than the catalog', () => {
+    renderWithContext({ filterDrawerOpen: true }, 'Studio');
+    expect(screen.getByText('Studio')).toBeInTheDocument();
+    expect(screen.queryByText('Explore Content')).not.toBeInTheDocument();
+  });
+
+  it('renders extra controls above the facet filters', () => {
+    renderWithContext({ filterDrawerOpen: true }, undefined, <div data-testid="extra" />);
+    const content = screen.getByTestId('sheet-content');
+    const extra = screen.getByTestId('extra');
+    const facets = screen.getByTestId('discover-facets-filter');
+    expect(content).toContainElement(extra);
+    expect(extra.compareDocumentPosition(facets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('renders DiscoverFacetsFilter inside the drawer', () => {

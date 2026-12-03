@@ -29,6 +29,7 @@ import { updateRbacPermissions } from '@/features/rbac';
 import { Spinner } from '@/components/spinner';
 import { SkillsTimeTrackingProvider } from '@/hooks/use-time-tracking';
 import { SentryInit } from '@/components/sentry-init';
+import { isPublicCertificatePathname } from '@/constants/global';
 
 declare global {
   interface Window {
@@ -75,6 +76,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   // lands, so it must render without the providers whose failure sent the user
   // there — otherwise the same failure fires again and bounces them off it.
   const isErrorRoute = /^\/error(\/|$)/.test(pathname);
+  // Shared with people who may have no account, and tied to no tenant.
+  const isPublicCertificateRoute = isPublicCertificatePathname(pathname);
+  const skipAuth = isSsoLoginRoute || isVersionRoute || isErrorRoute || isPublicCertificateRoute;
 
   const loadDataLayer = () => {
     initializeDataLayer(
@@ -157,6 +161,10 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     map.set(new RegExp('^/platform/[^/]+/courses/[^/]+/?$'), async () => false);
     map.set(new RegExp('^/platform/[^/]+/programs/[^/]+/?$'), async () => false);
 
+    // The SDK's AuthProvider forwards `skip` under a name its auth check does
+    // not read, so a shared certificate link also has to be public here.
+    map.set(new RegExp('^/(certificates|credentials)/[^/]+/?$'), async () => false);
+
     return map;
   }, []);
 
@@ -190,7 +198,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           Sentry DSN — has already been loaded by the effect above. */}
       <SentryInit />
       <AuthProvider
-        skip={isSsoLoginRoute || isVersionRoute || isErrorRoute}
+        skip={skipAuth}
         redirectToAuthSpa={(
           redirectTo = undefined,
           platformKey = undefined,
@@ -203,7 +211,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         pathname={pathname}
       >
         <TenantProvider
-          skip={isSsoLoginRoute || isVersionRoute || isErrorRoute}
+          skip={skipAuth}
           currentTenant={tenant || ''}
           requestedTenant={requestedTenant || ''}
           saveCurrentTenant={(currentTenant) => {

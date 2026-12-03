@@ -2,10 +2,21 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Clock, Calendar, Globe, DollarSign } from 'lucide-react';
+import {
+  Award,
+  BarChart3,
+  Calendar,
+  CalendarCheck,
+  CalendarClock,
+  Clock,
+  DollarSign,
+  Gauge,
+  Globe,
+  Timer,
+} from 'lucide-react';
 import isEmpty from 'lodash/isEmpty';
 import { DefaultEmptyBox } from '@/components/default-empty-box';
-import { getRandomCourseImage } from '@/utils/helpers';
+import { getRandomCourseImage, resolveLmsAssetUrl } from '@/utils/helpers';
 import { config } from '@/lib/config';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
@@ -15,8 +26,19 @@ import { useChatState } from '@/components/chat-button';
 import { AboutTab } from './_components/about-tab';
 import { SyllabusTab } from './_components/syllabus-tab';
 import { CoursePreviewMedia } from './_components/course-preview-media';
+import { ContentHero, type ContentHeroFact } from '@/components/content-hero';
 
 dayjs.extend(duration);
+
+const TAB_CLASS = 'shrink-0 border-b-2 px-1 py-3 font-medium whitespace-nowrap';
+
+const asText = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+const formatDate = (value: unknown) =>
+  asText(value) ? dayjs(value as string).format('MMM D, YYYY') : '';
+const isUpcoming = (value: unknown) => {
+  const time = asText(value) ? new Date(value as string).getTime() : NaN;
+  return !Number.isNaN(time) && time > Date.now();
+};
 
 export default function CourseDetailsPage() {
   const { setCourseMentor, setMentorSidebarHidden } = useChatState();
@@ -99,6 +121,51 @@ export default function CourseDetailsPage() {
     }));
   };
 
+  const facts: ContentHeroFact[] = course
+    ? (
+        [
+          {
+            key: 'pacing',
+            icon: Gauge,
+            label: 'Pacing',
+            value:
+              typeof course.self_paced === 'boolean'
+                ? course.self_paced
+                  ? 'Self-paced'
+                  : 'Instructor-paced'
+                : '',
+          },
+          { key: 'price', icon: DollarSign, label: 'Price', value: asText(course.course_price) },
+          { key: 'level', icon: BarChart3, label: 'Level', value: asText((course as any).level) },
+          { key: 'language', icon: Globe, label: 'Language', value: asText(course.language) },
+          { key: 'duration', icon: Clock, label: 'Duration', value: asText(course.duration) },
+          { key: 'effort', icon: Timer, label: 'Effort', value: asText(course.effort) },
+          { key: 'start', icon: Calendar, label: 'Starts', value: formatDate(course.start_date) },
+          { key: 'end', icon: CalendarCheck, label: 'Ends', value: formatDate(course.end_date) },
+          {
+            key: 'enroll-by',
+            icon: CalendarClock,
+            label: 'Enroll by',
+            value: formatDate(course.enrollment_end),
+          },
+          {
+            key: 'credential',
+            icon: Award,
+            label: 'Credential',
+            value: asText((course as any).credential),
+          },
+        ] as ContentHeroFact[]
+      ).filter((fact) => fact.value)
+    : [];
+
+  const actionNote = !course
+    ? undefined
+    : isUpcoming(course.enrollment_end)
+      ? `Enroll by ${formatDate(course.enrollment_end)}`
+      : isUpcoming(course.start_date)
+        ? `Starts ${formatDate(course.start_date)}`
+        : undefined;
+
   return (
     <>
       {(courseInfoLoadingState === 'not-started' || courseInfoLoadingState === 'loading') && (
@@ -113,9 +180,8 @@ export default function CourseDetailsPage() {
 
       {courseInfoLoadingState === 'successful' && course && (
         <div className="flex flex-1 overflow-hidden">
-          {/* Main content area */}
           <div
-            className="flex-1 overflow-y-auto"
+            className="flex-1 overflow-y-auto bg-gray-50"
             style={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
@@ -126,99 +192,75 @@ export default function CourseDetailsPage() {
                 display: none;
               }
             `}</style>
-            {/* The course title lives in the navbar's left cluster. */}
-
-            {/* Tabs */}
-            <div className="border-b border-gray-200">
-              <div className="px-6">
-                <div className="max-w-6xl">
-                  <div className="flex space-x-8 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    <button
-                      onClick={() => setActiveTab('about')}
-                      className={`shrink-0 border-b-2 px-1 py-3 text-sm font-medium whitespace-nowrap ${
-                        activeTab === 'about'
-                          ? 'border-amber-500 text-amber-500'
-                          : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                      }`}
-                    >
-                      About
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('syllabus')}
-                      className={`shrink-0 border-b-2 px-1 py-3 text-sm font-medium whitespace-nowrap ${
-                        activeTab === 'syllabus'
-                          ? 'border-amber-500 text-amber-500'
-                          : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
-                      }`}
-                    >
-                      Syllabus
-                    </button>
+            <ContentHero
+              testIdPrefix="course"
+              eyebrow={`Course${asText((course as any).subject) ? ` · ${asText((course as any).subject)}` : ''}`}
+              title={course.title || course.display_name || ''}
+              description={asText(course.short_description) || asText(course.subtitle)}
+              media={
+                <CoursePreviewMedia
+                  title={course.title}
+                  imageSrc={`${config.urls.lms()}${course.course_image_asset_path}`}
+                  fallbackImageSrc={randomCourseImage}
+                  introVideo={course.intro_video}
+                />
+              }
+              action={
+                courseEligibilityLoading || courseButtonActionLoading ? (
+                  <div className="w-56">
+                    <SkeletonCourseAccessBtn />
                   </div>
-                </div>
+                ) : (
+                  <button
+                    onClick={courseEligibility.btn_action}
+                    className="rounded-md bg-gradient-to-r from-[var(--button-primary-gradient-from)] to-[var(--button-primary-gradient-to)] px-8 py-3 font-medium text-[var(--button-primary-text)] shadow-sm transition-opacity hover:opacity-[var(--button-primary-hover-opacity)] disabled:opacity-50"
+                    disabled={courseEligibility.disabled}
+                    data-testid="course-page-cta"
+                  >
+                    {courseEligibility.btn_label}
+                  </button>
+                )
+              }
+              actionNote={actionNote}
+              facts={facts}
+              backgroundImage={
+                asText(course.banner_image_asset_path)
+                  ? resolveLmsAssetUrl(course.banner_image_asset_path)
+                  : undefined
+              }
+            />
+
+            <div className="sticky top-0 z-10 border-b border-gray-200 bg-white">
+              <div className="flex gap-8 overflow-x-auto px-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {(['about', 'syllabus'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setActiveTab(tab)}
+                    aria-pressed={activeTab === tab}
+                    className={`${TAB_CLASS} ${
+                      activeTab === tab
+                        ? 'border-amber-500 text-amber-500'
+                        : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
+                    }`}
+                  >
+                    {tab === 'about' ? 'About' : 'Syllabus'}
+                  </button>
+                ))}
               </div>
             </div>
 
-            {/* Tab Content */}
-            <div className="h-[calc(100%-100px)] h-full w-full overflow-y-auto bg-amber-50 p-6">
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {/* Sidebar first in the DOM so mobile reading and tab order match the
-                    layout; md:order-* puts the content column left from tablet up. */}
-                <div className="md:order-2 md:col-span-1">
-                  <div className="sticky space-y-6">
-                    <CoursePreviewMedia
-                      title={course.title}
-                      imageSrc={`${config.urls.lms()}${course.course_image_asset_path}`}
-                      fallbackImageSrc={randomCourseImage}
-                      introVideo={course.intro_video}
-                    />
-                    {courseEligibilityLoading || courseButtonActionLoading ? (
-                      <SkeletonCourseAccessBtn />
-                    ) : (
-                      <button
-                        onClick={courseEligibility.btn_action}
-                        className="w-full rounded-md bg-gradient-to-r from-[var(--button-primary-gradient-from)] to-[var(--button-primary-gradient-to)] py-3 font-medium text-[var(--button-primary-text)] transition-opacity hover:opacity-[var(--button-primary-hover-opacity)]"
-                        disabled={courseEligibility.disabled}
-                      >
-                        {courseEligibility.btn_label}
-                      </button>
-                    )}
+            <div className="w-full px-6 py-8">
+              {activeTab === 'about' && <AboutTab course={course} />}
 
-                    <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
-                      <div className="flex items-center text-gray-600">
-                        <DollarSign className="mr-3 h-5 w-5 text-amber-500" />
-                        <span>{course.course_price}</span>
-                      </div>
-                      <div className="flex items-center text-gray-600">
-                        <Globe className="mr-3 h-5 w-5 text-amber-500" />
-                        <span>{course.language}</span>
-                      </div>
-                      {course?.duration && (
-                        <div className="flex items-center text-gray-600">
-                          <Clock className="mr-3 h-5 w-5 text-amber-500" />
-                          <span>{course.duration}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center text-gray-600">
-                        <Calendar className="mr-3 h-5 w-5 text-amber-500" />
-                        <span>{dayjs(course.start_date).format('MMM D, YYYY')}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="md:order-1 md:col-span-2">
-                  {activeTab === 'about' && <AboutTab course={course} />}
-
-                  {activeTab === 'syllabus' && (
-                    <SyllabusTab
-                      courseOutline={courseOutline}
-                      courseOutlineLoading={courseOutlineLoading}
-                      expandedSections={expandedSections}
-                      toggleSection={toggleSection}
-                      handleOpenLesson={handleOpenLesson}
-                    />
-                  )}
-                </div>
-              </div>
+              {activeTab === 'syllabus' && (
+                <SyllabusTab
+                  courseOutline={courseOutline}
+                  courseOutlineLoading={courseOutlineLoading}
+                  expandedSections={expandedSections}
+                  toggleSection={toggleSection}
+                  handleOpenLesson={handleOpenLesson}
+                />
+              )}
             </div>
           </div>
         </div>

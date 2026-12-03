@@ -16,6 +16,7 @@ import { useTenantParam } from '@/hooks/use-tenant-param';
 import { PlatformNavbar } from '@iblai/iblai-js/web-containers';
 import { useSidebar } from '@iblai/iblai-js/web-containers/next';
 import { isLoggedIn, useTenantMetadata, useUserIsOnTrial } from '@iblai/iblai-js/web-utils';
+import { useGetPersonnalizedSearchQuery } from '@iblai/iblai-js/data-layer';
 import { useCurrentTenant } from '@/utils/localstorage';
 
 import { useGetDepartmentMemberCheckQuery } from '@/services/core';
@@ -25,6 +26,8 @@ import {
   useGetUserEnrolledProgramsQuery,
 } from '@/services/catalog';
 import { config } from '@/lib/config';
+import { useGetCredentialQuery, useGetPublicCertificateQuery } from '@/services/credentials';
+import { certificateSeoText, credentialTypeLabel } from '@/utils/certificates';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 // Parked with the onboarding flow switch below (see `onboardingFlowSwitch`).
 // import { Label } from '@/components/ui/label';
@@ -186,7 +189,9 @@ function TruncatableNavbarTitle({ label, style }: { label: string; style?: React
 /**
  * Current program title — shown in the navbar's left cluster on the
  * program detail page (`/programs/<id>`). Resolves the name from the
- * learner's program enrollments, falling back to the raw program id.
+ * learner's program enrollments, then from the catalog search the page
+ * itself runs (admins browsing a program they aren't enrolled in), and
+ * only falls back to the raw program id while neither has answered.
  */
 function ProgramTitle({ tenant }: { tenant: string }) {
   const pathname = usePathname();
@@ -195,15 +200,22 @@ function ProgramTitle({ tenant }: { tenant: string }) {
   const match = pathname?.match(/\/programs\/([^/]+)/);
   const programId = match?.[1] ? decodeURIComponent(match[1]) : undefined;
 
-  const { data } = useGetUserEnrolledProgramsQuery(
+  const { data, isFetching: isFetchingEnrollments } = useGetUserEnrolledProgramsQuery(
     { username: username ?? '', platform_key: tenant },
     { skip: !programId || !username },
+  );
+  const enrolledName = (data ?? []).find((program) => program.program_id === programId)?.name;
+
+  // Same arguments as the program page's own lookup, so this shares its cache entry.
+  const { data: search } = useGetPersonnalizedSearchQuery(
+    [{ username, content: ['programs'], programId, returnItems: true, tenant }],
+    { skip: !programId || !username || isFetchingEnrollments || !!enrolledName },
   );
 
   if (!programId) return null;
 
-  const current = (data ?? []).find((program) => program.program_id === programId);
-  const label = current?.name || programId;
+  const result = search?.results?.[0];
+  const label = enrolledName || result?.data?.name || result?.name || programId;
 
   return <TruncatableNavbarTitle label={label} />;
 }
@@ -232,6 +244,78 @@ function PathwayTitle({ tenant }: { tenant: string }) {
   const label = current?.name || 'Pathway';
 
   return <TruncatableNavbarTitle label={label} />;
+}
+
+/** Navbar page heading with a subtitle line under the title. */
+function NavbarHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <div className="min-w-0" data-testid="navbar-page-heading">
+      <h1
+        className="truncate text-base font-medium text-[var(--navbar-text)] md:text-xl"
+        title={title}
+        data-testid="navbar-page-title"
+      >
+        {title}
+      </h1>
+      {subtitle ? (
+        <p
+          className="truncate text-xs text-[var(--navbar-text)] opacity-60 md:text-sm"
+          data-testid="navbar-page-subtitle"
+        >
+          {subtitle}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Heading on the certificates pages: the section on the list, the
+ * certificate's own name on a certificate (read from the same cached query
+ * the page uses, so it costs no extra request).
+ */
+function CertificatesTitle({ tenant }: { tenant: string }) {
+  const pathname = usePathname();
+  const username = getUserName() ?? '';
+  const match = pathname?.match(/\/certificates\/([^/]+)\/?$/);
+  const entityId = match?.[1] ? decodeURIComponent(match[1]) : undefined;
+  const { data: credential } = useGetCredentialQuery(
+    { org: tenant, username, entityId: entityId ?? '' },
+    { skip: !entityId || !username },
+  );
+
+  if (!entityId) {
+    return (
+      <NavbarHeading
+        title="Certificates"
+        subtitle="Define the certificates your courses and programs award, then issue or revoke them."
+      />
+    );
+  }
+  if (!credential) return null;
+  const subtitle = [
+    credentialTypeLabel(credential.credentialType),
+    credential.issuerDetails?.name && `Issued by ${credential.issuerDetails.name}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return <NavbarHeading title={credential.name} subtitle={subtitle} />;
+}
+
+/** An issued certificate viewed inside the app: what it is, and whose it is. */
+function IssuedCertificateTitle() {
+  const pathname = usePathname();
+  const match = pathname?.match(/\/credentials\/([^/]+)\/?$/);
+  const entityId = match?.[1] ? decodeURIComponent(match[1]) : '';
+  const { data } = useGetPublicCertificateQuery(entityId, { skip: !entityId });
+  if (!data) return null;
+  const { recipient, certificateTitle, issuedOn } = certificateSeoText(data);
+  const subtitle = recipient
+    ? `Issued to ${recipient}${issuedOn ? ` on ${issuedOn}` : ''}`
+    : issuedOn
+      ? `Issued on ${issuedOn}`
+      : undefined;
+  return <NavbarHeading title={certificateTitle} subtitle={subtitle} />;
 }
 
 /**
@@ -300,6 +384,12 @@ export function NavBar() {
   const isCatalogPage = /\/discover\/?$/.test(pathname?.split('?')[0] ?? '');
   const isNotificationsPage = /\/notifications(\/|$)/.test(pathname?.split('?')[0] ?? '');
   const isAnalyticsPage = /\/analytics(\/|$)/.test(pathname?.split('?')[0] ?? '');
+  // Only the Studio home: a course inside Studio shows its own title above.
+  const isStudioHomePage = /\/studio\/?$/.test(pathname?.split('?')[0] ?? '');
+  const isCertificatesPage = /\/certificates(\/[^/]+)?\/?$/.test(pathname?.split('?')[0] ?? '');
+  const isIssuedCertificatePage = /\/platform\/[^/]+\/credentials\/[^/]+\/?$/.test(
+    pathname?.split('?')[0] ?? '',
+  );
   // const isOnboardingPage = /\/onboarding\/?$/.test(pathname?.split('?')[0] ?? '');
 
   // Which onboarding the page is showing an admin — the member flow by default
@@ -366,6 +456,9 @@ export function NavBar() {
           title gets extra left padding on tablet/desktop to line up with
           it (mobile keeps the default alignment). */}
       {isAnalyticsPage && <NavbarTitle label="Analytics" className="md:pl-3" />}
+      {isStudioHomePage && <NavbarTitle label="Studio" />}
+      {isUserLoggedIn && isCertificatesPage && <CertificatesTitle tenant={tenant} />}
+      {isUserLoggedIn && isIssuedCertificatePage && <IssuedCertificateTitle />}
 
       {additionalLeftHeaderMenuItems.length > 0 && (
         <nav className="ml-2 hidden h-full items-center space-x-6 md:flex">

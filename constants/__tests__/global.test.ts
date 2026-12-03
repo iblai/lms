@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isNonAuthPathname } from '../global';
+import { isNonAuthPathname, isPublicCertificatePathname } from '../global';
 
 describe('isNonAuthPathname', () => {
   it('matches the listed non-auth pages', () => {
@@ -22,5 +22,20 @@ describe('isNonAuthPathname', () => {
   it('does not match authenticated pages', () => {
     expect(isNonAuthPathname('/platform/main/home')).toBe(false);
     expect(isNonAuthPathname('/home')).toBe(false);
+  });
+});
+
+describe('isPublicCertificatePathname', () => {
+  it('matches a shared certificate link and its credentials alias', () => {
+    expect(isPublicCertificatePathname('/certificates/abc')).toBe(true);
+    expect(isPublicCertificatePathname('/credentials/abc/')).toBe(true);
+    expect(isNonAuthPathname('/certificates/abc')).toBe(true);
+  });
+
+  it('leaves the admin certificate pages behind sign-in', () => {
+    expect(isPublicCertificatePathname('/certificates')).toBe(false);
+    expect(isPublicCertificatePathname('/platform/acme/certificates/abc')).toBe(false);
+    expect(isPublicCertificatePathname('/certificates/abc/edit')).toBe(false);
+    expect(isNonAuthPathname('/platform/acme/certificates/abc')).toBe(false);
   });
 });

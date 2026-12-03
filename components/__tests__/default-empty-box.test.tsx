@@ -14,6 +14,14 @@ describe('DefaultEmptyBox', () => {
     expect(container.firstChild).toBeInTheDocument();
   });
 
+  it('exposes the empty-box test id, or the one passed in', () => {
+    const { rerender } = render(<DefaultEmptyBox />);
+    expect(screen.getByTestId('empty-box')).toBeInTheDocument();
+    rerender(<DefaultEmptyBox testId="facets-empty" />);
+    expect(screen.getByTestId('facets-empty')).toBeInTheDocument();
+    expect(screen.queryByTestId('empty-box')).not.toBeInTheDocument();
+  });
+
   it('renders default message', () => {
     render(<DefaultEmptyBox />);
     expect(screen.getByText('No data available')).toBeInTheDocument();
