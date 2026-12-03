@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.107.0](https://github.com/iblai/lms/compare/skills-v0.106.2...skills-v0.107.0) (2026-12-03)
+
+### Features
+
+* bumped iblai-js to 3.12.0 as issuer real logo and display name now appearing ([6c243f7](https://github.com/iblai/lms/commit/6c243f7be5aa26326952b8e266933c143765d995))
+* certificates patch merged in ([a339da2](https://github.com/iblai/lms/commit/a339da2df09748d4619d5cef3b5e9929b8de296f))
+* certificates patch merged in + iblai-js bump ([7b11c50](https://github.com/iblai/lms/commit/7b11c508e5f4a2d0c70cd31d7101ad5e2ca08be8))
+* **course-content:** course monetization tab under Administration ([a2a8122](https://github.com/iblai/lms/commit/a2a8122af53e650ca870bc1553c0175810407062))
+* native studio implementation on progress ([8294473](https://github.com/iblai/lms/commit/8294473b16466562683461b23a9bec75a26043d0))
+* native studio implementation on progress ([03e74f9](https://github.com/iblai/lms/commit/03e74f91b119d16c148692cb460281afbfa277b0))
+* native studio implementation on progress > studio settings updated ([f427d17](https://github.com/iblai/lms/commit/f427d175e9fb643196fe56e35b056eb014cf19ed))
+* native studio implementation on progress > version package reverted ([c5d53f4](https://github.com/iblai/lms/commit/c5d53f4498b30a37045359a45e978d44ebcd9507))
+* native studio implementation on progress > version patched for dev test ([e6b2bd5](https://github.com/iblai/lms/commit/e6b2bd53b1a19458098766048ea0275b69fb614b))
+* native studio implementation on progress > version patched for dev test ([f9a0fd9](https://github.com/iblai/lms/commit/f9a0fd9c7f4c1002134e8f9bd3506b9ec253f745))
+* native studio implementation on progress > version patched for dev test ([5e9ecb1](https://github.com/iblai/lms/commit/5e9ecb1d1a4e1a93ce9cb96f7eaa06e014a41f80))
+* playwright test updates ([a37e19f](https://github.com/iblai/lms/commit/a37e19fbfb4a1ddd7317bdb368c9e57cc30c8cbd))
+* playwright test updates ([6977089](https://github.com/iblai/lms/commit/6977089a7f3bd3db577660c0b34db2e59a27c584))
+* playwright test updates ([3e25ea7](https://github.com/iblai/lms/commit/3e25ea7a3c98ace76716d4de90052a614c0ad26e))
+* playwright test updates ([0037b88](https://github.com/iblai/lms/commit/0037b88bd56ee2f32c6af4941b2ac25649b837e9))
+* test coverage ([dbc455b](https://github.com/iblai/lms/commit/dbc455b94461cd461a12752d08febec0bf1be150))
+
+### Chores
+
+* package version initialized ([abe2c54](https://github.com/iblai/lms/commit/abe2c5427b599c8f7b7445f80d3787b03fddfff3))
+* package version updated for dev ([0e38963](https://github.com/iblai/lms/commit/0e3896390411a36b8f1d600e1b6b48104504c601))
+
+### Tests
+
+* **e2e:** cover course-content Monetization tab in journey 5 ([7a8dd9f](https://github.com/iblai/lms/commit/7a8dd9ff0ab32af66ed101002a8993a4a13111ed))
+* type the discussions mock error with originalStatus ([c14e1ee](https://github.com/iblai/lms/commit/c14e1eedfcac68a18cb4d9ac21a36bfce40d2040))
+
+### CI
+
+* approving a pull request in GitHub sends the Duo push ([4186f8f](https://github.com/iblai/lms/commit/4186f8f0c6f5c3c050186566983ede9c143c9534))
+* request a Duo approval with /approve [skip ci] ([1f97b74](https://github.com/iblai/lms/commit/1f97b74483cc26325f022b0892de63d87f4d7066))
+
 ## [0.106.2](https://github.com/iblai/lms/compare/skills-v0.106.1...skills-v0.106.2) (2026-11-27)
 
 ### CI
