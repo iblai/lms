@@ -1738,4 +1738,38 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
     logger.info('Assessment unit without the xblock in the outline fell back to the edX iframe');
   });
+  test('Checkpoint 41: Monetization (staff who can sell) renders the course paywall settings', async ({
+    page,
+  }) => {
+    const ready = await navigateToCourseContent(page);
+
+    if (!ready) {
+      test.skip();
+      return;
+    }
+
+    const monetization = await getCourseContentTab(page, 'Monetization');
+
+    if (!monetization) {
+      logger.info(
+        'Monetization not offered — viewer is not staff or the tenant cannot sell; skipping',
+      );
+      test.skip();
+      return;
+    }
+
+    await monetization.click();
+    await expect(page).toHaveURL(/\/monetization(\?|$)/, { timeout: 30000 });
+    expect(await page.locator('#edx-iframe').count()).toBe(0);
+
+    // Without a payments-ready Stripe account the SDK shows a notice instead of the wizard.
+    await expect(
+      page
+        .getByText(
+          /Item Details|Connect Stripe in Account|Stripe isn't connected for this platform/,
+        )
+        .first(),
+    ).toBeVisible({ timeout: 60000 });
+    logger.info('Course monetization settings rendered');
+  });
 });
