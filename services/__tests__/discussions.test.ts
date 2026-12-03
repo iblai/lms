@@ -12,7 +12,9 @@ type Captured = {
   headers?: Record<string, string>;
 };
 let captured: Captured[] = [];
-const statusResult = vi.hoisted(() => ({ current: {} as { error?: { status: number } } }));
+const statusResult = vi.hoisted(() => ({
+  current: {} as { error?: { status: number | string; originalStatus?: number } },
+}));
 vi.mock('@/lib/utils', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/utils')>();
   return {
