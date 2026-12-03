@@ -61,8 +61,8 @@ importers:
         specifier: 4.166.0-ai
         version: 4.166.0-ai
       '@iblai/iblai-js':
-        specifier: 3.8.0
-        version: 3.8.0(d6cf82b46da41ea457e89de9c8944349)
+        specifier: 3.12.0
+        version: 3.12.0(d6cf82b46da41ea457e89de9c8944349)
       '@livekit/components-react':
         specifier: 2.8.1
         version: 2.8.1(livekit-client@2.9.9)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(tslib@2.8.1)
@@ -942,8 +942,8 @@ packages:
   '@iblai/iblai-api@4.166.0-ai':
     resolution: {integrity: sha512-dY9Jv+CkXEyTxRsOQFay5YvYe8K2LSQluJJvtssGQV2RbrxPPzONaKfnhcyarDs7Ft35Xqk1fuErjhUwNG3OIg==}
 
-  '@iblai/iblai-js@3.8.0':
-    resolution: {integrity: sha512-UhN83HLa0y59hTFVDH82UEKSpmpU1kF/4J5f03GHR0knfiHjfoZ1SXvElpOYvL5aIby9Yi72B8p+w5BQuLrWsg==}
+  '@iblai/iblai-js@3.12.0':
+    resolution: {integrity: sha512-T+Y4j1vb0jqXMiwRWw4F5YLMxF/13YzPilMOenZhxNa5nxcrwtRpgZ/5871c/I1SDHHHw0HRdHa92gxefBqnuA==}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
@@ -964,13 +964,13 @@ packages:
       next:
         optional: true
 
-  '@iblai/mcp@2.6.0':
-    resolution: {integrity: sha512-lvuiAvZIFobn4Ku3/XV38dZmgQdmjC00oZBSFTOT1DBwbvMhZUirnc4eAHM+ZQTvOUb+Nzo6kBDawePpyC77+Q==}
+  '@iblai/mcp@2.9.0':
+    resolution: {integrity: sha512-5mlST+mqOFttQlJzIso8FOmFQZuvvl1Brordw2PyNKu9wuZ95w8vinnmsFnB7jRQ3dEanhCGem15CVUO/3H1tQ==}
     engines: {node: '>=20.0.0'}
     hasBin: true
 
-  '@iblai/web-containers@2.8.0':
-    resolution: {integrity: sha512-YwWP9sO6eHzs4h8b/eaP6e2jqCiUF6DV/q20JBd1/2GrHboWYO6ZjE2dGQiYY6RQocioZQcbfAcfCeq5L16Zcg==}
+  '@iblai/web-containers@2.12.0':
+    resolution: {integrity: sha512-bs/8UwewEQ3WDNDlahGJ6P8Bw+Rvhl7ZTBByPHg3JeM77GGdT415F+4JUSMEjQMkeoz2lQTLJCJb++vXHT5X2w==}
     engines: {node: 25.3.0}
     peerDependencies:
       '@iblai/agent-ai': 2.15.3
@@ -9397,12 +9397,12 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  '@iblai/iblai-js@3.8.0(d6cf82b46da41ea457e89de9c8944349)':
+  '@iblai/iblai-js@3.12.0(d6cf82b46da41ea457e89de9c8944349)':
     dependencies:
       '@iblai/data-layer': 2.4.0(@reduxjs/toolkit@2.11.2(react-redux@9.2.0(@types/react@19.2.14)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.2.14)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
       '@iblai/iblai-api': 4.166.0-ai
-      '@iblai/mcp': 2.6.0
-      '@iblai/web-containers': 2.8.0(3f596b0f81442eb634be68e8f7d9476b)
+      '@iblai/mcp': 2.9.0
+      '@iblai/web-containers': 2.12.0(3f596b0f81442eb634be68e8f7d9476b)
       '@iblai/web-utils': 3.2.0(@iblai/data-layer@2.4.0(@reduxjs/toolkit@2.11.2(react-redux@9.2.0(@types/react@19.2.14)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.2.14)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(@iblai/iblai-api@4.166.0-ai)(@tauri-apps/api@2.11.0)(@tauri-apps/plugin-os@2.3.2)(@types/react@19.2.14)(next@15.5.28(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.64.1)(@types/node@20.17.48)(react-dom@19.1.0(react@19.1.0))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(redux@5.0.1)(sonner@1.7.4(react-dom@19.1.0(react@19.1.0))(react@19.1.0))
       '@radix-ui/react-dialog': 1.1.7(@types/react-dom@19.2.1(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@reduxjs/toolkit': 2.11.2(react-redux@9.2.0(@types/react@19.2.14)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
@@ -9440,7 +9440,7 @@ snapshots:
       - supports-color
       - vinxi
 
-  '@iblai/mcp@2.6.0':
+  '@iblai/mcp@2.9.0':
     dependencies:
       '@modelcontextprotocol/sdk': 1.32.0(zod@4.6.6)
       zod: 4.6.6
@@ -9448,7 +9448,7 @@ snapshots:
       - '@cfworker/json-schema'
       - supports-color
 
-  '@iblai/web-containers@2.8.0(3f596b0f81442eb634be68e8f7d9476b)':
+  '@iblai/web-containers@2.12.0(3f596b0f81442eb634be68e8f7d9476b)':
     dependencies:
       '@iblai/agent-ai': 2.15.0(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@iblai/data-layer': 2.4.0(@reduxjs/toolkit@2.11.2(react-redux@9.2.0(@types/react@19.2.14)(react@19.1.0)(redux@5.0.1))(react@19.1.0))(react-dom@19.1.0(react@19.1.0))(react-redux@9.2.0(@types/react@19.2.14)(react@19.1.0)(redux@5.0.1))(react@19.1.0)
