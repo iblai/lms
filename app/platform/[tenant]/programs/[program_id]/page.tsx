@@ -56,7 +56,11 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { config } from '@/lib/config';
 import { usePersonnalizedCatalog } from '@/hooks/search/use-personnalized-catalog';
-import { useGetProgramMetadataQuery, useUpdateProgramMetadataMutation } from '@/services/studio';
+import {
+  useGetProgramMetadataQuery,
+  useGetStudioProgramQuery,
+  useUpdateProgramMetadataMutation,
+} from '@/services/studio';
 import { CustomProgramEnrollmentPlus } from '@/types/program';
 import {
   getErrorPageUrl,
@@ -319,6 +323,13 @@ export default function ProgramDetailPage() {
     isLoading: isLoadingMetadata,
     refetch: refetchMetadata,
   } = useGetProgramMetadataQuery({ programId, org: programOrg }, { skip: !programId || !program });
+
+  // Admins edit the course list in Studio, and the search index lags behind a
+  // save, so their About tab reads the same Studio list as the course editor.
+  const { data: studioProgram, isLoading: isLoadingStudioProgram } = useGetStudioProgramQuery(
+    { programId, org: programOrg },
+    { skip: !showSettings },
+  );
 
   useEffect(() => {
     if (programMetadata) {
@@ -669,9 +680,23 @@ export default function ProgramDetailPage() {
     banner_image: imageOf('banner_image'),
   };
   const cardImage = resolveLmsAssetUrl(imageOf('card_image')) || randomImage;
-  const programCourseCount: number | undefined = programDetailLoading
+  const searchCourses: ProgramAboutCourse[] = (programDetail?.courses ?? []).map((course: any) => ({
+    id: course?.course?.course_id,
+    title: course?.course?.name || course?.course?.course_id || '',
+    href: `/platform/${tenant}/courses/${course?.course?.course_id}`,
+  }));
+  const aboutCourses: ProgramAboutCourse[] = studioProgram
+    ? studioProgram.course_list.map((courseId) => ({
+        id: courseId,
+        title: searchCourses.find((course) => course.id === courseId)?.title || courseId,
+        href: `/platform/${tenant}/courses/${courseId}`,
+      }))
+    : searchCourses;
+  const aboutCoursesLoading =
+    !studioProgram && (programDetailLoading || (showSettings && isLoadingStudioProgram));
+  const programCourseCount: number | undefined = aboutCoursesLoading
     ? undefined
-    : (programDetail?.courses?.length ?? 0);
+    : aboutCourses.length;
   const formatDate = (value: unknown) =>
     value ? dayjs(value as string).format('MMM D, YYYY') : '';
   const heroFacts: ProgramFact[] = (
@@ -747,12 +772,6 @@ export default function ProgramDetailPage() {
       </div>
     );
 
-  const aboutCourses: ProgramAboutCourse[] = (programDetail?.courses ?? []).map((course: any) => ({
-    id: course?.course?.course_id,
-    title: course?.course?.name || course?.course?.course_id || '',
-    href: `/platform/${tenant}/courses/${course?.course?.course_id}`,
-  }));
-
   return (
     <Tabs
       value={activeTab}
@@ -824,7 +843,7 @@ export default function ProgramDetailPage() {
             <ProgramAbout
               details={details}
               courses={aboutCourses}
-              coursesLoading={programDetailLoading}
+              coursesLoading={aboutCoursesLoading}
               fallbackImage={randomImage}
               onViewCourses={() => setActiveTab('courses')}
             />
@@ -834,6 +853,7 @@ export default function ProgramDetailPage() {
               <ProgramCoursesEditor
                 programId={programId}
                 org={programOrg}
+                knownCourses={searchCourses}
                 onSaved={() => program && handleProgramDetailFetch(program)}
               />
             ) : (

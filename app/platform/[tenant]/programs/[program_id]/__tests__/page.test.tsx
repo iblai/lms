@@ -104,8 +104,14 @@ const programMetadataState = vi.hoisted(() => ({
 const mockUpdateProgramMetadata = vi.fn();
 const updateMutationState = vi.hoisted(() => ({ isLoading: false }));
 
+const studioProgramState = vi.hoisted(() => ({
+  data: undefined as { course_list: string[] } | undefined,
+  isLoading: false,
+}));
+
 vi.mock('@/services/studio', () => ({
   useGetProgramMetadataQuery: vi.fn(() => programMetadataState),
+  useGetStudioProgramQuery: vi.fn(() => studioProgramState),
   useUpdateProgramMetadataMutation: () => [mockUpdateProgramMetadata, updateMutationState],
 }));
 
@@ -212,7 +218,7 @@ vi.mock('dayjs', () => {
 
 import ProgramDetailPage from '../page';
 import { toast } from 'sonner';
-import { useGetProgramMetadataQuery } from '@/services/studio';
+import { useGetProgramMetadataQuery, useGetStudioProgramQuery } from '@/services/studio';
 
 const programFixture = {
   program_id: 'prog-1',
@@ -279,6 +285,8 @@ describe('ProgramDetailPage', () => {
     programMetadataState.data = undefined;
     programMetadataState.isLoading = false;
     programMetadataState.refetch = vi.fn();
+    studioProgramState.data = undefined;
+    studioProgramState.isLoading = false;
     setSearchToReturnProgram();
     mockCheckAccess.mockResolvedValue({ data: { has_access: true } });
     mockCreateCatalogProgramSelfEnrollment.mockResolvedValue({});
@@ -397,6 +405,55 @@ describe('ProgramDetailPage', () => {
       'href',
       '/platform/test-tenant/courses/cid-1',
     );
+  });
+
+  it("gives admins the About course list from the editor's Studio program", async () => {
+    setSearchToReturnProgram({ platform_org: '4242' } as any);
+    studioProgramState.data = { course_list: ['cid-1', 'course-v1:4242+NEW+1'] };
+    await renderPage();
+    expect(vi.mocked(useGetStudioProgramQuery)).toHaveBeenLastCalledWith(
+      { programId: 'prog-1', org: '4242' },
+      { skip: false },
+    );
+    const series = within(screen.getByTestId('about-tab-content')).getByTestId(
+      'program-course-series',
+    );
+    await waitFor(() => expect(series).toHaveTextContent('There are 2 courses in this program'));
+    expect(within(series).getByRole('link', { name: /Course A/ })).toHaveAttribute(
+      'href',
+      '/platform/test-tenant/courses/cid-1',
+    );
+    expect(within(series).getByRole('link', { name: /course-v1:4242\+NEW\+1/ })).toHaveAttribute(
+      'href',
+      '/platform/test-tenant/courses/course-v1:4242+NEW+1',
+    );
+    expect(screen.getByTestId('program-hero')).toHaveTextContent('2 courses');
+  });
+
+  it('waits for the Studio program before listing admin courses', async () => {
+    studioProgramState.isLoading = true;
+    await renderPage();
+    await waitFor(() => expect(mockHandleSearch).toHaveBeenCalledTimes(2));
+    const series = within(screen.getByTestId('about-tab-content')).getByTestId(
+      'program-course-series',
+    );
+    expect(within(series).getByLabelText('Loading courses')).toBeInTheDocument();
+  });
+
+  it('falls back to the search list when the Studio program is unavailable', async () => {
+    await renderPage();
+    const series = within(screen.getByTestId('about-tab-content')).getByTestId(
+      'program-course-series',
+    );
+    await waitFor(() => expect(series).toHaveTextContent('Course A'));
+  });
+
+  it('keeps learners off the Studio program', async () => {
+    isAdminState.value = false;
+    await renderPage();
+    expect(vi.mocked(useGetStudioProgramQuery)).toHaveBeenLastCalledWith(expect.anything(), {
+      skip: true,
+    });
   });
 
   it('hides the sidebar facts when the metadata has none', async () => {

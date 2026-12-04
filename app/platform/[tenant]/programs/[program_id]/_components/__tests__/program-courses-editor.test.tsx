@@ -57,15 +57,33 @@ const mutationState = vi.hoisted(() => ({ isLoading: false }));
 
 vi.mock('@/services/studio', () => ({
   useGetStudioProgramQuery: (args: unknown, options?: unknown) => mockUseProgram(args, options),
-  useGetStudioCoursesQuery: () => ({
-    data: [
-      { course_key: 'course-v1:org1+A+1', display_name: 'Algebra', archived: false },
-      { course_key: 'course-v1:org1+B+1', display_name: 'Biology', archived: false },
-      { course_key: 'course-v1:org1+C+1', display_name: 'Chemistry', archived: false },
-      { course_key: 'course-v1:org1+OLD+1', display_name: 'Old Course', archived: true },
-    ],
-  }),
   useUpdateStudioProgramMutation: () => [mockUpdateProgram, mutationState],
+}));
+
+vi.mock('use-debounce', () => ({ useDebounce: (value: unknown) => [value] }));
+vi.mock('@/hooks/use-tenant-param', () => ({ useTenantParam: () => 'acme' }));
+const tenantMetadata = vi.hoisted(() => ({ metadata: {} as any, isLoading: false }));
+vi.mock('@iblai/iblai-js/web-utils', () => ({ useTenantMetadata: () => tenantMetadata }));
+
+const CATALOG = [
+  { course_id: 'course-v1:org1+A+1', name: 'Algebra' },
+  { course_id: 'course-v1:org1+B+1', name: 'Biology' },
+  { course_id: 'course-v1:org1+C+1', name: 'Chemistry' },
+];
+const catalogState = vi.hoisted(() => ({ isFetching: false, isError: false }));
+const mockCatalogQuery = vi.fn(({ params, skip }: { params: any; skip: boolean }) => {
+  if (skip) return { data: undefined, isLoading: true, isFetching: false };
+  const term = (params.query ?? '').toLowerCase();
+  const results = CATALOG.filter(
+    (course) =>
+      !term ||
+      course.name.toLowerCase().includes(term) ||
+      course.course_id.toLowerCase().includes(term),
+  ).map((data) => ({ type: 'course', data }));
+  return { data: { results }, isLoading: false, isFetching: catalogState.isFetching };
+});
+vi.mock('@/hooks/search/use-global-catalog', () => ({
+  useGlobalCatalogQuery: (args: any) => mockCatalogQuery(args),
 }));
 
 import { ProgramCoursesEditor } from '../program-courses-editor';
@@ -76,7 +94,15 @@ const unwrapReject = (error: unknown) => ({ unwrap: () => Promise.reject(error) 
 describe('ProgramCoursesEditor', () => {
   const onSaved = vi.fn();
   const renderEditor = () =>
-    render(<ProgramCoursesEditor programId="ds" org="org1" onSaved={onSaved} />);
+    render(
+      <ProgramCoursesEditor
+        programId="ds"
+        org="org1"
+        knownCourses={[{ id: 'course-v1:org1+A+1', title: 'Algebra' }]}
+        onSaved={onSaved}
+      />,
+    );
+  const openPicker = () => fireEvent.click(screen.getByTestId('picker-open'));
   const rows = () =>
     within(screen.getByRole('list', { name: 'Program courses' })).getAllByRole('listitem');
   const options = () =>
@@ -92,6 +118,9 @@ describe('ProgramCoursesEditor', () => {
     programState.isLoading = false;
     programState.isError = false;
     mutationState.isLoading = false;
+    tenantMetadata.metadata = {};
+    tenantMetadata.isLoading = false;
+    catalogState.isFetching = false;
   });
 
   it('reads the program by its id and edX org', () => {
@@ -114,20 +143,51 @@ describe('ProgramCoursesEditor', () => {
     expect(screen.queryByRole('button', { name: 'Save Changes' })).not.toBeInTheDocument();
   });
 
-  it('offers the unarchived courses not yet in the program, filtered by the search', () => {
+  it('does not search the catalog until the picker opens', () => {
     renderEditor();
+    expect(mockCatalogQuery).toHaveBeenLastCalledWith(expect.objectContaining({ skip: true }));
+    expect(screen.getByTestId('course-search-loading')).toBeInTheDocument();
+  });
+
+  it('offers the catalog courses not yet in the program, searched by the query', () => {
+    renderEditor();
+    openPicker();
+    expect(mockCatalogQuery).toHaveBeenLastCalledWith({
+      params: { content: ['courses'], limit: 20, tenant: 'acme' },
+      skip: false,
+    });
     expect(options()).toEqual(['Biologycourse-v1:org1+B+1', 'Chemistrycourse-v1:org1+C+1']);
     search('chem');
+    expect(mockCatalogQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ params: expect.objectContaining({ query: 'chem' }) }),
+    );
     expect(options()).toEqual(['Chemistrycourse-v1:org1+C+1']);
-    search('C+1');
-    expect(options()).toEqual(['Chemistrycourse-v1:org1+C+1']);
+  });
+
+  it('searches beyond the tenant when it includes community courses, like Discover', () => {
+    tenantMetadata.metadata = { skills_include_community_courses: true };
+    renderEditor();
+    openPicker();
+    expect(mockCatalogQuery).toHaveBeenLastCalledWith({
+      params: { content: ['courses'], limit: 20 },
+      skip: false,
+    });
+  });
+
+  it('waits for the tenant metadata before searching', () => {
+    tenantMetadata.isLoading = true;
+    renderEditor();
+    openPicker();
+    expect(mockCatalogQuery).toHaveBeenLastCalledWith(expect.objectContaining({ skip: true }));
   });
 
   it('adds a picked course and saves the whole program with the new list', async () => {
     mockUpdateProgram.mockReturnValue(unwrapResolve({}));
     renderEditor();
+    openPicker();
     fireEvent.click(screen.getByRole('option', { name: /Biology/ }));
     expect(rows()).toHaveLength(2);
+    expect(rows()[1]).toHaveTextContent('Biology');
 
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
@@ -157,20 +217,34 @@ describe('ProgramCoursesEditor', () => {
   it('keeps the search while the picker opens and clears it when the picker closes', () => {
     renderEditor();
     search('chem');
-    fireEvent.click(screen.getByTestId('picker-open'));
+    openPicker();
     expect(screen.getByLabelText('Search courses to add')).toHaveValue('chem');
     fireEvent.click(screen.getByTestId('picker-close'));
     expect(screen.getByLabelText('Search courses to add')).toHaveValue('');
+    openPicker();
     expect(options()).toHaveLength(2);
   });
 
   it('adds the only match on Enter and explains when nothing matches', () => {
     renderEditor();
+    openPicker();
     search('zzz');
     expect(screen.getByText(/No courses match/)).toBeInTheDocument();
     search('bio');
     fireEvent.keyDown(screen.getByLabelText('Search courses to add'), { key: 'Enter' });
     expect(rows()[1]).toHaveTextContent('Biology');
+  });
+
+  it('shows a spinner and ignores Enter while a search is in flight', () => {
+    catalogState.isFetching = true;
+    renderEditor();
+    openPicker();
+    search('zzz');
+    expect(screen.getByTestId('course-search-loading')).toBeInTheDocument();
+    expect(screen.queryByText(/No courses match/)).not.toBeInTheDocument();
+    search('bio');
+    fireEvent.keyDown(screen.getByLabelText('Search courses to add'), { key: 'Enter' });
+    expect(rows()).toHaveLength(1);
   });
 
   it('removes a course and discards the edits', () => {
@@ -212,6 +286,7 @@ describe('ProgramCoursesEditor', () => {
     programState.isLoading = false;
     programState.isError = true;
     rerender(<ProgramCoursesEditor programId="ds" org="org1" onSaved={onSaved} />);
+    expect(screen.queryByTestId('program-courses-editor')).not.toBeInTheDocument();
     expect(screen.getByTestId('empty-box')).toHaveTextContent(
       "We couldn't load this program's courses.",
     );
