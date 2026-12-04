@@ -12,10 +12,14 @@ import { expect, type Page, type Response } from '@playwright/test';
 /** Mirrors `productTourMetadataKey()` in components/product-tour/use-tour-completion.ts. */
 export const PRODUCT_TOUR_METADATA_KEY = 'skills-product-tour';
 
-const USER_METADATA_PATH = '/api/ibl/users/manage/metadata/';
+// Newer SDK releases read through DM's proxy, which is read-only; writes still go to edX.
+const EDX_USER_METADATA_PATH = '/api/ibl/users/manage/metadata/';
+const DM_USER_METADATA_PROXY_PATH = '/api/core/users/metadata/proxy/';
 
 export const isUserMetadataResponse = (response: Response, method: 'GET' | 'POST'): boolean =>
-  response.url().includes(USER_METADATA_PATH) && response.request().method() === method;
+  [EDX_USER_METADATA_PATH, DM_USER_METADATA_PROXY_PATH].some((path) =>
+    response.url().includes(path),
+  ) && response.request().method() === method;
 
 export type CapturedUserMetadata = {
   /** Full URL of the app's own metadata request, `?username=` included. */
@@ -68,7 +72,8 @@ export function readTourRecord(metadata: CapturedUserMetadata): Record<string, a
 
 /**
  * Mark the tour as seen on the user's metadata through the endpoint the app
- * itself uses. No-op when it is already marked.
+ * itself uses. No-op when it is already marked. When the app reads through DM's
+ * read-only proxy, the tour is skipped in the UI and the app writes the record.
  */
 export async function markProductTourSeen(
   page: Page,
@@ -76,6 +81,16 @@ export async function markProductTourSeen(
 ): Promise<void> {
   const metadata = await tracker.current();
   if (readTourRecord(metadata)) return;
+
+  if (metadata.url.includes(DM_USER_METADATA_PROXY_PATH)) {
+    const tooltip = page.getByTestId('product-tour-tooltip');
+    await expect(tooltip, 'the product tour did not start').toBeVisible({ timeout: 60_000 });
+    const record = await saveTourOutcome(page, () =>
+      tooltip.getByRole('button', { name: 'Skip tour' }).click(),
+    );
+    expect(record?.status, 'the app did not save the skipped tour').toBe('skipped');
+    return;
+  }
 
   const username = metadata.body?.username ?? new URL(metadata.url).searchParams.get('username');
   expect(username, 'username missing from the user metadata').toBeTruthy();
