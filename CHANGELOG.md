@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.108.0](https://github.com/iblai/lms/compare/skills-v0.107.0...skills-v0.108.0) (2026-12-04)
+
+### Features
+
+* program course listing updated ([b20ba3b](https://github.com/iblai/lms/commit/b20ba3bab26e1a078aa69096264f452233adc211))
+
 ## [0.107.0](https://github.com/iblai/lms/compare/skills-v0.106.2...skills-v0.107.0) (2026-12-03)
 
 ### Features
