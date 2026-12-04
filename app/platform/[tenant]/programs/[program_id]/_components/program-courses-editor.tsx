@@ -7,41 +7,75 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DefaultEmptyBox } from '@/components/default-empty-box';
 import { DiscoverContentCard } from '@/components/discover-content-card';
-import {
-  useGetStudioCoursesQuery,
-  useGetStudioProgramQuery,
-  useUpdateStudioProgramMutation,
-} from '@/services/studio';
+import { useDebounce } from 'use-debounce';
+import { useTenantMetadata } from '@iblai/iblai-js/web-utils';
+import { useGetStudioProgramQuery, useUpdateStudioProgramMutation } from '@/services/studio';
+import { useGlobalCatalogQuery } from '@/hooks/search/use-global-catalog';
+import { useTenantParam } from '@/hooks/use-tenant-param';
 
 const COURSE_KEY_PATTERN = /^course-v1:[^+\s]+\+[^+\s]+\+[^+\s]+$/;
+const SEARCH_LIMIT = 20;
+
+interface CourseOption {
+  key: string;
+  name: string;
+}
 
 interface ProgramCoursesEditorProps {
   programId: string;
   org: string;
+  /** Names of the saved courses, from the program's search payload. */
+  knownCourses?: { id: string; title: string }[];
   /** Runs after a save so the page can reload what learners see. */
   onSaved?: () => void;
 }
 
+function useCourseSearch(query: string, skip: boolean) {
+  const tenant = useTenantParam();
+  const { metadata, isLoading: metadataLoading } = useTenantMetadata({ org: tenant });
+  const [debouncedQuery] = useDebounce(query.trim(), 300);
+  // Same scope as the Discover catalog.
+  const tenantScoped = !metadata?.skills_include_community_courses;
+
+  const params = useMemo(
+    () => ({
+      content: ['courses'],
+      limit: SEARCH_LIMIT,
+      ...(tenantScoped && { tenant }),
+      ...(debouncedQuery && { query: debouncedQuery }),
+    }),
+    [tenantScoped, tenant, debouncedQuery],
+  );
+  const { data, isLoading, isFetching } = useGlobalCatalogQuery({
+    params,
+    skip: skip || metadataLoading,
+  });
+
+  const courses = useMemo<CourseOption[]>(
+    () =>
+      ((data?.results ?? []) as unknown as { data?: { course_id?: string; name?: string } }[])
+        .map((result) => result?.data)
+        .filter((course): course is { course_id: string; name?: string } => !!course?.course_id)
+        .map((course) => ({ key: course.course_id, name: course.name || course.course_id })),
+    [data],
+  );
+
+  const settled = query.trim() === debouncedQuery && !isFetching;
+  return { courses, loading: isLoading || !settled };
+}
+
 function AddCoursePicker({
-  courses,
   exclude,
   onAdd,
 }: {
-  courses: { key: string; name: string }[];
   exclude: string[];
-  onAdd: (courseKey: string) => void;
+  onAdd: (course: CourseOption) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const term = query.trim().toLowerCase();
-  const matches = courses.filter(
-    (course) =>
-      !exclude.includes(course.key) &&
-      (!term ||
-        course.name.toLowerCase().includes(term) ||
-        course.key.toLowerCase().includes(term)),
-  );
-  // Studio takes any course ID, including courses outside the author's list.
+  const { courses, loading } = useCourseSearch(query, !open);
+  const matches = courses.filter((course) => !exclude.includes(course.key));
+  // Studio takes any course ID, including courses the search index does not list yet.
   const typedKey =
     COURSE_KEY_PATTERN.test(query.trim()) &&
     !exclude.includes(query.trim()) &&
@@ -49,8 +83,8 @@ function AddCoursePicker({
       ? query.trim()
       : null;
 
-  const add = (courseKey: string) => {
-    onAdd(courseKey);
+  const add = (course: CourseOption) => {
+    onAdd(course);
     setQuery('');
     setOpen(false);
   };
@@ -88,8 +122,8 @@ function AddCoursePicker({
             onKeyDown={(event) => {
               if (event.key !== 'Enter') return;
               event.preventDefault();
-              if (typedKey) add(typedKey);
-              else if (matches.length === 1) add(matches[0].key);
+              if (typedKey) add({ key: typedKey, name: typedKey });
+              else if (!loading && matches.length === 1) add(matches[0]);
             }}
             placeholder="Search by name or course ID"
             className="h-10 w-full bg-transparent text-sm outline-none placeholder:text-gray-400"
@@ -102,7 +136,7 @@ function AddCoursePicker({
                 type="button"
                 role="option"
                 aria-selected={false}
-                onClick={() => add(typedKey)}
+                onClick={() => add({ key: typedKey, name: typedKey })}
                 className="flex w-full flex-col rounded px-2 py-2 text-left text-sm hover:bg-gray-100"
               >
                 <span className="text-gray-800">Add this course ID</span>
@@ -116,7 +150,7 @@ function AddCoursePicker({
                 type="button"
                 role="option"
                 aria-selected={false}
-                onClick={() => add(course.key)}
+                onClick={() => add(course)}
                 className="flex w-full flex-col rounded px-2 py-2 text-left text-sm hover:bg-gray-100"
               >
                 <span className="truncate text-gray-800">{course.name}</span>
@@ -124,7 +158,15 @@ function AddCoursePicker({
               </button>
             </li>
           ))}
-          {!typedKey && matches.length === 0 && (
+          {!typedKey && loading && matches.length === 0 && (
+            <li className="flex justify-center px-2 py-6" data-testid="course-search-loading">
+              <Loader2
+                className="h-5 w-5 animate-spin text-gray-400"
+                aria-label="Searching courses"
+              />
+            </li>
+          )}
+          {!typedKey && !loading && matches.length === 0 && (
             <li className="px-2 py-6 text-center text-sm text-gray-500">
               No courses match. Paste a full course ID (course-v1:ORG+NUM+RUN) to add it.
             </li>
@@ -139,31 +181,26 @@ function AddCoursePicker({
  * Studio's "Courses" box for a program: the course IDs it bundles, edited and
  * saved together the way Studio's program page does.
  */
-export function ProgramCoursesEditor({ programId, org, onSaved }: ProgramCoursesEditorProps) {
+export function ProgramCoursesEditor({
+  programId,
+  org,
+  knownCourses,
+  onSaved,
+}: ProgramCoursesEditorProps) {
   const {
     data: program,
     isLoading,
     isError,
   } = useGetStudioProgramQuery({ programId, org }, { skip: !programId || !org });
-  const { data: studioCourses } = useGetStudioCoursesQuery();
   const [updateProgram, { isLoading: saving }] = useUpdateStudioProgramMutation();
   const [courseList, setCourseList] = useState<string[]>([]);
 
   const savedList = useMemo(() => program?.course_list ?? [], [program]);
   useEffect(() => setCourseList(savedList), [savedList]);
 
-  const options = useMemo(
-    () =>
-      (studioCourses ?? [])
-        .filter((course) => !course.archived)
-        .map((course) => ({
-          key: course.course_key,
-          name: course.display_name || course.course_key,
-        })),
-    [studioCourses],
-  );
+  const [pickedNames, setPickedNames] = useState<Record<string, string>>({});
   const nameOf = (courseKey: string) =>
-    (studioCourses ?? []).find((course) => course.course_key === courseKey)?.display_name;
+    pickedNames[courseKey] ?? knownCourses?.find((course) => course.id === courseKey)?.title;
 
   const dirty =
     courseList.length !== savedList.length ||
@@ -214,9 +251,13 @@ export function ProgramCoursesEditor({ programId, org, onSaved }: ProgramCourses
           <p className="text-sm text-gray-500">Choose the courses learners take in this program.</p>
         </div>
         <AddCoursePicker
-          courses={options}
           exclude={courseList}
-          onAdd={(courseKey) => setCourseList((previous) => [...previous, courseKey])}
+          onAdd={(course) => {
+            if (course.name !== course.key) {
+              setPickedNames((previous) => ({ ...previous, [course.key]: course.name }));
+            }
+            setCourseList((previous) => [...previous, course.key]);
+          }}
         />
       </div>
 

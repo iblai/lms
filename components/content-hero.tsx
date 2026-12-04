@@ -160,7 +160,7 @@ export function ContentHero({
                 <Icon className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" aria-hidden />
                 <div className="min-w-0">
                   <dt className="text-sm whitespace-nowrap text-gray-500">{label}</dt>
-                  <dd className="font-semibold whitespace-nowrap text-gray-900">{value}</dd>
+                  <dd className="font-semibold break-words text-gray-900">{value}</dd>
                 </div>
               </div>
             ))}
