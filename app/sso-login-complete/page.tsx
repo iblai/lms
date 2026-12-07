@@ -3,6 +3,7 @@
 import React, { Suspense } from 'react';
 import { LOCAL_STORAGE_KEYS } from '@iblai/iblai-js/web-utils';
 import { SsoLogin as SsoLoginComponent } from '@iblai/iblai-js/web-containers/next';
+import { AppLoader } from '@/components/app-loader';
 
 function SsoLoginCompleteContent() {
   return (
@@ -19,9 +20,14 @@ function SsoLoginCompleteContent() {
 }
 
 export default function SsoLoginComplete() {
+  // The SDK component renders nothing while it stores the session and
+  // redirects, so the page would be blank: show the app loader meanwhile.
   return (
-    <Suspense fallback={null}>
-      <SsoLoginCompleteContent />
-    </Suspense>
+    <>
+      <AppLoader />
+      <Suspense fallback={null}>
+        <SsoLoginCompleteContent />
+      </Suspense>
+    </>
   );
 }
