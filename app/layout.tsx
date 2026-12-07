@@ -207,7 +207,7 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${openSans.className} flex h-screen flex-col overflow-hidden`}>
+      <body className={`${openSans.className} flex h-dvh flex-col overflow-hidden`}>
         {siteJsonLd.length > 0 && <JsonLd data={siteJsonLd} />}
         <Script src="/env.js" strategy="afterInteractive" />
         <StoreProvider>
