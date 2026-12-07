@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.108.1](https://github.com/iblai/lms/compare/skills-v0.108.0...skills-v0.108.1) (2026-12-07)
+
+### Bug Fixes
+
+* **e2e:** re-enable the product tour journey on DM user metadata ([cab401a](https://github.com/iblai/lms/commit/cab401a6c52a306149dc8107b9c6d7c181a2da7d))
+
 ## [0.108.0](https://github.com/iblai/lms/compare/skills-v0.107.0...skills-v0.108.0) (2026-12-04)
 
 ### Features
