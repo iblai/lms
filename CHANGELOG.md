@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.109.1](https://github.com/iblai/lms/compare/skills-v0.109.0...skills-v0.109.1) (2026-12-08)
+
+### Bug Fixes
+
+* agent tab broken on mobile fix on progress ([c4ae2f3](https://github.com/iblai/lms/commit/c4ae2f3fb70e55206e7aab0c961524f5a6cb33ab))
+* agent tab broken on mobile fix on progress > version patched for dev test ([f1f06e1](https://github.com/iblai/lms/commit/f1f06e12212bf3eb13494a2c02fd576ba9a01c84))
+* agent tab broken on mobile fix on progress > version reinitialized ([96b371d](https://github.com/iblai/lms/commit/96b371dfdfde650a11e74d7da7e01ec4ebde6802))
+* use semver pre-release for dev-test patch version ([1d50bca](https://github.com/iblai/lms/commit/1d50bca36c0cbf9838cee70535692a492cdb9554))
+
 ## [0.109.0](https://github.com/iblai/lms/compare/skills-v0.108.1...skills-v0.109.0) (2026-12-08)
 
 ### Features
