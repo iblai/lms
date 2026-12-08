@@ -49,7 +49,7 @@ For a course you haven't joined, the page shows **Enroll Now** and only the deta
 
 1. Open the course from [Home](02-home.md) or [Discover](03-discover.md).
 2. Select **Enroll Now**.
-3. The button changes to **Access Course**. The course now appears under **Sidebar › Courses** and in your [Gradebook](10-profile.md#gradebook).
+3. You see _Enrolled in course successfully_ and the course player opens straight away: on the **Agent** tab if the course has agent content mode on, otherwise on the **Course** tab (see [Taking a course](05-course-content.md)). The course now appears under **Sidebar › Courses** and in your [Gradebook](10-profile.md#gradebook), and its page shows **Access Course** from then on.
 
 Course staff can also enroll learners for you (see [Course administration › Membership](06-course-administration.md#membership)). Admins can invite you to a course (see [Invites](12-organization-admin.md#invites)).
 

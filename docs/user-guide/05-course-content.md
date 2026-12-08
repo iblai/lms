@@ -1,8 +1,8 @@
 # Taking a course
 
-**Course page › Access Course** · `/platform/<tenant>/course-content/<course-id>/course`
+**Course page › Access Course** · `/platform/<tenant>/course-content/<course-id>/agent` when the course has agent content mode on, otherwise `…/course`
 
-The course player is where you work through a course. It shows the course outline on the left and the current unit on the right. Tabs along the top give you your progress, dates, discussions, learning outcomes and instructors.
+The course player is where you work through a course. It shows the course outline on the left and the current unit on the right. Tabs along the top give you the AI agent, the unit itself, your progress, dates, discussions, learning outcomes and instructors.
 
 ![Course player](images/05-course-content/course-tab.jpg)
 
@@ -28,19 +28,36 @@ The course player is where you work through a course. It shows the course outlin
 
 ### Tabs
 
-| Tab                | What it shows                                                                                        |
-| ------------------ | ---------------------------------------------------------------------------------------------------- |
-| **Course**         | The current unit's content: readings, videos, problems, quizzes                                      |
-| **Progress**       | Completion, grades and certificate status                                                            |
-| **Dates**          | Course milestones and due dates                                                                      |
-| **Discussions**    | The course discussion forum                                                                          |
-| **Learning Info**  | The course's learning outcomes                                                                       |
-| **Instructors**    | The course team                                                                                      |
-| **Administration** | Staff tools. Only visible to course staff (see [Course administration](06-course-administration.md)) |
+| Tab                | What it shows                                                          | When it appears                                                      |
+| ------------------ | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Agent**          | The current unit, worked through with the course's AI agent            | When the course has agent content mode on. It is then the first tab. |
+| **Course**         | The current unit's content: readings, videos, problems, quizzes        | Unless the course turns course content mode off                      |
+| **Progress**       | Completion, grades and certificate status                              | Always                                                               |
+| **Dates**          | Course milestones and due dates                                        | Always                                                               |
+| **Discussions**    | The course discussion forum                                            | When discussions are available for the course                        |
+| **Learning Info**  | The course's learning outcomes                                         | When the course lists learning outcomes                              |
+| **Instructors**    | The course team                                                        | When the course lists instructors                                    |
+| **Administration** | Staff tools (see [Course administration](06-course-administration.md)) | For course staff only                                                |
+
+Tabs that don't fit on screen move into a **More** menu at the end of the row.
+
+## Agent tab
+
+![Agent tab](images/05-course-content/agent-tab.jpg)
+
+When a course has agent content mode on (set in [Studio › Agent & Content Mode](07-studio.md#agent--content-mode)), the **Agent** tab comes first, and **Access Course** opens it. Instead of reading each unit on your own, you work through it in a chat with the course's AI agent, which knows which unit you are on.
+
+- The outline, the unit header, **Previous Unit** and **Keep Learning** work as on the Course tab. When you move to another unit, the agent moves with you.
+- Pick one of the suggested prompts, or type your own in **Ask anything**.
+- On an assessment unit, the tab switches to assessment mode (_Switched to assessment mode_) and shows that unit's own assessment agent.
+- The **Fullscreen** button next to the search bar gives the chat the whole window. The button in the top-right corner exits fullscreen.
+- If **agent based completion** is on for the course, the agent marks units complete as you work through them, instead of the default timer.
+
+The chat-assistant launcher on the right edge is hidden on this tab, because the agent is already on the page.
 
 ## Course tab
 
-The Course tab shows the unit's content as the course team built it in Studio. Units are marked complete as you go through them. If **agent based completion** is on for the course, the AI agent decides when a unit is complete instead.
+The Course tab shows the unit's content as the course team built it in Studio. Units are marked complete as you go through them. If **agent based completion** is on for the course, the agent on the Agent tab completes units instead.
 
 Staff also see a **STAFF DEBUG INFO** button under each problem for troubleshooting.
 

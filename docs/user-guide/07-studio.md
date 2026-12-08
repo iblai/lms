@@ -25,7 +25,7 @@ Studio is where admins and course authors create courses and programs and edit t
 
 ![Create Course dialog](images/07-studio/create-course.jpg)
 
-The new course opens in Studio on its **Details** page.
+When the course is created, the dialog shows _Course created successfully._ Select **Continue in Studio** to open the new course on its **Details** page, or **Close** to stay on Studio home.
 
 ## Creating a program
 
@@ -87,7 +87,7 @@ Connect an AI agent to the course and choose how learners work through it.
 
 ### Outline
 
-The course structure: sections, subsections and units.
+The Outline is edX Studio's own course page, embedded in the LMS. You are signed in to Studio automatically, so you can build the whole course here: sections, subsections and units, and the content inside each unit (text, video, problems).
 
 ![Course outline](images/07-studio/course-outline.jpg)
 
@@ -96,5 +96,6 @@ The course structure: sections, subsections and units.
 - The **⋮** menu on each row holds its actions. Drag the handle on the right to reorder rows.
 - **Section Highlights** shows the highlights set for that section.
 - **Reindex** rebuilds the course search index after large changes.
+- Open a unit to edit its content.
 
-To edit unit content (text, video, problems), use **Administration › Authoring**, which opens edX Studio.
+**Administration › Authoring** opens the same Studio page in a new tab. If Studio can't sign you in here, the page shows _We couldn't sign you into Studio here. Please reload the page to try again._

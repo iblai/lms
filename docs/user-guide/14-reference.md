@@ -4,39 +4,42 @@
 
 Every tenant page lives under `https://lms.ibl.ai/platform/<tenant>/`.
 
-| Path                                                    | Page                                                                                        |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `home`                                                  | [Home](02-home.md)                                                                          |
-| `discover`                                              | [Discover](03-discover.md). Accepts `q`, `content`, `enrolled` and other filter parameters. |
-| `courses/<course-id>`                                   | [Course About page](04-course-pages.md)                                                     |
-| `programs/<program-id>`                                 | [Program page](04-course-pages.md#program-pages)                                            |
-| `pathways/<pathway-id>`                                 | [Pathway page](04-course-pages.md#pathway-pages)                                            |
-| `course-content/<course-id>/course`                     | [Course player](05-course-content.md)                                                       |
-| `course-content/<course-id>/progress`                   | Progress tab                                                                                |
-| `course-content/<course-id>/dates`                      | Dates tab                                                                                   |
-| `course-content/<course-id>/discussion`                 | Discussions tab                                                                             |
-| `course-content/<course-id>/learning-info`              | Learning Info tab                                                                           |
-| `course-content/<course-id>/instructors`                | Instructors tab                                                                             |
-| `course-content/<course-id>/instructor?section=…`       | [Administration tab](06-course-administration.md)                                           |
-| `course-content/<course-id>/analytics`                  | Administration › Analytics                                                                  |
-| `studio`                                                | [Studio home](07-studio.md)                                                                 |
-| `studio/courses/<course-id>/details`                    | Studio › Details                                                                            |
-| `studio/courses/<course-id>/outline`                    | Studio › Outline                                                                            |
-| `certificates`                                          | [Certificates list](08-certificates.md)                                                     |
-| `certificates/<certificate-id>`                         | Certificate detail                                                                          |
-| `credentials/<credential-id>`                           | [Public certificate page](08-certificates.md#the-public-certificate-page)                   |
-| `analytics`                                             | [Analytics overview](09-analytics.md)                                                       |
-| `analytics/users`                                       | Analytics › Users                                                                           |
-| `analytics/courses`, `analytics/courses/<course-id>`    | Analytics › Courses, and course detail                                                      |
-| `analytics/programs`, `analytics/programs/<program-id>` | Analytics › Programs, and program detail                                                    |
-| `analytics/topics`                                      | Analytics › Topics                                                                          |
-| `analytics/transcripts`                                 | Analytics › Transcripts                                                                     |
-| `analytics/memory`                                      | Analytics › Memory                                                                          |
-| `analytics/financial`                                   | Analytics › Cost                                                                            |
-| `analytics/audit`                                       | Analytics › Audit                                                                           |
-| `analytics/reports`                                     | Analytics › Data Reports                                                                    |
-| `notifications`                                         | [Notifications](11-notifications.md)                                                        |
-| `profile`                                               | [Profile](10-profile.md)                                                                    |
+| Path                                                    | Page                                                                                                                                                                         |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `home`                                                  | [Home](02-home.md)                                                                                                                                                           |
+| `discover`                                              | [Discover](03-discover.md). Accepts `q`, `content`, `enrolled` and other filter parameters.                                                                                  |
+| `courses/<course-id>`                                   | [Course About page](04-course-pages.md)                                                                                                                                      |
+| `programs/<program-id>`                                 | [Program page](04-course-pages.md#program-pages)                                                                                                                             |
+| `pathways/<pathway-id>`                                 | [Pathway page](04-course-pages.md#pathway-pages)                                                                                                                             |
+| `course-content/<course-id>/agent`                      | [Course player](05-course-content.md), Agent tab                                                                                                                             |
+| `course-content/<course-id>/course`                     | [Course player](05-course-content.md), Course tab                                                                                                                            |
+| `course-content/<course-id>/progress`                   | Progress tab                                                                                                                                                                 |
+| `course-content/<course-id>/dates`                      | Dates tab                                                                                                                                                                    |
+| `course-content/<course-id>/discussion`                 | Discussions tab                                                                                                                                                              |
+| `course-content/<course-id>/learning-info`              | Learning Info tab                                                                                                                                                            |
+| `course-content/<course-id>/instructors`                | Instructors tab                                                                                                                                                              |
+| `course-content/<course-id>/instructor?section=…`       | [Administration tab](06-course-administration.md)                                                                                                                            |
+| `course-content/<course-id>/gradebook`                  | Administration › Grades                                                                                                                                                      |
+| `course-content/<course-id>/analytics`                  | Administration › Analytics                                                                                                                                                   |
+| `course-content/<course-id>/configuration`              | Administration › Settings                                                                                                                                                    |
+| `studio`                                                | [Studio home](07-studio.md)                                                                                                                                                  |
+| `studio/courses/<course-id>/details`                    | Studio › Details                                                                                                                                                             |
+| `studio/courses/<course-id>/outline`                    | Studio › Outline                                                                                                                                                             |
+| `certificates`                                          | [Certificates list](08-certificates.md)                                                                                                                                      |
+| `certificates/<certificate-id>`                         | Certificate detail                                                                                                                                                           |
+| `credentials/<credential-id>`                           | A certificate inside the app, for signed-in users. The [public page](08-certificates.md#the-public-certificate-page) is `/certificates/<credential-id>`, outside any tenant. |
+| `analytics`                                             | [Analytics overview](09-analytics.md)                                                                                                                                        |
+| `analytics/users`                                       | Analytics › Users                                                                                                                                                            |
+| `analytics/courses`, `analytics/courses/<course-id>`    | Analytics › Courses, and course detail                                                                                                                                       |
+| `analytics/programs`, `analytics/programs/<program-id>` | Analytics › Programs, and program detail                                                                                                                                     |
+| `analytics/topics`                                      | Analytics › Topics                                                                                                                                                           |
+| `analytics/transcripts`                                 | Analytics › Transcripts                                                                                                                                                      |
+| `analytics/memory`                                      | Analytics › Memory                                                                                                                                                           |
+| `analytics/financial`                                   | Analytics › Costs                                                                                                                                                            |
+| `analytics/audit`                                       | Analytics › Audit                                                                                                                                                            |
+| `analytics/reports`                                     | Analytics › Data Reports                                                                                                                                                     |
+| `notifications`                                         | [Notifications](11-notifications.md)                                                                                                                                         |
+| `profile`                                               | [Profile](10-profile.md)                                                                                                                                                     |
 
 ## Error pages
 

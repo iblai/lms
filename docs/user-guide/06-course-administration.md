@@ -2,6 +2,8 @@
 
 **Course player › Administration** · `/platform/<tenant>/course-content/<course-id>/instructor?section=<section>`
 
+`<section>` is one of `overview`, `membership`, `cohorts`, `extensions`, `attempts`, `certificates` or `reports`. Grades, Analytics and Settings have their own addresses: `…/gradebook`, `…/analytics` and `…/configuration`.
+
 The **Administration** tab appears in the course player for course staff and organization admins. It brings together everything you need to run a course without leaving the LMS. The same tools are also available from [Studio](07-studio.md), in a course's left-hand menu.
 
 The left-hand menu has three groups:
@@ -18,7 +20,7 @@ The Overview shows four summary tiles:
 
 - **Enrolled learners**: active enrollments
 - **Course team**: team size, for example _1 admin · 1 staff_
-- **Cohorts**: _On_ or _Off_
+- **Cohorts**: the number of cohorts when cohorts are on, otherwise _Off_
 - **Graded subsections**: the number of graded subsections, with the course pass mark
 
 Below the tiles are **Quick links** to Grades, Analytics, Settings and Authoring.
@@ -29,7 +31,7 @@ The gradebook for every learner, with one column per graded subsection and a **T
 
 ![Grades](images/06-course-administration/grades.jpg)
 
-- Search by username, email or student ID.
+- Search by username, email or student key.
 - **Filters**: narrow the list of learners.
 - **Percent / Absolute**: show scores as percentages or raw points.
 - The badges at the top show the grading policy, for example _Homework · 50%_ and _Final Exam · 50%_.

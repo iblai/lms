@@ -49,7 +49,7 @@ The **ⓘ** icon on each card explains its metric. The calendar icon on a chart 
 
 ### Course detail
 
-`/analytics/courses/<course-id>`
+`/platform/<tenant>/analytics/courses/<course-id>`
 
 Drill into a single course to see:
 
@@ -66,7 +66,7 @@ The same layout as Courses, for programs.
 
 - **Tiles**: Active Programs, Total Programs, Enrollments, Total Learners.
 - **Program Overtime**: time spent in programs.
-- A table of programs. Each row opens `/analytics/programs/<program-id>`.
+- A table of programs. Each row opens `/platform/<tenant>/analytics/programs/<program-id>`.
 
 ![Programs analytics](images/09-analytics/programs.jpg)
 

@@ -48,9 +48,11 @@ You can also issue from a course's [Administration › Certificates](06-course-a
 
 ## The public certificate page
 
-`/platform/<tenant>/credentials/<credential-id>`
+`/certificates/<credential-id>`
 
-Every issued certificate has a public page that anyone with the link can open to verify it.
+Every issued certificate has a public page at this address. Anyone with the link can open it to verify the certificate, without signing in. The verification URL printed on the certificate and the share links in your profile use this address.
+
+If you are signed in to the LMS, the same link opens the certificate inside the app instead, at `/platform/<tenant>/credentials/<credential-id>`. The screenshot shows this in-app view.
 
 ![Public certificate page](images/08-certificates/issued-certificate-view.jpg)
 

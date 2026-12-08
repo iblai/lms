@@ -35,7 +35,7 @@ Your courses, conversations, AI usage and memory, all in one place. Select the r
   - **Conversations** with AI agents
   - **AI spend** and **AI requests** over the last 30 days
   - **Memories**, with whether auto-capture is on
-- **Credentials**: the number you hold, linking to [Credentials](#credentials).
+- **Records**: how many credentials, programs and pathways you have, for example _1 credential_. The credentials link opens [Credentials](#credentials).
 - **Learning progress**: a completed / in progress / not started breakdown, plus a progress bar for each enrolled course. **View gradebook** opens [Gradebook](#gradebook).
 
 ## Social
@@ -122,7 +122,7 @@ How much AI you have used: spend, tokens and requests across your conversations.
 
 ![Profile: Usage](images/10-profile/usage.jpg)
 
-- **Period**: Today, 7 days, 30 days, 90 days, All time.
+- **Date range**: Today, 7 days, 30 days, 90 days, All time.
 - **Tiles**: Spend, Tokens (per request), Requests, Avg cost per request.
 - **Spend over time**: daily spend in US dollars.
 - **By model**: your share of spend for each model.

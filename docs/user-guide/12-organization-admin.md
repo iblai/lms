@@ -5,10 +5,12 @@
 Organization settings open in a panel over the current page. The header shows the organization's logo, name and key (for example _Demo Org · demo-org-1_), plus your role. The left-hand menu has five groups:
 
 - **Workspace**: Organization, Management, Invites, Onboarding, Apps
-- **Integrations**: Secrets, Network
-- **Finance**: Billing
-- **AI & Data**: Memory
+- **Integrations**: API, Secrets, Network
+- **Finance**: Billing, Monetization
+- **AI & data**: Memory
 - **System**: Advanced
+
+Some items only appear for some organizations and roles. **API** needs permission to manage the organization's API tokens. **Monetization** only appears when the organization can sell courses and programs. Neither appears for _Demo Org_, so the screenshots don't show them.
 
 Select **×** to close the panel.
 
@@ -141,7 +143,7 @@ Keys from other services, such as OpenAI or Stripe, that ibl.ai and your agents 
 
 - **LLMs**: add a key from an AI company, such as OpenAI or Anthropic, so your agents can answer using its models. Select **Add LLM**. Agents never see the key itself.
 - **Services**: keys for other services, for example payment providers.
-- **Environment Variables**: values your agents can read at run time.
+- **Environment Variables**: give an agent a key it can use by name, like `ACME_API_KEY`, without ever seeing it. The real key is only sent to the addresses you allow. Turn one on for an agent on its **Sandbox** tab.
 
 ![Secrets](images/12-organization-admin/secrets.jpg)
 
@@ -198,7 +200,7 @@ Organization-wide feature switches and integrations. Select **ⓘ** next to a se
 | **Agent Voice Autoplay**                | Lets the course agent's voice play automatically                                                                                                                                              |
 | **Welcome Tagline**                     | The tagline in the [Home](02-home.md) greeting banner                                                                                                                                         |
 | **Dashboard Courses**                   | What the Home page shows: **Catalog**, **Enrolled** or **Recommended**                                                                                                                        |
-| **Agent Based Completion**              | Lets course units be completed based on the agent's judgment                                                                                                                                  |
+| **Agent Based Completion**              | Lets course units be completed based on the agent's recommendations                                                                                                                           |
 | **Agent Based Completion Popup**        | Shows a popup when the agent marks a unit complete                                                                                                                                            |
 | **Onboarding**                          | How onboarding is displayed, and its steps                                                                                                                                                    |
 | **Authentication Interface**            | How the sign-in page looks                                                                                                                                                                    |

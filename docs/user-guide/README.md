@@ -54,7 +54,7 @@ The chat-assistant launcher on the right edge of every page opens the AI agent. 
 2. [Home](02-home.md): the personal dashboard
 3. [Discover](03-discover.md): the catalog, search, filters, and the Courses, Programs and Pathways shortcuts
 4. [Course pages](04-course-pages.md): course About and Syllabus, enrolling, program and pathway pages
-5. [Taking a course](05-course-content.md): the course player and its Course, Progress, Dates, Discussions, Learning Info and Instructors tabs
+5. [Taking a course](05-course-content.md): the course player and its Agent, Course, Progress, Dates, Discussions, Learning Info and Instructors tabs
 6. [Course administration](06-course-administration.md): the Administration tab for course staff
 7. [Studio](07-studio.md): creating and editing courses and programs
 8. [Certificates](08-certificates.md): defining, issuing, revoking and sharing certificates
