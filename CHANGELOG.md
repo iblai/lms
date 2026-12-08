@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.110.0](https://github.com/iblai/lms/compare/skills-v0.109.1...skills-v0.110.0) (2026-12-08)
+
+### Features
+
+* **docs:** add an end-user guide for the LMS, with screenshots of every area ([5b3d639](https://github.com/iblai/lms/commit/5b3d63943d6753f34985e2c42caf5ac05b4c9298))
+* **docs:** add an end-user guide for the LMS, with screenshots of every area ([d01c1dd](https://github.com/iblai/lms/commit/d01c1dd64b51189a38b593a9090742fc8dbddc25))
+
+### Chores
+
+* **docs:** remove the PR body and review notes from the repo root ([0ce45e5](https://github.com/iblai/lms/commit/0ce45e5483c9067460019b78db353d739a031c05))
+
 ## [0.109.1](https://github.com/iblai/lms/compare/skills-v0.109.0...skills-v0.109.1) (2026-12-08)
 
 ### Bug Fixes
