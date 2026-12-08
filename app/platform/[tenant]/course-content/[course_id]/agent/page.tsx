@@ -50,7 +50,7 @@ export default function AgentTab() {
       className={cn(
         '@container relative flex w-full flex-col',
         agentFullscreen
-          ? 'fixed inset-0 z-50 h-screen bg-white p-4'
+          ? 'fixed inset-0 z-50 h-dvh bg-white p-4'
           : // Same horizontal padding as the course header so the chat's edges
             // line up with the tab track and the Manage button.
             'h-full px-3 pt-4 pb-0 md:px-4',

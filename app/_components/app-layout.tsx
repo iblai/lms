@@ -45,7 +45,7 @@ const Footer = memo(FooterBase);
 
 function DefaultPageLayout({ children }: { children: any }) {
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-dvh flex-col">
       <div className="main-content flex-1 overflow-auto">{children}</div>
     </div>
   );
@@ -89,7 +89,7 @@ export default function AppLayout({ children }: { children: any }) {
 
   return (
     <DefaultPageLayout>
-      <div className="flex h-screen flex-col overflow-hidden bg-white">
+      <div className="flex h-dvh flex-col overflow-hidden bg-white">
         {/* Main part: left sidebar + inner main content (navbar lives inside).
             The sidebar is the cross-SPA PlatformSidebar shell, so it lives
             inside the SDK's SidebarProvider and the content sits in the
