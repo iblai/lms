@@ -3,22 +3,34 @@
  *
  * The first-visit tour starts on its own, once per user, and its overlay
  * blocks the rest of the page. Whether it was seen lives on the user's
- * metadata (`public_metadata["skills-product-tour"]`, written through the
- * user-metadata endpoint), so the auth setup marks it there; Journey 38
- * replays the tour explicitly with `?tour=1`.
+ * metadata (`public_metadata["skills-product-tour"]`), so the auth setup marks
+ * it there; Journey 38 replays the tour explicitly with `?tour=1`.
+ *
+ * The SDK reads that metadata from DM and writes `public_metadata` to the edX
+ * plugin endpoint through DM's edX proxy (`{dm}/v1/lms/...`, the LMS runs with
+ * `edxProxy: true`), authorised with the same DM token as the read.
  */
 import { expect, type Page, type Response } from '@playwright/test';
+import { getCurrentTenant } from './navigation';
 
 /** Mirrors `productTourMetadataKey()` in components/product-tour/use-tour-completion.ts. */
 export const PRODUCT_TOUR_METADATA_KEY = 'skills-product-tour';
 
-const USER_METADATA_PATH = '/api/ibl/users/manage/metadata/';
+const USER_METADATA_READ_PATH = '/api/core/users/metadata/proxy/';
+const USER_METADATA_WRITE_PATH = '/v1/lms/api/ibl/users/manage/metadata/';
 
 export const isUserMetadataResponse = (response: Response, method: 'GET' | 'POST'): boolean =>
-  response.url().includes(USER_METADATA_PATH) && response.request().method() === method;
+  response.url().includes(method === 'GET' ? USER_METADATA_READ_PATH : USER_METADATA_WRITE_PATH) &&
+  response.request().method() === method;
+
+/** The proxied write URL, on the same DM base (path prefix included) as the read. */
+function userMetadataWriteUrl(readUrl: string, username: string): string {
+  const base = readUrl.slice(0, readUrl.indexOf(USER_METADATA_READ_PATH));
+  return `${base}${USER_METADATA_WRITE_PATH}?username=${encodeURIComponent(username)}`;
+}
 
 export type CapturedUserMetadata = {
-  /** Full URL of the app's own metadata request, `?username=` included. */
+  /** Full URL of the app's own DM metadata read, `?username=` included. */
   url: string;
   authorization: string;
   body: Record<string, any>;
@@ -67,8 +79,8 @@ export function readTourRecord(metadata: CapturedUserMetadata): Record<string, a
 }
 
 /**
- * Mark the tour as seen on the user's metadata through the endpoint the app
- * itself uses. No-op when it is already marked.
+ * Mark the tour as seen on the user's metadata through the same proxied write
+ * the app uses. No-op when it is already marked.
  */
 export async function markProductTourSeen(
   page: Page,
@@ -77,11 +89,19 @@ export async function markProductTourSeen(
   const metadata = await tracker.current();
   if (readTourRecord(metadata)) return;
 
-  const username = metadata.body?.username ?? new URL(metadata.url).searchParams.get('username');
+  const username: string =
+    metadata.body?.username ?? new URL(metadata.url).searchParams.get('username') ?? '';
   expect(username, 'username missing from the user metadata').toBeTruthy();
+  const tenant = await getCurrentTenant(page);
 
-  const response = await page.request.post(metadata.url, {
-    headers: { authorization: metadata.authorization, 'content-type': 'application/json' },
+  // DM's edX proxy learns the tenant and user from these headers, not the token.
+  const response = await page.request.post(userMetadataWriteUrl(metadata.url, username), {
+    headers: {
+      authorization: metadata.authorization,
+      'content-type': 'application/json',
+      'iblai-user': username,
+      ...(tenant ? { 'iblai-org': tenant } : {}),
+    },
     data: {
       username,
       public_metadata: {
