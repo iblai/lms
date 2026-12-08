@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.109.0](https://github.com/iblai/lms/compare/skills-v0.108.1...skills-v0.109.0) (2026-12-08)
+
+### Features
+
+* **ui:** show the SDK WorkspaceLoader skyline at app load ([9e13c2b](https://github.com/iblai/lms/commit/9e13c2bed8539aa623bb899f0bf7781cd3ecf2e1))
+
+### Tests
+
+* **sso-login:** expect the WorkspaceLoader in the loading state ([057721a](https://github.com/iblai/lms/commit/057721ad377d25b8bc65611442af1b4b10d2d615))
+
 ## [0.108.1](https://github.com/iblai/lms/compare/skills-v0.108.0...skills-v0.108.1) (2026-12-07)
 
 ### Bug Fixes
