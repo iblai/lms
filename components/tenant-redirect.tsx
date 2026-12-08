@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import { getTenant, redirectToAuthSpa } from '@/utils/helpers';
 
 /**
@@ -40,9 +40,5 @@ export function TenantRedirect() {
     }
   }, [router, pathname]);
 
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <Spinner className="h-14 w-14 text-[var(--primary)]" />
-    </div>
-  );
+  return <AppLoader />;
 }

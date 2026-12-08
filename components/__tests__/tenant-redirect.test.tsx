@@ -15,6 +15,11 @@ vi.mock('@/utils/helpers', () => ({
   redirectToAuthSpa: vi.fn(),
 }));
 
+// The app-level loader (SDK WorkspaceLoader behind a client wrapper).
+vi.mock('@/components/app-loader', () => ({
+  AppLoader: () => <div role="status" aria-label="Loading your workspace…" />,
+}));
+
 import { TenantRedirect } from '../tenant-redirect';
 import { getTenant, redirectToAuthSpa } from '@/utils/helpers';
 

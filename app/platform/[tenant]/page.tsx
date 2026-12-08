@@ -7,7 +7,7 @@ import { useGetReportedSkillsQuery } from '@iblai/iblai-js/data-layer';
 import { redirect } from 'next/navigation';
 import { useEffect } from 'react';
 import { useTenantMetadata } from '@iblai/iblai-js/web-utils';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 
 export default function Home() {
   const tenant = useTenantParam();
@@ -68,11 +68,7 @@ export default function Home() {
   ]);
 
   if (isLoadingMetadata || isLoadingReportedSkills) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner className="h-14 w-14 text-[var(--primary)]" />
-      </div>
-    );
+    return <AppLoader />;
   }
 
   return null;

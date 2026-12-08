@@ -42,12 +42,10 @@ vi.mock('@iblai/iblai-js/web-utils', () => ({
   })),
 }));
 
-// Mock Spinner component
-vi.mock('@/components/spinner', () => ({
-  Spinner: ({ className }: { className?: string }) => (
-    <div data-testid="spinner" className={className}>
-      Loading...
-    </div>
+// The app-level loader (SDK WorkspaceLoader behind a client wrapper).
+vi.mock('@/components/app-loader', () => ({
+  AppLoader: () => (
+    <div role="status" aria-label="Loading your workspace…" data-testid="workspace-loader" />
   ),
 }));
 
@@ -78,7 +76,7 @@ describe('Home page', () => {
     expect(container).toBeTruthy();
   });
 
-  it('shows Spinner when metadata is loading', () => {
+  it('shows the app loader when metadata is loading', () => {
     vi.mocked(useTenantMetadata).mockReturnValue({
       metadata: undefined,
       isLoading: true,
@@ -87,10 +85,10 @@ describe('Home page', () => {
 
     render(<Home />);
 
-    expect(screen.getByTestId('spinner')).toBeInTheDocument();
+    expect(screen.getByTestId('workspace-loader')).toBeInTheDocument();
   });
 
-  it('shows Spinner when reported skills are loading', () => {
+  it('shows the app loader when reported skills are loading', () => {
     vi.mocked(useGetReportedSkillsQuery).mockReturnValue({
       isLoading: true,
       isError: false,
@@ -99,10 +97,10 @@ describe('Home page', () => {
 
     render(<Home />);
 
-    expect(screen.getByTestId('spinner')).toBeInTheDocument();
+    expect(screen.getByTestId('workspace-loader')).toBeInTheDocument();
   });
 
-  it('shows Spinner when both metadata and skills are loading', () => {
+  it('shows the app loader when both metadata and skills are loading', () => {
     vi.mocked(useTenantMetadata).mockReturnValue({
       metadata: undefined,
       isLoading: true,
@@ -116,13 +114,13 @@ describe('Home page', () => {
 
     render(<Home />);
 
-    expect(screen.getByTestId('spinner')).toBeInTheDocument();
+    expect(screen.getByTestId('workspace-loader')).toBeInTheDocument();
   });
 
   it('returns null when not loading', () => {
     render(<Home />);
 
-    expect(screen.queryByTestId('spinner')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('workspace-loader')).not.toBeInTheDocument();
   });
 
   it('redirects to /home on metadata error', () => {
@@ -222,7 +220,7 @@ describe('Home page', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it('renders Spinner with correct class', () => {
+  it('names the app loader for screen readers while loading', () => {
     vi.mocked(useTenantMetadata).mockReturnValue({
       metadata: undefined,
       isLoading: true,
@@ -231,7 +229,6 @@ describe('Home page', () => {
 
     render(<Home />);
 
-    const spinner = screen.getByTestId('spinner');
-    expect(spinner).toHaveClass('h-14', 'w-14');
+    expect(screen.getByRole('status')).toHaveAccessibleName('Loading your workspace…');
   });
 });

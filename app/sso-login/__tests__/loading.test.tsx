@@ -3,18 +3,16 @@ import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 vi.mock('@iblai/iblai-js/web-containers', () => ({
-  Loader: () => <div data-testid="loader" />,
+  WorkspaceLoader: () => (
+    <div role="status" aria-label="Loading your workspace…" data-testid="workspace-loader" />
+  ),
 }));
 
 import SsoLoginLoading from '../loading';
 
 describe('SsoLoginLoading', () => {
-  it('renders without crashing', () => {
+  it('shows the SDK workspace loader as a status named for screen readers', () => {
     render(<SsoLoginLoading />);
-  });
-
-  it('renders the loader', () => {
-    render(<SsoLoginLoading />);
-    expect(screen.getByTestId('loader')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading your workspace…' })).toBeInTheDocument();
   });
 });

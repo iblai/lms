@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import SsoLoginComplete from '../page';
 import '@testing-library/jest-dom';
 
@@ -14,6 +14,10 @@ vi.mock('@iblai/iblai-js/web-containers/next', () => ({
       <span data-testid="default-redirect-path">{defaultRedirectPath}</span>
     </div>
   )),
+}));
+
+vi.mock('@/components/app-loader', () => ({
+  AppLoader: () => <div role="status" aria-label="Loading your workspace…" />,
 }));
 
 // Mock the LOCAL_STORAGE_KEYS from web-utils
@@ -40,6 +44,12 @@ describe('SsoLoginComplete page', () => {
     expect(getByTestId('tenants-key')).toHaveTextContent('tenants');
     expect(getByTestId('redirect-path-key')).toHaveTextContent('redirect-path');
     expect(getByTestId('default-redirect-path')).toHaveTextContent('/');
+  });
+
+  it('shows the app loader while the sign-in completes', () => {
+    render(<SsoLoginComplete />);
+
+    expect(screen.getByRole('status', { name: 'Loading your workspace…' })).toBeInTheDocument();
   });
 
   it('wraps content in Suspense with null fallback', () => {

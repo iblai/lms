@@ -1,11 +1,5 @@
-'use client';
-
-import { Loader } from '@iblai/iblai-js/web-containers';
+import { AppLoader } from '@/components/app-loader';
 
 export default function SsoLoginLoading() {
-  return (
-    <div className="h-screen w-screen">
-      <Loader />
-    </div>
-  );
+  return <AppLoader />;
 }

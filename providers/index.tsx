@@ -26,7 +26,7 @@ import {
 import { getErrorPageUrl, getTenant, getUserName, redirectToAuthSpa } from '@/utils/helpers';
 import { useParams, usePathname } from 'next/navigation';
 import { updateRbacPermissions } from '@/features/rbac';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import { SkillsTimeTrackingProvider } from '@/hooks/use-time-tracking';
 import { SentryInit } from '@/components/sentry-init';
 import { isPublicCertificatePathname } from '@/constants/global';
@@ -168,13 +168,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     return map;
   }, []);
 
-  const spinnerFallback = (
-    <div className="flex h-dvh w-screen items-center justify-center">
-      <div className="space-y-3">
-        <Spinner className="h-14 w-14 text-amber-500" />
-      </div>
-    </div>
-  );
+  const spinnerFallback = <AppLoader />;
 
   if (!ready) return null;
 
