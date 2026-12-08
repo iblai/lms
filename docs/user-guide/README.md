@@ -1,0 +1,66 @@
+# ibl.ai LMS — User Guide
+
+This guide covers every area of the ibl.ai LMS. It is written for the three groups who use it day to day: **learners**, **instructors and course staff**, and **organization administrators**.
+
+Every screenshot comes from the production deployment at `lms.ibl.ai`, in the `demo-org-1` tenant ("Demo Org"), signed in as a tenant administrator. Personal data in the screenshots was replaced with placeholders before capture: names show as "Demo Admin", emails as `user@example.com`, and IP addresses as `203.0.113.10`.
+
+## How the LMS is organized
+
+Each organization (a _tenant_) has its own space at:
+
+```
+https://lms.ibl.ai/platform/<tenant-key>/...
+```
+
+For example, the Demo Org home page is `https://lms.ibl.ai/platform/demo-org-1/home`. One account can belong to several organizations. You switch between them from the profile menu (see [Getting started](01-getting-started.md#switching-organizations)).
+
+## Roles
+
+| Role                                         | What they can do                                                                                                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Learner** (User)                           | Browse the catalog, enroll, take courses, join discussions, track progress and grades, earn and share certificates, chat with AI agents, and manage their own profile, memory and privacy.                                                  |
+| **Course staff** (Staff / Admin on a course) | Everything a learner can do, plus the **Administration** tab inside a course: grades, membership, cohorts, due-date extensions, problem attempts, certificates, reports, analytics and course settings.                                     |
+| **Organization admin**                       | Everything above, plus **Admin mode**: Studio (create and edit courses and programs), Certificates, organization-wide Analytics, Notifications and alerts, Invites, user and permission Management, Secrets, Billing and Advanced settings. |
+
+Admins can switch the header toggle between **User** and **Admin**. User mode shows exactly what a learner sees. See [Admin mode and User mode](01-getting-started.md#admin-mode-and-user-mode).
+
+## Navigation map
+
+| Sidebar item  | Mode  | Opens                                                       | Guide page                                                         |
+| ------------- | ----- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| Home          | Both  | Personal dashboard                                          | [Home](02-home.md)                                                 |
+| Courses       | Both  | Catalog filtered to _Courses · Enrolled_                    | [Discover](03-discover.md)                                         |
+| Programs      | Both  | Catalog filtered to _Programs · Enrolled_                   | [Discover](03-discover.md)                                         |
+| Pathways      | Both  | Catalog filtered to _Pathways · Enrolled_                   | [Discover](03-discover.md)                                         |
+| Discover      | Both  | Full catalog with search and filters                        | [Discover](03-discover.md)                                         |
+| Studio        | Admin | Course and program authoring                                | [Studio](07-studio.md)                                             |
+| Certificates  | Admin | Certificate definitions, issuing and revoking               | [Certificates](08-certificates.md)                                 |
+| Analytics     | Admin | Organization analytics (expands into 10 sub-pages)          | [Analytics](09-analytics.md)                                       |
+| Gradebook     | Both  | Profile › Gradebook                                         | [Profile](10-profile.md#gradebook)                                 |
+| Credentials   | Both  | Profile › Education › Credentials                           | [Profile](10-profile.md#credentials)                               |
+| Skills        | Both  | Profile › Education › Skills                                | [Profile](10-profile.md#skills)                                    |
+| Notifications | Both  | Notification inbox (admins also get Alerts and a composer)  | [Notifications](11-notifications.md)                               |
+| Invites       | Admin | Invite users, or invite users to courses and programs       | [Organization administration](12-organization-admin.md#invites)    |
+| Management    | Admin | Users, groups, roles, policies, teams, alerts, applications | [Organization administration](12-organization-admin.md#management) |
+| Secrets       | Admin | LLM keys, service keys, environment variables               | [Organization administration](12-organization-admin.md#secrets)    |
+| Advanced      | Admin | Organization feature flags and integrations                 | [Organization administration](12-organization-admin.md#advanced)   |
+| Support       | Both  | Opens the ibl.ai documentation site                         | —                                                                  |
+
+The chat-assistant launcher on the right edge of every page opens the AI agent. See [AI assistant](13-ai-assistant.md).
+
+## Contents
+
+1. [Getting started](01-getting-started.md): signing in, the app layout, header controls, modes, organizations, credits
+2. [Home](02-home.md): the personal dashboard
+3. [Discover](03-discover.md): the catalog, search, filters, and the Courses, Programs and Pathways shortcuts
+4. [Course pages](04-course-pages.md): course About and Syllabus, enrolling, program and pathway pages
+5. [Taking a course](05-course-content.md): the course player and its Course, Progress, Dates, Discussions, Learning Info and Instructors tabs
+6. [Course administration](06-course-administration.md): the Administration tab for course staff
+7. [Studio](07-studio.md): creating and editing courses and programs
+8. [Certificates](08-certificates.md): defining, issuing, revoking and sharing certificates
+9. [Analytics](09-analytics.md): organization-wide analytics and data reports
+10. [Profile](10-profile.md): personal profile, records, AI memory, usage, privacy and security
+11. [Notifications](11-notifications.md): inbox, alert templates and sending notifications
+12. [Organization administration](12-organization-admin.md): organization settings, management (RBAC), invites, onboarding, secrets, network, billing, memory and advanced settings
+13. [AI assistant](13-ai-assistant.md): the chat assistant panel
+14. [Reference](14-reference.md): URL map, error pages and glossary
