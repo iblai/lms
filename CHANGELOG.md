@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.111.0](https://github.com/iblai/lms/compare/skills-v0.110.0...skills-v0.111.0) (2026-12-10)
+
+### Features
+
+* **docs:** analytics screenshots & docs updated ([6a3691e](https://github.com/iblai/lms/commit/6a3691e8a9e3df365a504b706359e9f316669d6c))
+* **docs:** analytics screenshots & docs updated > reviews patched ([e44ab89](https://github.com/iblai/lms/commit/e44ab8917dce35f352c5102f0697948772345a1f))
+
 ## [0.110.0](https://github.com/iblai/lms/compare/skills-v0.109.1...skills-v0.110.0) (2026-12-08)
 
 ### Features
