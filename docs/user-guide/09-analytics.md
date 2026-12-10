@@ -16,7 +16,7 @@ Most analytics pages share a filter bar:
 
 The **ⓘ** icon on each card explains its metric. The calendar icon on a chart changes that chart's period. Headline tiles show the change against the previous period (for example _-92.5% vs last month_) and a sparkline.
 
-Wherever a user's name or email appears as a link (in Transcripts or the Audit logs, for example), select it to open that user's profile in a dialog: Basic, Overview, Social, Gradebook, Education, Experience, History, Usage and Privacy.
+Wherever a user's name or email appears as a link (in Transcripts or the Audit logs, for example), select it to open that user's profile in a dialog. Its tabs include, for example, Basic, Overview, Social, Gradebook, Education and Experience. Others depend on settings: **Privacy** appears when the organization lets users control chat privacy, **Memory** when memory is on, and **History** and **Usage** depending on your permissions.
 
 ## Overview
 
@@ -24,7 +24,7 @@ Wherever a user's name or email appears as a link (in Transcripts or the Audit l
 
 - **Headline tiles**: Messages, Active Users, Topics, Conversations and LLM spend.
 - **Sessions**: AI sessions started over time, to spot peaks and dips.
-- **Topics**: the most discussed topics, ranked by number of messages.
+- **Topics**: the topics users discuss, with the number of messages for each.
 - **Active Users**: unique active users per day.
 
 ## Users
@@ -80,7 +80,7 @@ What learners talk to AI agents about.
 
 - **Tiles**: Topics, Conversations, Messages.
 - **Conversations**: conversations started over time.
-- **Topics Details**: further down, every topic ranked by message volume, with its message count.
+- **Topics Details**: further down, every topic with its message count.
 
 ![Topics analytics](images/09-analytics/topics.jpg)
 
@@ -106,19 +106,20 @@ Select a conversation to read its transcript on the right. The header repeats th
 
 ![Conversation transcript](images/09-analytics/transcript-detail.jpg)
 
-Under an agent reply:
+Under an agent reply that carries extra context, a row shows **Show Details**, plus **Retrieved Documents** when the agent retrieved documents and a **Tools · N** chip when it used tools.
 
-- **Used N tools** expands the tools the agent called and what each one returned.
-- **Show Details** reveals the request metadata:
-  - the model
-  - the request context: flow, tenant and username
-  - the prompt and the session
-  - the token type; the token itself is shown as _Redacted_
-  - whether it was a preview, whether it was a proactive prompt, whether the caller was verified, and whether canvas was used
+**Show Details** expands a panel with:
+
+- **Used N tools**, when the agent called tools: expand it to see each tool call and what it returned
+- the model
+- the request context: flow, tenant and username
+- the prompt and the session
+- the token type; the token itself is shown as _Redacted_
+- whether it was a preview, whether it was a proactive prompt, whether the caller was verified, and whether canvas was used
 
 ![Transcript: message details](images/09-analytics/transcript-message-details.jpg)
 
-When the agent retrieved documents, **Retrieved Documents** appears above the transcript. It lists each document with its title and relevance score, an **Open Page** link to the source, and the excerpt the agent used.
+**Retrieved Documents** lists each document with its title and relevance score, an **Open Page** link to the source, and the excerpt the agent used.
 
 ![Transcript: retrieved documents](images/09-analytics/transcript-documents.jpg)
 
@@ -128,7 +129,7 @@ Whether a user's conversations are recorded depends on their privacy setting and
 
 Browse what the AI memory system has captured.
 
-- Choose the scope: **Global** or **All Agents**.
+- Choose the scope: **Global**, or the agent dimension. With no agent picked in the filter bar it reads **All Agents**; with one picked, it shows that agent's name.
 - Pick a user (**You** by default). The user list is searchable.
 - Search memory content, and **Pick a Date Range**.
 
@@ -184,7 +185,7 @@ Per-agent figures only count calls traced since agent tagging was introduced. Ea
 
 Every traced AI call, newest first, with the total number of traces. The list is paged.
 
-- Filter by service (**All services**) and by user (**All users**). **Clear** removes the user filter.
+- Filter by service (**All services**) and by user (**All users**). **Clear** appears when either filter is set and resets both.
 - The columns are Started, Service (for example _retrieval_, _chat_ or _memory_extraction_), User, Latency and Cost. Calls with no user attached show **Anonymous**.
 
 ![Cost: traces](images/09-analytics/cost-traces.jpg)
@@ -222,7 +223,7 @@ Platform-wide changes and security events.
   - **Event type**: Login, Logout, Failed login, Password change, Export, File download, API call, Student record viewed, Grade change or Admin action
   - **Action**: Create, Update, Delete or Access
   - username, email and date range
-- A banner shows how many entries match. When there are many, narrow the date range instead of paging through them all.
+- Under the table, _Showing X of Y entries_ gives the match count. Above 1,000 matches, a banner also suggests narrowing the date range instead of paging through them all.
 - Each row shows:
   - the timestamp, in your time zone (the column header shows the offset, for example _GMT+1_)
   - the event and action, for example _Login · Security event_ or _Create · Model change_
@@ -235,7 +236,8 @@ Platform-wide changes and security events.
 **View** opens the full entry in a read-only side panel:
 
 - the timestamp, action, actor, resource, IP address and entry ID
-- **Changes**: each field that changed, with its value before and after
+- for create, update and delete entries, **Changes**: each field that changed, with its value before and after
+- for security events (Login, Export and so on), **Metadata**: the details recorded with the event
 
 ![Audit: entry detail](images/09-analytics/audit-entry.jpg)
 
