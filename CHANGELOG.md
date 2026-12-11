@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.111.1](https://github.com/iblai/lms/compare/skills-v0.111.0...skills-v0.111.1) (2026-12-11)
+
+### Bug Fixes
+
+* **lms-css:** restore the edX video player controls inside the course content iframe ([2845ea0](https://github.com/iblai/lms/commit/2845ea09f982a98867f31a04d06bc24ccb70d8dd))
+
 ## [0.111.0](https://github.com/iblai/lms/compare/skills-v0.110.0...skills-v0.111.0) (2026-12-10)
 
 ### Features
