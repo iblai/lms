@@ -244,7 +244,7 @@ input[type='checkbox'] {
 /* --- ACTION BUTTONS (Enroll, Generate Report, etc.) --- */
 input[type='button'],
 input[type='submit'],
-button:not(.btn-link):not(.instructor-nav .btn-link) {
+button:not(.btn-link):not(.instructor-nav .btn-link):not(.video-controls .control) {
   font-family: 'Open Sans', sans-serif !important;
   font-size: 14px !important;
   font-weight: 500 !important;
@@ -261,7 +261,7 @@ button:not(.btn-link):not(.instructor-nav .btn-link) {
 }
 input[type='button']:hover,
 input[type='submit']:hover,
-button:not(.btn-link):not(.instructor-nav .btn-link):hover {
+button:not(.btn-link):not(.instructor-nav .btn-link):not(.video-controls .control):hover {
   background-color: #2563eb !important;
   background-image: none !important;
 }
@@ -496,12 +496,234 @@ body.view-courseware p {
   margin-top: 10px !important;
 }
 
-.xmodule_display.xmodule_VideoBlock .video .video-wrapper .video-controls .control {
-  background-color: initial !important;
-  padding: initial !important;
-  color: initial !important;
-  border: initial !important;
-  font-size: initial !important;
+/* edX's own video CSS is scoped to .xmodule_display.xmodule_VideoBlock, which
+   does not match inside the SPA's /xblock/ iframe, so the control bar is
+   rebuilt here without that prefix (values mirror Sumac's VideoBlockDisplay.css). */
+.video .is-hidden {
+  display: none !important;
+}
+.video .video-wrapper .video-controls {
+  position: relative !important;
+  border: 0 !important;
+  background: #282c2e !important;
+  color: #f0f3f5 !important;
+}
+.video .video-wrapper .video-controls::after {
+  content: '';
+  display: table;
+  clear: both;
+}
+.video .video-wrapper .video-controls .control {
+  display: inline-block !important;
+  vertical-align: middle !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 10px 13px !important;
+  background: #282c2e !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  color: #cfd8dc !important;
+  font-family: 'Open Sans', sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+}
+.video .video-wrapper .video-controls .control:hover,
+.video .video-wrapper .video-controls .control:focus {
+  background: #171a1b !important;
+}
+.video .video-wrapper .video-controls .control:active,
+.video .video-wrapper .video-controls .control.is-active,
+.video .video-wrapper .video-controls .control.active {
+  color: #0ea6ec !important;
+}
+.video .video-wrapper .video-controls .control .icon {
+  width: 1em;
+}
+.video .video-wrapper .video-controls .slider {
+  position: absolute !important;
+  bottom: 100% !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 1;
+  box-sizing: border-box !important;
+  height: 5px !important;
+  margin: 0 !important;
+  border: 1px solid #4f595d !important;
+  border-radius: 0 !important;
+  background: #4f595d !important;
+  transition: height 0.7s ease-in-out 0s;
+}
+.video .video-wrapper .video-controls .slider .ui-widget-header {
+  position: absolute !important;
+  top: -1px !important;
+  left: -1px !important;
+  height: 100% !important;
+  border: 1px solid #8e3e63 !important;
+  background: #8e3e63 !important;
+  box-shadow: none !important;
+}
+.video .video-wrapper .video-controls .slider .ui-slider-handle {
+  position: absolute !important;
+  top: -1px !important;
+  box-sizing: border-box !important;
+  width: 5px !important;
+  height: 5px !important;
+  margin-left: -2px !important;
+  padding: 0 !important;
+  border: 1px solid #cb598d !important;
+  border-radius: 4px !important;
+  background: #cb598d !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: all 0.7s ease-in-out 0s;
+}
+.video .video-wrapper:hover .video-controls .slider,
+.video .video-wrapper:hover .video-controls .slider .ui-slider-handle {
+  height: 13px !important;
+}
+.video .video-wrapper:hover .video-controls .slider .ui-slider-handle {
+  width: 13px !important;
+  margin-left: -6px !important;
+}
+.video .video-wrapper .video-controls .vcr {
+  float: left !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+.video .video-wrapper .video-controls .vcr .vidtime {
+  display: inline-block !important;
+  padding-left: 15px !important;
+  color: #cfd8dc !important;
+}
+.video .video-wrapper .video-controls .secondary-controls {
+  float: right !important;
+  border-left: 1px dotted #4f595d !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .menu-container {
+  position: relative !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .speeds,
+.video .video-wrapper .video-controls .secondary-controls .lang,
+.video .video-wrapper .video-controls .secondary-controls .grouped-controls,
+.video .video-wrapper .video-controls .secondary-controls .volume {
+  display: inline-block !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .volume {
+  position: relative !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .speeds .speed-button .label {
+  padding-right: 7px !important;
+  color: #e7ecee !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .speeds .speed-button .value {
+  font-weight: 700 !important;
+  color: #e7ecee !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .speeds.is-opened .control .icon {
+  transform: rotate(-90deg);
+}
+.video .video-wrapper .video-controls .secondary-controls .menu-container .menu {
+  position: absolute !important;
+  display: none !important;
+  bottom: 100% !important;
+  right: 0 !important;
+  z-index: 10;
+  width: 120px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background-color: #282c2e !important;
+  list-style: none !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .menu-container.is-opened .menu {
+  display: block !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .menu-container .menu li {
+  margin: 0 !important;
+  font-size: 14px !important;
+  color: #e7ecee !important;
+  cursor: pointer;
+}
+.video .video-wrapper .video-controls .secondary-controls .menu-container .menu li::marker {
+  content: none;
+}
+.video .video-wrapper .video-controls .secondary-controls .menu-container .menu li .control {
+  display: block !important;
+  width: 100% !important;
+  padding: 8px 10px !important;
+  overflow: hidden;
+  text-align: left !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e7ecee !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .menu-container .menu li .control:hover,
+.video .video-wrapper .video-controls .secondary-controls .menu-container .menu li .control:focus {
+  background-color: #4f595d !important;
+  color: #fcfcfc !important;
+}
+.video
+  .video-wrapper
+  .video-controls
+  .secondary-controls
+  .menu-container
+  .menu
+  li.is-active
+  .control {
+  border-left: 2px solid #90d7f9 !important;
+  font-weight: 700 !important;
+  color: #90d7f9 !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .volume .volume-slider-container {
+  position: absolute !important;
+  display: none !important;
+  bottom: 40px !important;
+  right: 0 !important;
+  z-index: 10;
+  width: 41px !important;
+  height: 120px !important;
+  background-color: #282c2e !important;
+}
+.video
+  .video-wrapper
+  .video-controls
+  .secondary-controls
+  .volume.is-opened
+  .volume-slider-container {
+  display: block !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .volume .volume-slider {
+  position: relative !important;
+  box-sizing: border-box !important;
+  width: 5px !important;
+  height: 100px !important;
+  margin: 10px auto !important;
+  border: 1px solid #4f595d !important;
+  background: #4f595d !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .volume .volume-slider .ui-slider-handle {
+  position: absolute !important;
+  left: -5px !important;
+  box-sizing: border-box !important;
+  width: 13px !important;
+  height: 13px !important;
+  margin-bottom: -6px !important;
+  padding: 0 !important;
+  border: 1px solid #cb598d !important;
+  border-radius: 4px !important;
+  background: #cb598d !important;
+}
+.video .video-wrapper .video-controls .secondary-controls .volume .volume-slider .ui-slider-range {
+  position: absolute !important;
+  left: -1px !important;
+  bottom: -1px !important;
+  width: 100% !important;
+  border: 1px solid #8e3e63 !important;
+  background: #8e3e63 !important;
 }
 button.problem-action-btn {
   background-color: initial !important;
