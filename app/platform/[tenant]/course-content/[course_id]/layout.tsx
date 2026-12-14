@@ -78,7 +78,7 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { MONETIZATION_CLOSE_PAYLOAD, NAVBAR_COURSE_CONTROLS_ID } from '@/constants/global';
 import { config } from '@/lib/config';
-import { selectMentorAgentReady, selectMentorSpinnerHidden } from '@/features/mentor';
+import { selectMentorAgentReady } from '@/features/mentor';
 import { requestCourseAgentNewChat } from '@/utils/course-agent';
 import { findAssessmentMentorBlock } from '@/utils/assessment-mentor';
 import {
@@ -181,7 +181,6 @@ export default function CourseContentLayout({
   const currentTab = pathname?.split('/').filter(Boolean).pop();
   const activeTab = ROUTE_SEGMENT_TO_TAB[currentTab ?? ''] ?? DEFAULT_TAB;
   const dispatch = useDispatch();
-  const mentorSpinnerHidden = useSelector(selectMentorSpinnerHidden);
   const mentorAgentReady = useSelector(selectMentorAgentReady);
   const { setCourseMentor } = useChatState();
   const { metadata } = useTenantMetadata({ org: tenant });
@@ -306,9 +305,9 @@ export default function CourseContentLayout({
   // straight in assessment mode, and every other unit runs in learning mode.
   const isAssessmentUnit = currentTab === 'agent' && (assessmentMentor !== null || hasMentorXblock);
   const fullscreenToggleVisible = currentTab === 'agent';
-  // Only once the mentor has finished loading — before that there is no chat
-  // to reset, and the iframe isn't listening yet.
-  const newChatVisible = currentTab === 'agent' && mentorSpinnerHidden;
+  // Only once the mentor reports ready — before that there is no chat to
+  // reset, and the iframe isn't listening yet.
+  const newChatVisible = currentTab === 'agent' && mentorAgentReady;
   const unitMediaVisible =
     blockDetailsTab && getUnitMediaBlocks(courseBlockDetails?.blocks).length > 0;
 
@@ -394,14 +393,14 @@ export default function CourseContentLayout({
       currentTab !== 'agent' ||
       !unitId ||
       !unitName ||
-      !mentorSpinnerHidden ||
+      !mentorAgentReady ||
       unitLoadedScheduledRef.current
     ) {
       return;
     }
     unitLoadedScheduledRef.current = true;
     return notifyMentorOnceUnitLoaded(`Loaded "${unitName}"`, unitId);
-  }, [currentCourseInfo?.id, currentCourseInfo?.display_name, currentTab, mentorSpinnerHidden]);
+  }, [currentCourseInfo?.id, currentCourseInfo?.display_name, currentTab, mentorAgentReady]);
 
   const toggleModule = (moduleId: string) => {
     setExpandedModule(expandedModule === moduleId ? '' : moduleId);

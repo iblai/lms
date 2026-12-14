@@ -132,11 +132,15 @@ test.describe('Journey 42: Native Studio', () => {
     await expect(filters.getByRole('checkbox', { name: 'Courses' })).not.toBeChecked();
     await expect(filters.getByRole('checkbox', { name: 'Programs' })).toBeChecked();
     await expect(filters.getByRole('checkbox', { name: 'Programs' })).toBeDisabled();
-    if (await waitForCards(page)) {
-      await expect(cards(page).first()).toContainText(/program/i);
-    } else {
-      await expect(page.getByText('No programs yet.')).toBeVisible();
-    }
+    // The grid keeps showing the course cards, with no skeleton, until the
+    // programs search answers, so wait for the switch itself, not for any card.
+    await expect(
+      cards(page)
+        .filter({ hasText: /^program/i })
+        .first()
+        .or(page.getByText('No programs yet.')),
+    ).toBeVisible({ timeout: 120_000 });
+    await expect(cards(page).filter({ hasText: /^course/i })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Create Program' }).click();
     const dialog = page.getByRole('dialog');
