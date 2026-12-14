@@ -280,7 +280,9 @@ export async function redirectToAuthSpa(
       redirectTo: QUERY_PARAMS.REDIRECT_TO,
       tenant: QUERY_PARAMS.TENANT,
     },
-    redirectPathStorageKey: LOCAL_STORAGE_KEYS.REDIRECT_TO,
+    // Read back by /sso-login-complete, where the auth SPA returns (the native
+    // shell sends its callbacks there too), and by the legacy /sso-login.
+    redirectPathStorageKey: LOCALSTORAGE_KEYS.REDIRECT_PATH,
     hasNonExpiredAuthToken,
     isOffline: () => isOfflineServerOrigin() || (isTauriApp() && isTauriOfflineMode()),
     isNativeApp: () => isTauriApp(),
@@ -309,6 +311,9 @@ export function redirectToAuthSpaJoinTenant(
     targetUrl,
   )}`;
 
+  // The way back travels in the URL here. A path stored by a sign-in that was
+  // abandoned would outrank it on return.
+  window.localStorage.removeItem(LOCALSTORAGE_KEYS.REDIRECT_PATH);
   window.location.href = joinUrl;
 }
 
@@ -551,7 +556,7 @@ export const handleTenantSwitch = async (tenant: string, saveRedirect = false) =
 
   localStorage.setItem('tenant', tenant);
   if (saveRedirect) {
-    localStorage.setItem('redirect-to', currentPath);
+    localStorage.setItem(LOCALSTORAGE_KEYS.REDIRECT_PATH, currentPath);
   }
   window.location.href = `${url}?${param}`;
   setTimeout(() => {

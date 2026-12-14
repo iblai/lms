@@ -2,11 +2,14 @@
  * Shared monetization E2E helpers.
  *
  * Selectors are derived from the real `@iblai/web-containers` DOM so the
- * journey assertions match what the user sees in the browser. The same file
- * is mirrored byte-for-byte in mentorai's e2e/utils/ so the journey specs in
- * either consumer can run against identical helpers.
+ * journey assertions match what the user sees in the browser.
+ *
+ * The local app talks to the production backend, so every test that touches
+ * monetization registers `blockMonetizationWrites` first and mocks whatever it
+ * asserts on (access checks, checkout, Stripe status and onboarding, paywalls,
+ * billing analytics) with the route helpers at the bottom of this file.
  */
-import { Page, Locator, expect } from '@playwright/test';
+import { Page, Locator, Request, Route, expect } from '@playwright/test';
 
 // Both Page and Locator expose the by*-style queries we use here, so this
 // lets helpers accept either without resorting to `any`.
@@ -134,7 +137,146 @@ export async function locateMonetizationBasePathInput(scope: Scope): Promise<Loc
   return label.locator('xpath=ancestor::*[1]//input').first();
 }
 
-// ── Consumer-side PaywallModal + access-check route mocking ────────────────
+// ── Safety net and Stripe Checkout stub ─────────────────────────────────────
+
+/**
+ * Writes no monetization test may let reach the production backend: billing
+ * (paywalls, prices, checkout, subscriptions), Stripe (Connect onboarding, the
+ * legacy edX checkout session, plan changes) and the course and program
+ * enrollments a purchase button falls back to.
+ */
+const MONETIZATION_WRITES =
+  /\/api\/billing\/|\/stripe\/|\/api\/enrollment\/v1\/enrollment|\/api\/catalog\/enrollment\//;
+
+/**
+ * Abort every write to `MONETIZATION_WRITES`; GETs go on to the next route or
+ * the network. Register it before any other route in the test: Playwright
+ * tries the newest matching route first, so the mocks registered after it
+ * still answer, and whatever they pass on with `route.fallback()` lands here.
+ */
+export async function blockMonetizationWrites(page: Page): Promise<void> {
+  await page.route(MONETIZATION_WRITES, async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fallback();
+      return;
+    }
+    await route.abort();
+  });
+}
+
+/** Where the mocked checkout sends the buyer; `stubStripeCheckout` serves it. */
+export const STRIPE_CHECKOUT_URL = 'https://checkout.stripe.com/c/pay/cs_test_e2e';
+
+/** The heading of the page standing in for Stripe Checkout. */
+export const STRIPE_CHECKOUT_STUB_HEADING = 'Stripe Checkout (e2e stub)';
+
+/** Serve a tiny page for anything on checkout.stripe.com, so no test can open the real one. */
+export async function stubStripeCheckout(page: Page): Promise<void> {
+  await page.route('https://checkout.stripe.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<!doctype html><title>${STRIPE_CHECKOUT_STUB_HEADING}</title><h1>${STRIPE_CHECKOUT_STUB_HEADING}</h1>`,
+    }),
+  );
+}
+
+/** Answer GETs to `path` with `reply(request)`; any other method passes on to the safety net. */
+async function answerGets(
+  page: Page,
+  path: RegExp,
+  reply: (request: Request) => unknown,
+): Promise<void> {
+  await page.route(path, async (route) => {
+    const request = route.request();
+    if (request.method() !== 'GET') {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(reply(request)),
+    });
+  });
+}
+
+// ── What the app has stored ─────────────────────────────────────────────────
+
+/**
+ * Whether the tenant sells items, read the way the app's `canMonetize`
+ * (utils/localstorage.ts) reads it: `current_tenant.enable_monetization`, else
+ * the entry with the same key in `tenants`. Call it once the app shell is up,
+ * so the TenantProvider has refreshed what the saved sign-in carried.
+ */
+export async function isMonetizationEnabled(page: Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const read = (key: string) => {
+      try {
+        return JSON.parse(localStorage.getItem(key) || 'null');
+      } catch {
+        return null;
+      }
+    };
+    const current = read('current_tenant');
+    if (!current) return false;
+    if (current.enable_monetization) return true;
+    const tenants = read('tenants');
+    return (
+      Array.isArray(tenants) &&
+      !!tenants.find((tenant) => tenant?.key === current.key)?.enable_monetization
+    );
+  });
+}
+
+/** The signed-in user's email as the app stores it (`userData.user_email`), or null. */
+export async function readOwnEmail(page: Page): Promise<string | null> {
+  return page.evaluate(() => {
+    try {
+      const email = JSON.parse(localStorage.getItem('userData') || 'null')?.user_email;
+      return typeof email === 'string' && email ? email : null;
+    } catch {
+      return null;
+    }
+  });
+}
+
+// ── Buyer: access checks and the plan picker ────────────────────────────────
+
+/** The item a billing request is about. */
+export type BillingItem = { platformKey: string; itemType: string; itemId: string };
+
+const decodeSegment = (segment: string): string => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+};
+
+/**
+ * Read the item off a billing URL, `/api/billing/platforms/<key>/items/<type>/<id>/…`
+ * or the unscoped `/api/billing/access-check/<type>/<id>/?platform_key=<key>`.
+ * Course and program ids hold `:` and `+` and may arrive encoded, so every
+ * segment is matched with `[^/]+` and decoded.
+ */
+export function billingItem(url: string): BillingItem {
+  const { pathname, searchParams } = new URL(url);
+  const scoped = pathname.match(/\/platforms\/([^/]+)\/items\/([^/]+)\/([^/]+)\//);
+  if (scoped) {
+    return {
+      platformKey: decodeSegment(scoped[1]),
+      itemType: decodeSegment(scoped[2]),
+      itemId: decodeSegment(scoped[3]),
+    };
+  }
+  const unscoped = pathname.match(/\/access-check\/([^/]+)\/([^/]+)/);
+  return {
+    platformKey: searchParams.get('platform_key') ?? '',
+    itemType: unscoped ? decodeSegment(unscoped[1]) : '',
+    itemId: unscoped ? decodeSegment(unscoped[2]) : '',
+  };
+}
 
 /**
  * Build a canonical 402 AccessCheckResponse for a `program` / `course` / `mentor`
@@ -147,14 +289,29 @@ export function makeAccessDeniedResponse(args: {
   itemName?: string;
   priceAmount?: string;
   currency?: string;
+  /** Replaces the single one-time price; `[]` is a paywall with nothing to buy. */
+  prices?: unknown[];
 }) {
+  const prices = args.prices ?? [
+    {
+      id: 'price-test',
+      name: 'Full Access',
+      description: null,
+      amount: args.priceAmount ?? '10.00',
+      currency: args.currency ?? 'usd',
+      interval: 'one_time',
+      features: ['Test feature'],
+      remark: '',
+      sort_order: 0,
+    },
+  ];
   return {
     has_access: false,
     item_type: args.itemType,
     item_id: args.itemId,
     reason: 'no_subscription',
     requires_payment: true,
-    pricing_available: true,
+    pricing_available: prices.length > 0,
     pricing: {
       item_name: args.itemName ?? 'Premium Item',
       item_id: args.itemId,
@@ -163,21 +320,63 @@ export function makeAccessDeniedResponse(args: {
       is_paywalled: true,
       allow_free_tier: false,
       trial_period_days: 0,
-      prices: [
-        {
-          id: 'price-test',
-          name: 'Full Access',
-          description: null,
-          amount: args.priceAmount ?? '10.00',
-          currency: args.currency ?? 'usd',
-          interval: 'one_time',
-          features: ['Test feature'],
-          remark: '',
-          sort_order: 0,
-        },
-      ],
+      prices,
     },
     subscription: null,
+  };
+}
+
+/** A 200 AccessCheckResponse: the viewer may use the item (`reason` as billing words it). */
+export function makeAccessGrantedResponse(args: {
+  itemType: string;
+  itemId: string;
+  reason?: string;
+}) {
+  return {
+    has_access: true,
+    item_type: args.itemType,
+    item_id: args.itemId,
+    reason: args.reason ?? 'creator',
+    requires_payment: false,
+    pricing_available: false,
+    pricing: null,
+    subscription: null,
+  };
+}
+
+/**
+ * A fixed body, or one built from the item the request asks about, so the
+ * reply names the real course or program (the plan picker checks out the
+ * `item_id` it is given). A builder returns null to pass the request on.
+ */
+export type ItemReply<T> = T | ((item: BillingItem) => T | null);
+
+const isBuilder = <T>(reply: ItemReply<T>): reply is (item: BillingItem) => T | null =>
+  typeof reply === 'function';
+
+// Covers both scoped (`/api/billing/platforms/<key>/items/.../access-check/`)
+// and unscoped (`/api/billing/access-check/<type>/<id>/`) endpoints.
+const ACCESS_CHECK_PATTERN =
+  /\/api\/billing\/(platforms\/[^/]+\/items\/[^/]+\/[^/]+\/access-check\/?|access-check\/[^/]+\/[^/]+\/?)/;
+
+async function mockAccessCheck(
+  page: Page,
+  status: number,
+  body: ItemReply<object>,
+): Promise<() => Promise<void>> {
+  const handler = async (route: Route) => {
+    const request = route.request();
+    const reply =
+      request.method() !== 'GET' ? null : isBuilder(body) ? body(billingItem(request.url())) : body;
+    if (!reply) {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(reply) });
+  };
+  await page.route(ACCESS_CHECK_PATTERN, handler);
+  return async () => {
+    await page.unroute(ACCESS_CHECK_PATTERN, handler);
   };
 }
 
@@ -190,33 +389,277 @@ export function makeAccessDeniedResponse(args: {
  */
 export async function mockAccessCheck402(
   page: Page,
-  body: ReturnType<typeof makeAccessDeniedResponse>,
+  body: ItemReply<ReturnType<typeof makeAccessDeniedResponse>>,
 ): Promise<() => Promise<void>> {
-  // Covers both scoped (`/api/billing/platforms/<key>/items/.../access-check/`)
-  // and unscoped (`/api/billing/access-check/<type>/<id>/`) endpoints.
-  const pattern =
-    /\/api\/billing\/(platforms\/[^/]+\/items\/[^/]+\/[^/]+\/access-check\/?|access-check\/[^/]+\/[^/]+\/?)/;
-  await page.route(pattern, async (route) => {
-    await route.fulfill({
-      status: 402,
-      contentType: 'application/json',
-      body: JSON.stringify(body),
-    });
-  });
-  return async () => {
-    await page.unroute(pattern);
-  };
+  return mockAccessCheck(page, 402, body);
+}
+
+/** Mock the access checks as granted (200). Returns a teardown function that removes the route. */
+export async function mockAccessCheck200(
+  page: Page,
+  body: ItemReply<ReturnType<typeof makeAccessGrantedResponse>>,
+): Promise<void> {
+  await mockAccessCheck(page, 200, body);
 }
 
 /**
- * Find the consumer-side PaywallModal. The modal renders a dialog with the
- * pricing item name and at least one price button (Subscribe / Buy / Unlock).
+ * Answer the access checks as a subscriber's, for `itemType` only when given,
+ * so no plan picker covers the page. The returned list records each item checked.
  */
-export async function findPaywallModal(page: Page): Promise<Locator | null> {
-  const modal = page
+export async function grantAccess(page: Page, itemType?: string): Promise<BillingItem[]> {
+  const checked: BillingItem[] = [];
+  await mockAccessCheck200(page, (item) => {
+    if (itemType && item.itemType !== itemType) return null;
+    checked.push(item);
+    return makeAccessGrantedResponse({
+      itemType: item.itemType,
+      itemId: item.itemId,
+      reason: 'active',
+    });
+  });
+  return checked;
+}
+
+/** The buyer's plan picker (the SDK's PaywallModal): the dialog with a Pay button. */
+export function paywallModal(page: Page): Locator {
+  return page
     .getByRole('dialog')
-    .filter({ hasText: /full access|subscribe|buy now|unlock|monthly|one[- ]time/i })
-    .first();
-  if (!(await modal.isVisible({ timeout: 10_000 }).catch(() => false))) return null;
+    .filter({ has: page.getByRole('button', { name: /^(?:Pay|Redirecting\.\.\.)$/ }) });
+}
+
+/** Wait for the plan picker to open and return it. */
+export async function findPaywallModal(page: Page, timeout = 30_000): Promise<Locator> {
+  const modal = paywallModal(page);
+  await expect(modal, 'the plan picker opens').toBeVisible({ timeout });
   return modal;
+}
+
+// ── Buyer: checkout ─────────────────────────────────────────────────────────
+
+/** An item's checkout (the guest `checkout-guest/` excluded). */
+const CHECKOUT_PATH = /\/api\/billing\/platforms\/[^/]+\/items\/[^/]+\/[^/]+\/checkout\/?(?:\?|$)/;
+
+export type MockReply = { status: number; body: unknown };
+
+/** Billing's answer to a started checkout, pointing at the stubbed Stripe page. */
+export const CHECKOUT_STARTED: MockReply = {
+  status: 200,
+  body: { checkout_url: STRIPE_CHECKOUT_URL, session_id: 'cs_test_e2e' },
+};
+
+/**
+ * Answer item checkout POSTs with `replies` in turn (the last one repeats) and
+ * collect the requests the page sent, oldest first.
+ */
+export async function mockCheckout(page: Page, replies: MockReply[]): Promise<Request[]> {
+  const requests: Request[] = [];
+  await page.route(CHECKOUT_PATH, async (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST') {
+      await route.fallback();
+      return;
+    }
+    requests.push(request);
+    const { status, body } = replies[Math.min(requests.length, replies.length) - 1];
+    await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
+  });
+  return requests;
+}
+
+// ── Seller: Stripe Connect, paywall and prices ──────────────────────────────
+
+const STRIPE_STATUS_PATH = /\/stripe\/connect\/status\/?(?:\?|$)/;
+export const STRIPE_ONBOARD_PATH = /\/stripe\/connect\/onboard\/?(?:\?|$)/;
+
+/** The organization's Stripe Connect status, as `…/stripe/connect/status/` reports it. */
+export type StripeStatus = {
+  has_account: boolean;
+  account_id: string;
+  onboarding_complete: boolean;
+  charges_enabled: boolean;
+  payouts_enabled: boolean;
+  is_ready_for_payments: boolean;
+  is_owner: boolean;
+  commission_percent: { mentor: number; course: number };
+};
+
+/** No Stripe account yet, seen by the organization's owner (`is_owner: false` for another seller). */
+export const STRIPE_NOT_CONNECTED: StripeStatus = {
+  has_account: false,
+  account_id: '',
+  onboarding_complete: false,
+  charges_enabled: false,
+  payouts_enabled: false,
+  is_ready_for_payments: false,
+  is_owner: true,
+  commission_percent: { mentor: 0, course: 0 },
+};
+
+/** A Stripe account that takes payments. */
+export const STRIPE_READY: StripeStatus = {
+  ...STRIPE_NOT_CONNECTED,
+  has_account: true,
+  account_id: 'acct_e2e',
+  onboarding_complete: true,
+  charges_enabled: true,
+  payouts_enabled: true,
+  is_ready_for_payments: true,
+};
+
+/** Answer the status GET with `status`, or with what `status()` returns at that moment. */
+export async function mockStripeStatus(
+  page: Page,
+  status: StripeStatus | (() => StripeStatus),
+): Promise<void> {
+  await answerGets(page, STRIPE_STATUS_PATH, () =>
+    typeof status === 'function' ? status() : status,
+  );
+}
+
+/**
+ * Answer the onboarding POST the way a finished Stripe onboarding ends: straight
+ * back at the `return_url` the page sent. Returns the requests, oldest first.
+ */
+export async function mockStripeOnboarding(page: Page): Promise<Request[]> {
+  const requests: Request[] = [];
+  await page.route(STRIPE_ONBOARD_PATH, async (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST') {
+      await route.fallback();
+      return;
+    }
+    requests.push(request);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        account_id: 'acct_e2e',
+        onboarding_url: request.postDataJSON()?.return_url,
+      }),
+    });
+  });
+  return requests;
+}
+
+/**
+ * An item nobody has priced: its paywall GET answers the empty configuration
+ * billing returns for an unconfigured item (named from the URL) and its price
+ * list is empty. Saving anything still falls to the safety net.
+ */
+export async function mockUnpricedPaywall(page: Page): Promise<void> {
+  await answerGets(
+    page,
+    /\/api\/billing\/platforms\/[^/]+\/items\/[^/]+\/[^/]+\/paywall\/?(?:\?|$)/,
+    (request) => {
+      const { itemType, itemId } = billingItem(request.url());
+      return {
+        unique_id: '',
+        item_type: itemType,
+        item_id: itemId,
+        item_name: '',
+        is_enabled: false,
+        allow_free_tier: false,
+        trial_period_days: 0,
+        grandfathering_strategy: '',
+        stripe_product_id: null,
+        paywall_enabled_at: null,
+        prices: [],
+      };
+    },
+  );
+  await answerGets(
+    page,
+    /\/api\/billing\/platforms\/[^/]+\/items\/[^/]+\/[^/]+\/paywall\/prices\/?(?:\?|$)/,
+    () => [],
+  );
+}
+
+// ── Seller: billing analytics ───────────────────────────────────────────────
+
+/** The item the mocked billing analytics report on. */
+export const ANALYTICS_ITEM_NAME = 'E2E Monetization Course';
+
+/**
+ * Billing figures for Analytics › Monetization: $120.50 from 3 sales, one
+ * paywall with an active $10 price and one active subscriber, both on
+ * `ANALYTICS_ITEM_NAME`.
+ */
+export async function mockMonetizationAnalytics(page: Page): Promise<void> {
+  const item = {
+    item_type: 'course',
+    item_id: 'course-v1:e2e+monetization+2026',
+    item_name: ANALYTICS_ITEM_NAME,
+  };
+  const onePage = (results: unknown[]) => ({
+    count: results.length,
+    next_page: null,
+    previous_page: null,
+    results,
+  });
+  await answerGets(page, /\/api\/billing\/platforms\/[^/]+\/revenue\/?(?:\?|$)/, () => ({
+    sales_volume: 120.5,
+    sales_count: 3,
+    currency: 'usd',
+  }));
+  await answerGets(page, /\/api\/billing\/platforms\/[^/]+\/paywalls\/?(?:\?|$)/, () =>
+    onePage([
+      {
+        unique_id: 'paywall_e2e',
+        ...item,
+        is_enabled: true,
+        allow_free_tier: false,
+        trial_period_days: 0,
+        grandfathering_strategy: 'require_subscription',
+        stripe_product_id: null,
+        paywall_enabled_at: '2026-12-01T10:00:00Z',
+        prices: [
+          {
+            id: 'price_e2e',
+            name: 'Full Access',
+            description: '',
+            amount: 10,
+            currency: 'usd',
+            interval: 'one_time',
+            is_active: true,
+            features: [],
+            sort_order: 0,
+            stripe_price_id: 'price_e2e',
+          },
+        ],
+      },
+    ]),
+  );
+  await answerGets(page, /\/api\/billing\/platforms\/[^/]+\/subscribers\/?(?:\?|$)/, () =>
+    onePage([
+      {
+        unique_id: 'sub_e2e',
+        username: 'e2e-buyer',
+        email: 'buyer@example.com',
+        ...item,
+        status: 'active',
+        price: {
+          id: 'price_e2e',
+          name: 'Full Access',
+          description: '',
+          amount: '10.00',
+          currency: 'usd',
+          interval: 'one_time',
+          stripe_price_id: 'price_e2e',
+          is_active: true,
+        },
+        current_period_end: null,
+        cancel_at_period_end: false,
+        is_grandfathered: false,
+        created_at: '2026-12-01T10:00:00Z',
+        user: null,
+      },
+    ]),
+  );
+}
+
+// ── Toasts ──────────────────────────────────────────────────────────────────
+
+/** A sonner toast holding `text`. */
+export function toastWith(page: Page, text: string | RegExp): Locator {
+  return page.locator('[data-sonner-toast]').filter({ hasText: text });
 }

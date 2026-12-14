@@ -63,8 +63,37 @@ describe('TenantRedirect', () => {
   it('redirects to the auth SPA when no tenant is known', () => {
     vi.mocked(getTenant).mockReturnValue('');
     render(<TenantRedirect />);
-    expect(redirectToAuthSpa).toHaveBeenCalled();
+    expect(redirectToAuthSpa).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(redirectToAuthSpa).mock.calls[0][1]).toBeUndefined();
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('signs a buyer back from billing in to the organization the return URL names', () => {
+    vi.mocked(getTenant).mockReturnValue('');
+    mockPathname = '/courses/course-v1:acme+C1+2026';
+    setLocation('?email=buyer%40example.com&platform_key=babatunde&subscription_id=sub_123');
+    render(<TenantRedirect />);
+    expect(redirectToAuthSpa).toHaveBeenCalledWith(undefined, 'babatunde');
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('names no organization when the platform_key is empty', () => {
+    vi.mocked(getTenant).mockReturnValue('');
+    setLocation('?platform_key=');
+    render(<TenantRedirect />);
+    expect(redirectToAuthSpa).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(redirectToAuthSpa).mock.calls[0][1]).toBeUndefined();
+  });
+
+  it('keeps the stored organization when there is one, whatever the URL names', () => {
+    vi.mocked(getTenant).mockReturnValue('test-tenant');
+    mockPathname = '/courses/abc';
+    setLocation('?platform_key=babatunde');
+    render(<TenantRedirect />);
+    expect(mockReplace).toHaveBeenCalledWith(
+      '/platform/test-tenant/courses/abc?platform_key=babatunde',
+    );
+    expect(redirectToAuthSpa).not.toHaveBeenCalled();
   });
 
   it('falls back to a hard navigation when router.replace throws', () => {

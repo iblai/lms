@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import type { Tenant } from '@iblai/iblai-js/web-utils';
 
 // Mock StorageService from iblai-js
 vi.mock('@iblai/iblai-js/data-layer', () => ({
@@ -69,6 +70,17 @@ const mockLocalStorage = {
 };
 
 vi.stubGlobal('localStorage', mockLocalStorage);
+
+// Runs `fn` as a server render would, with no window.
+const withoutWindow = (fn: () => void) => {
+  const realWindow = window;
+  vi.stubGlobal('window', undefined);
+  try {
+    fn();
+  } finally {
+    vi.stubGlobal('window', realWindow);
+  }
+};
 
 import {
   LocalStorageService,
@@ -160,11 +172,9 @@ describe('getLocalStorageItem', () => {
   });
 
   it('returns null when window is undefined (SSR)', () => {
-    // We can't actually undefine window in jsdom, but we verify the function handles it
-    // by just calling normally
     mockLocalStorage.getItem.mockReturnValue(null);
-    const result = getLocalStorageItem('ssr-key');
-    expect(result).toBeNull();
+    withoutWindow(() => expect(getLocalStorageItem('ssr-key')).toBeNull());
+    expect(mockLocalStorage.getItem).not.toHaveBeenCalled();
   });
 });
 
@@ -200,6 +210,11 @@ describe('setLocalStorageItem', () => {
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
   });
+
+  it('does nothing when window is undefined (SSR)', () => {
+    withoutWindow(() => setLocalStorageItem('key', 'value'));
+    expect(mockLocalStorage.setItem).not.toHaveBeenCalled();
+  });
 });
 
 describe('removeLocalStorageItem', () => {
@@ -220,6 +235,11 @@ describe('removeLocalStorageItem', () => {
     expect(() => removeLocalStorageItem('bad-key')).not.toThrow();
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();
+  });
+
+  it('does nothing when window is undefined (SSR)', () => {
+    withoutWindow(() => removeLocalStorageItem('key'));
+    expect(mockLocalStorage.removeItem).not.toHaveBeenCalled();
   });
 });
 
@@ -464,6 +484,21 @@ describe('saveUserTokens', () => {
     saveUserTokens(tokenResponse);
     expect(mockLocalStorage.setItem).toHaveBeenCalledTimes(4);
   });
+
+  it('does nothing when window is undefined (SSR)', () => {
+    withoutWindow(() => saveUserTokens(tokenResponse));
+    expect(mockLocalStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it('logs, without throwing, when localStorage refuses the tokens', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockLocalStorage.setItem.mockImplementationOnce(() => {
+      throw new Error('QuotaExceededError');
+    });
+    expect(() => saveUserTokens(tokenResponse)).not.toThrow();
+    expect(consoleSpy).toHaveBeenCalledWith('Error setting localStorage:', expect.any(Error));
+    consoleSpy.mockRestore();
+  });
 });
 
 describe('canMonetize', () => {
@@ -488,6 +523,33 @@ describe('canMonetize', () => {
     const current = { key: 't1', enable_monetization: false } as any;
     const all = [{ key: 't1', enable_monetization: false }] as any;
     expect(canMonetize(current, all)).toBe(false);
+  });
+
+  it('returns false, without throwing, when there is no current tenant', () => {
+    // Not even a tenant listed without a key passes for the missing one.
+    const all = [{ key: 't1', enable_monetization: true }, { enable_monetization: true }] as any;
+    expect(canMonetize(null, all)).toBe(false);
+    expect(canMonetize(undefined, all)).toBe(false);
+  });
+
+  // Storage hands back `undefined` for a stored "undefined" and the raw text
+  // for a stored "null", and layouts pass that list on unchecked.
+  it('treats a missing tenant list as empty, without throwing', () => {
+    const current = { key: 't1', enable_monetization: false } as Tenant;
+    expect(canMonetize(current, undefined)).toBe(false);
+    expect(canMonetize(current, null)).toBe(false);
+  });
+
+  it('treats a tenant list stored as text as empty, without throwing', () => {
+    const current = { key: 't1', enable_monetization: false } as Tenant;
+    expect(canMonetize(current, 'null')).toBe(false);
+    expect(canMonetize(current, '[{"key":"t1","enable_monetization":true}]')).toBe(false);
+  });
+
+  it('still answers from the current tenant when the list is not a list', () => {
+    const current = { key: 't1', enable_monetization: true } as Tenant;
+    expect(canMonetize(current, 'null')).toBe(true);
+    expect(canMonetize(current, undefined)).toBe(true);
   });
 });
 

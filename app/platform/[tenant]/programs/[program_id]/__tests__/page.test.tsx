@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import '@testing-library/jest-dom';
+import type { ItemMonetizationProps } from '@iblai/iblai-js/web-containers';
 
 const mockLearnerMode = vi.hoisted(() => ({ isInstructorMode: true, toggleLearnerMode: vi.fn() }));
 vi.mock('@/hooks/use-learner-mode', () => ({ useLearnerMode: () => mockLearnerMode }));
@@ -12,13 +13,22 @@ vi.mock('next/image', () => ({
 }));
 
 const mockPush = vi.fn();
+const mockReplace = vi.fn();
 const mockParams = vi.hoisted(() => ({ program_id: 'prog-1' }));
-const searchParamsState = vi.hoisted(() => ({ triggerCta: null as string | null }));
+const searchParamsState = vi.hoisted(() => ({
+  triggerCta: null as string | null,
+  subscriptionId: null as string | null,
+}));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace }),
   useParams: () => mockParams,
   useSearchParams: () => ({
-    get: (key: string) => (key === 'trigger_cta' ? searchParamsState.triggerCta : null),
+    get: (key: string) =>
+      key === 'trigger_cta'
+        ? searchParamsState.triggerCta
+        : key === 'subscription_id'
+          ? searchParamsState.subscriptionId
+          : null,
   }),
 }));
 
@@ -75,20 +85,46 @@ vi.mock('@/lib/config', () => ({
   config: {
     urls: {
       lms: vi.fn(() => 'https://lms.example.com'),
+      auth: vi.fn(() => 'https://auth.example.com'),
     },
   },
+}));
+
+const canSellItemsState = vi.hoisted(() => ({ value: true }));
+vi.mock('@/hooks/use-can-sell-items', () => ({ useCanSellItems: () => canSellItemsState.value }));
+
+const stripeReturnState = vi.hoisted(() => ({ value: false }));
+vi.mock('@iblai/iblai-js/web-containers', () => ({
+  ItemMonetization: ({
+    platformKey,
+    authURL,
+    itemType,
+    itemId,
+    itemName,
+  }: ItemMonetizationProps) => (
+    <div data-testid="item-monetization">
+      {`${platformKey}|${authURL}|${itemType}|${itemId}|${itemName}`}
+    </div>
+  ),
+  isStripeConnectReturn: () => stripeReturnState.value,
 }));
 
 const isAdminState = vi.hoisted(() => ({ value: true }));
 const currentTenantState = vi.hoisted(() => ({
   value: { key: 'main', enable_monetization: true } as any,
 }));
-const canMonetizeState = vi.hoisted(() => ({ value: true }));
+const canMonetizeState = vi.hoisted(() => ({ value: true, throws: false }));
 vi.mock('@/utils/localstorage', () => ({
   useIsAdmin: () => isAdminState.value,
   useCurrentTenant: () => ({ currentTenant: currentTenantState.value }),
   useUserTenants: () => ({ userTenants: [{ key: 'main' }] }),
-  canMonetize: vi.fn(() => canMonetizeState.value),
+  canMonetize: vi.fn(() => {
+    if (canMonetizeState.throws) {
+      // Stands in for anything unexpected going wrong inside the check.
+      throw new TypeError("Cannot read properties of null (reading 'key')");
+    }
+    return canMonetizeState.value;
+  }),
 }));
 
 const mockHandleSearch = vi.fn();
@@ -161,8 +197,8 @@ vi.mock('@/components/ui/switch', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, defaultValue, ...rest }: any) => (
-    <div data-default={defaultValue} {...rest}>
+  Tabs: ({ children, value, 'data-testid': testId }: any) => (
+    <div data-testid={testId} data-active={value}>
       {children}
     </div>
   ),
@@ -219,6 +255,7 @@ vi.mock('dayjs', () => {
 import ProgramDetailPage from '../page';
 import { toast } from 'sonner';
 import { useGetProgramMetadataQuery, useGetStudioProgramQuery } from '@/services/studio';
+import { canMonetize } from '@/utils/localstorage';
 
 const programFixture = {
   program_id: 'prog-1',
@@ -280,8 +317,15 @@ describe('ProgramDetailPage', () => {
     enrollmentMutationState.isSuccess = false;
     updateMutationState.isLoading = false;
     isAdminState.value = true;
+    currentTenantState.value = { key: 'main', enable_monetization: true };
     canMonetizeState.value = true;
+    canMonetizeState.throws = false;
+    canSellItemsState.value = true;
+    stripeReturnState.value = false;
+    mockLearnerMode.isInstructorMode = true;
+    mockParams.program_id = 'prog-1';
     searchParamsState.triggerCta = null;
+    searchParamsState.subscriptionId = null;
     programMetadataState.data = undefined;
     programMetadataState.isLoading = false;
     programMetadataState.refetch = vi.fn();
@@ -340,6 +384,69 @@ describe('ProgramDetailPage', () => {
     expect(screen.queryByTestId('settings-tab-content')).not.toBeInTheDocument();
   });
 
+  describe('Monetization tab', () => {
+    it('lets sellers monetize this program by its key, after Settings', async () => {
+      await renderPage();
+      const tabs = within(screen.getByTestId('program-tabs-list')).getAllByRole('button');
+      expect(tabs.map((tab) => tab.textContent)).toEqual([
+        'About',
+        'Courses',
+        'Settings',
+        'Monetization',
+      ]);
+      expect(screen.getByTestId('item-monetization')).toHaveTextContent(
+        'test-tenant|https://auth.example.com|program|prog-key|Sample Program',
+      );
+    });
+
+    it('is kept from admins who may not sell', async () => {
+      canSellItemsState.value = false;
+      await renderPage();
+      expect(screen.getByTestId('settings-tab')).toBeInTheDocument();
+      expect(screen.queryByTestId('monetization-tab')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('item-monetization')).not.toBeInTheDocument();
+    });
+
+    it('is kept from learners and from admins in learner mode', async () => {
+      isAdminState.value = false;
+      const { unmount } = await renderPage();
+      expect(screen.queryByTestId('monetization-tab')).not.toBeInTheDocument();
+      unmount();
+
+      isAdminState.value = true;
+      mockLearnerMode.isInstructorMode = false;
+      await renderPage();
+      expect(screen.queryByTestId('monetization-tab')).not.toBeInTheDocument();
+    });
+
+    it('is kept from programs of another tenant and programs without a key', async () => {
+      setSearchToReturnProgram({ platform_key: 'other-tenant' });
+      const { unmount } = await renderPage();
+      expect(screen.queryByTestId('monetization-tab')).not.toBeInTheDocument();
+      unmount();
+
+      setSearchToReturnProgram({ program_key: undefined });
+      await renderPage();
+      expect(screen.getByTestId('settings-tab')).toBeInTheDocument();
+      expect(screen.queryByTestId('monetization-tab')).not.toBeInTheDocument();
+    });
+
+    it('opens on Monetization when Stripe brings the seller back from its setup', async () => {
+      stripeReturnState.value = true;
+      await renderPage();
+      await waitFor(() =>
+        expect(screen.getByTestId('program-tabs')).toHaveAttribute('data-active', 'monetization'),
+      );
+    });
+
+    it('stays on About after a Stripe return for viewers without the tab', async () => {
+      stripeReturnState.value = true;
+      canSellItemsState.value = false;
+      await renderPage();
+      expect(screen.getByTestId('program-tabs')).toHaveAttribute('data-active', 'about');
+    });
+  });
+
   it('shows the About section to learners above the course list', async () => {
     isAdminState.value = false;
     setSearchToReturnProgram({
@@ -390,7 +497,7 @@ describe('ProgramDetailPage', () => {
     const hero = screen.getByTestId('program-hero');
     expect(within(hero).getByTestId('program-hero-title')).toHaveTextContent('Sample Program');
     expect(hero).toHaveTextContent('Program · Data Science');
-    expect(within(hero).getByTestId('program-page-cta')).toBeInTheDocument();
+    expect(await within(hero).findByTestId('program-page-cta')).toBeInTheDocument();
     expect(hero).toHaveTextContent('Enroll by Jan 1, 2026');
   });
 
@@ -627,7 +734,15 @@ describe('ProgramDetailPage', () => {
   });
 
   it('dispatches setDisplayMonetizationCheckoutModal when Purchase Now is clicked', async () => {
-    mockCheckAccess.mockResolvedValue({ data: { has_access: false, pricing: { amount: 99 } } });
+    mockCheckAccess.mockResolvedValue({
+      data: {
+        has_access: false,
+        pricing: {
+          item_name: 'Sample Program',
+          prices: [{ id: 'p1', amount: '99', currency: 'usd', interval: 'one_time' }],
+        },
+      },
+    });
     await renderPage();
     const cta = await screen.findByTestId('program-page-cta');
     fireEvent.click(cta);
@@ -649,7 +764,226 @@ describe('ProgramDetailPage', () => {
   it('handles checkAccess exception without crashing', async () => {
     mockCheckAccess.mockRejectedValue(new Error('access error'));
     await renderPage();
-    expect(screen.getByTestId('program-page-cta')).toBeInTheDocument();
+    expect(await screen.findByTestId('program-page-cta')).toBeInTheDocument();
+  });
+
+  it('says the program cannot be bought when the access check has no plan', async () => {
+    mockCheckAccess.mockResolvedValue({ data: { has_access: false, pricing: null } });
+    await renderPage();
+    const cta = await screen.findByTestId('program-page-cta');
+    await waitFor(() => expect(cta).toHaveTextContent('Purchase Now'));
+    fireEvent.click(cta);
+    expect(toast.error).toHaveBeenCalledWith("This isn't available to buy right now.");
+    expect(mockDispatch).not.toHaveBeenCalledWith({
+      type: 'setDisplayMonetizationCheckoutModal',
+      payload: true,
+    });
+  });
+
+  it('offers no Enroll before the access check answers, so a paid program is never free', async () => {
+    let answerAccess: (value: unknown) => void = () => {};
+    mockCheckAccess.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerAccess = resolve;
+        }),
+    );
+    await renderPage();
+    await waitFor(() => expect(mockCheckAccess).toHaveBeenCalled());
+    await waitFor(() => expect(mockGetUserEnrolledPrograms).toHaveBeenCalled());
+    expect(screen.queryByTestId('program-page-cta')).not.toBeInTheDocument();
+    // The course page's skeleton holds the button's place, so nothing pops in.
+    expect(
+      within(screen.getByTestId('program-hero')).getByTestId('program-page-cta-loading'),
+    ).toBeInTheDocument();
+
+    await act(async () => answerAccess({ data: { has_access: false } }));
+    expect(screen.getByTestId('program-page-cta')).toHaveTextContent('Purchase Now');
+    expect(screen.queryByTestId('program-page-cta-loading')).not.toBeInTheDocument();
+  });
+
+  it('keeps holding the place while the enrollment status is still loading, so Enroll never pops in', async () => {
+    let answerAccess: (value: unknown) => void = () => {};
+    mockCheckAccess.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerAccess = resolve;
+        }),
+    );
+    let answerEnrollment: (value: unknown) => void = () => {};
+    mockGetUserEnrolledPrograms.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerEnrollment = resolve;
+        }),
+    );
+    await renderPage();
+    await waitFor(() => expect(mockCheckAccess).toHaveBeenCalled());
+
+    // Enroll is allowed, but whether the learner is enrolled already is not known yet.
+    await act(async () => answerAccess({ data: { has_access: true } }));
+    expect(screen.queryByTestId('program-page-cta')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('program-hero')).getByTestId('program-page-cta-loading'),
+    ).toBeInTheDocument();
+
+    await act(async () => answerEnrollment({ data: [] }));
+    expect(screen.getByTestId('program-page-cta')).toHaveTextContent('Enroll Now');
+    expect(screen.queryByTestId('program-page-cta-loading')).not.toBeInTheDocument();
+  });
+
+  it('never flashes Enroll for an enrolled learner back within the cache window', async () => {
+    // A return visit: RTK refetches the enrollments it holds without reporting
+    // loading (the mocked query state says isLoading: false).
+    let answerEnrollment: (value: unknown) => void = () => {};
+    mockGetUserEnrolledPrograms.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerEnrollment = resolve;
+        }),
+    );
+    await renderPage();
+    await waitFor(() => expect(mockCheckAccess).toHaveBeenCalled());
+    await waitFor(() => expect(mockGetUserEnrolledPrograms).toHaveBeenCalled());
+
+    expect(screen.queryByTestId('program-page-cta')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('program-hero')).getByTestId('program-page-cta-loading'),
+    ).toBeInTheDocument();
+
+    await act(async () => answerEnrollment({ data: [{ program_id: 'prog-1', active: true }] }));
+    expect(screen.queryByTestId('program-page-cta')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('program-page-cta-loading')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('program-hero')).getByText("You're enrolled"),
+    ).toBeInTheDocument();
+  });
+
+  it('still offers Enroll when the enrollment status request fails', async () => {
+    mockGetUserEnrolledPrograms.mockResolvedValue({ error: { status: 500 } });
+    await renderPage();
+    expect(await screen.findByTestId('program-page-cta')).toHaveTextContent('Enroll Now');
+    expect(screen.queryByTestId('program-page-cta-loading')).not.toBeInTheDocument();
+  });
+
+  it('offers Purchase Now without waiting for the enrollment status', async () => {
+    mockCheckAccess.mockResolvedValue({ data: { has_access: false } });
+    mockGetUserEnrolledPrograms.mockImplementation(() => new Promise(() => {}));
+    await renderPage();
+    expect(await screen.findByTestId('program-page-cta')).toHaveTextContent('Purchase Now');
+  });
+
+  it('holds the place for a program with no key to check only until the enrollment status answers', async () => {
+    setSearchToReturnProgram({ program_key: undefined });
+    let answerEnrollment: (value: unknown) => void = () => {};
+    mockGetUserEnrolledPrograms.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answerEnrollment = resolve;
+        }),
+    );
+    await renderPage();
+    await waitFor(() => expect(mockGetUserEnrolledPrograms).toHaveBeenCalled());
+    expect(mockCheckAccess).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('program-page-cta')).not.toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('program-hero')).getByTestId('program-page-cta-loading'),
+    ).toBeInTheDocument();
+
+    await act(async () => answerEnrollment({ data: [] }));
+    expect(screen.getByTestId('program-page-cta')).toHaveTextContent('Enroll Now');
+    expect(screen.queryByTestId('program-page-cta-loading')).not.toBeInTheDocument();
+  });
+
+  describe('when Stripe returns a buyer', () => {
+    it('opens the program from its billing key on its own URL, keeping the checkout params', async () => {
+      mockParams.program_id = encodeURIComponent('program-v1:1718796901+P1');
+      window.history.replaceState(
+        null,
+        '',
+        '/platform/test-tenant/programs/program-v1:1718796901+P1?subscription_id=sub-1#top',
+      );
+      render(<ProgramDetailPage />);
+      await waitFor(() =>
+        expect(mockReplace).toHaveBeenCalledWith(
+          '/platform/test-tenant/programs/P1?subscription_id=sub-1#top',
+        ),
+      );
+      expect(mockHandleSearch).not.toHaveBeenCalled();
+      expect(mockPush).not.toHaveBeenCalled();
+      expect(screen.getByTestId('program-page-loading')).toBeInTheDocument();
+    });
+
+    it('reads the key when its + arrives as a space', async () => {
+      mockParams.program_id = 'program-v1:1718796901 P1';
+      window.history.replaceState(null, '', '/platform/test-tenant/programs/x');
+      render(<ProgramDetailPage />);
+      await waitFor(() =>
+        expect(mockReplace).toHaveBeenCalledWith('/platform/test-tenant/programs/P1'),
+      );
+    });
+
+    it('keeps a plain program id where it is', async () => {
+      await renderPage();
+      expect(mockReplace).not.toHaveBeenCalled();
+      expect(mockHandleSearch).toHaveBeenCalledWith(
+        expect.objectContaining({ programId: 'prog-1' }),
+      );
+    });
+
+    it('confirms the purchase once access is confirmed and clears the checkout params', async () => {
+      searchParamsState.subscriptionId = 'sub-1';
+      window.history.replaceState(
+        null,
+        '',
+        '/platform/test-tenant/programs/prog-1?email=buyer%40example.com&platform_key=test-tenant&subscription_id=sub-1',
+      );
+      await renderPage();
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith('You now have access to Sample Program.'),
+      );
+      expect(toast.success).toHaveBeenCalledTimes(1);
+      expect(window.location.pathname).toBe('/platform/test-tenant/programs/prog-1');
+      expect(window.location.search).toBe('');
+    });
+
+    const landWithCheckoutParams = () => {
+      searchParamsState.subscriptionId = 'sub-1';
+      window.history.replaceState(
+        null,
+        '',
+        '/platform/test-tenant/programs/prog-1?email=buyer%40example.com&platform_key=test-tenant&subscription_id=sub-1',
+      );
+    };
+
+    it('confirms nothing when no access check answered, yet clears the checkout params', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      // The tenant does not sell, so the page assumes access without asking.
+      canMonetizeState.value = false;
+      landWithCheckoutParams();
+      const { unmount } = await renderPage();
+      await waitFor(() => expect(window.location.search).toBe(''));
+      expect(mockCheckAccess).not.toHaveBeenCalled();
+      unmount();
+
+      // The check fails, which leaves the default access in place.
+      canMonetizeState.value = true;
+      mockCheckAccess.mockRejectedValue(new Error('access error'));
+      landWithCheckoutParams();
+      await renderPage();
+      await waitFor(() => expect(window.location.search).toBe(''));
+      expect(await screen.findByTestId('program-page-cta')).toHaveTextContent('Enroll Now');
+      expect(toast.success).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+
+    it('clears the checkout params on a program with no key to check', async () => {
+      setSearchToReturnProgram({ program_key: undefined });
+      landWithCheckoutParams();
+      await renderPage();
+      await waitFor(() => expect(window.location.search).toBe(''));
+      expect(toast.success).not.toHaveBeenCalled();
+    });
   });
 
   it('calls createCatalogProgramSelfEnrollment when Enroll Now is clicked', async () => {
@@ -1180,6 +1514,26 @@ describe('ProgramDetailPage', () => {
     });
   });
 
+  it('leaves no timer running when the page unmounts right after an enrollment', async () => {
+    const { unmount } = await renderPage();
+    const cta = await screen.findByTestId('program-page-cta');
+    vi.useFakeTimers();
+    try {
+      await act(async () => {
+        fireEvent.click(cta);
+      });
+      expect(toast.success).toHaveBeenCalledWith('Enrolled into program successfully');
+      // The page's 500 ms timer that resets isEnrollmentSubmitting.
+      expect(vi.getTimerCount()).toBe(1);
+
+      unmount();
+
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('grants monetization access without calling checkAccess when canMonetize is false', async () => {
     canMonetizeState.value = false;
     await renderPage();
@@ -1221,6 +1575,28 @@ describe('ProgramDetailPage', () => {
       await waitFor(() => {
         expect(errorSpy).toHaveBeenCalledWith('Failed to fetch program:', expect.any(Error));
       });
+    });
+
+    it('reports a monetization check that throws before asking, and still offers the CTA', async () => {
+      canMonetizeState.throws = true;
+
+      await renderPage();
+
+      expect(await screen.findByTestId('program-page-cta')).toHaveTextContent('Enroll Now');
+      expect(screen.queryByTestId('program-page-cta-loading')).not.toBeInTheDocument();
+      expect(mockCheckAccess).not.toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalledWith('Error checking access:', expect.any(TypeError));
+    });
+
+    it('reports nothing with no current tenant, offering Enroll without a check as the course page does', async () => {
+      currentTenantState.value = null;
+
+      await renderPage();
+
+      expect(await screen.findByTestId('program-page-cta')).toHaveTextContent('Enroll Now');
+      expect(canMonetize).not.toHaveBeenCalled();
+      expect(mockCheckAccess).not.toHaveBeenCalled();
+      expect(errorSpy).not.toHaveBeenCalledWith('Error checking access:', expect.anything());
     });
 
     it('reports a failed enrollment-status fetch', async () => {

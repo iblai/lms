@@ -1762,11 +1762,12 @@ test.describe('Journey 05: Course Content Tabs', () => {
     await expect(page).toHaveURL(/\/monetization(\?|$)/, { timeout: 30000 });
     expect(await page.locator('#edx-iframe').count()).toBe(0);
 
-    // Without a payments-ready Stripe account the SDK shows a notice instead of the wizard.
+    // The wizard and the owner's Stripe setup share the heading; until Stripe is
+    // ready, other sellers get a notice instead.
     await expect(
       page
         .getByText(
-          /Item Details|Connect Stripe in Account|Stripe isn't connected for this platform/,
+          /Sell Access to this Course|Stripe isn't connected for this (?:organization|platform)/,
         )
         .first(),
     ).toBeVisible({ timeout: 60000 });

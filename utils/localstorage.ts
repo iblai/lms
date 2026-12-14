@@ -147,9 +147,14 @@ export function useGetAllTenants() {
   return validationResult.data;
 }
 
-export const canMonetize = (currentTenant: Tenant, allTenants: Tenant[]) => {
-  if (!Boolean(currentTenant?.enable_monetization)) {
-    const tenant = allTenants.find((tenant) => tenant.key === currentTenant.key);
+// No current tenant means nothing to sell from, and a stored tenant list that
+// is not a list (storage hands back a stored "null" as the text itself) counts
+// as empty. Layouts call this while rendering, so neither may throw.
+export const canMonetize = (currentTenant: Tenant | null | undefined, allTenants: unknown) => {
+  if (!currentTenant) return false;
+  if (!Boolean(currentTenant.enable_monetization)) {
+    const tenants: Tenant[] = Array.isArray(allTenants) ? allTenants : [];
+    const tenant = tenants.find((tenant) => tenant.key === currentTenant.key);
     if (!tenant) {
       return false;
     }

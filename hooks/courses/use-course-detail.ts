@@ -23,6 +23,7 @@ import {
   useCreateStripeCheckoutSessionMutation,
   useLazyCheckAccessQuery,
 } from '@iblai/iblai-js/data-layer';
+import type { AccessCheckResponse } from '@iblai/iblai-js/data-layer';
 import {
   isLoggedIn,
   setAccessCheckResponse,
@@ -33,6 +34,7 @@ import {
 
 import { useDispatch } from 'react-redux';
 import { canMonetize, useCurrentTenant } from '@/utils/localstorage';
+import { canBuyFrom, NOT_FOR_SALE_MESSAGE } from '@/utils/monetization';
 import { useTenantParam } from '../use-tenant-param';
 
 export type CourseInfoLoadingState = 'not-started' | 'loading' | 'successful' | 'failure';
@@ -108,6 +110,11 @@ export const useCourseDetail = (rawCourseId: string) => {
   const [courseProgress, setCourseProgress] = useState<CourseProgress | null>(null);
   const [courseCompletion, setCourseCompletion] = useState<CourseCompletion | null>(null);
   const [courseGradingPolicyActive, setCourseGradingPolicyActive] = useState(false);
+  const [monetizationAccess, setMonetizationAccess] = useState<AccessCheckResponse | null>(null);
+  // The tenant sells courses through its paywall, so the access check decides
+  // the CTA and the price. With no current tenant there is nothing to check.
+  const monetizationEnabled =
+    !!currentTenant && !!canMonetize(currentTenant as Tenant, (userTenants ?? []) as Tenant[]);
 
   const userLoggedIn = isLoggedIn();
 
@@ -194,9 +201,9 @@ export const useCourseDetail = (rawCourseId: string) => {
   };
 
   const handleCheckCourseMonetizationAccess = async (
-    onComplete: (result: { hasAccess: boolean }) => void,
+    onComplete: (result: { hasAccess: boolean; data?: AccessCheckResponse }) => void,
   ) => {
-    if (!canMonetize(currentTenant as Tenant, userTenants as Tenant[])) {
+    if (!monetizationEnabled) {
       onComplete({ hasAccess: true });
       return;
     }
@@ -208,7 +215,8 @@ export const useCourseDetail = (rawCourseId: string) => {
       });
       const data = result?.data;
       dispatch(setAccessCheckResponse(data));
-      onComplete({ hasAccess: !!data?.has_access });
+      setMonetizationAccess(data ?? null);
+      onComplete({ hasAccess: !!data?.has_access, data });
     } catch (error) {
       console.error('Error checking access:', error);
     }
@@ -219,14 +227,18 @@ export const useCourseDetail = (rawCourseId: string) => {
     setCourseEligibilityFetched(false);
     // Monetization access supersedes other eligibility rules — if the user
     // doesn't have monetization access, show Purchase Now and stop.
-    let hasMonetizationAccess = true;
+    let hasAccess = true;
+    let accessCheck: AccessCheckResponse | undefined;
     await handleCheckCourseMonetizationAccess((result) => {
-      hasMonetizationAccess = result.hasAccess;
+      hasAccess = result.hasAccess;
+      accessCheck = result.data;
     });
-    if (!hasMonetizationAccess) {
+    if (!hasAccess) {
       applyEligibility({
         btn_label: PURCHASE_NOW_LABEL,
-        btn_action: () => handleOpenMonetizationCheckoutModal(),
+        btn_action: canBuyFrom(accessCheck)
+          ? () => handleOpenMonetizationCheckoutModal()
+          : () => toast.error(NOT_FOR_SALE_MESSAGE),
       });
       setCourseEligibilityLoading(false);
       setCourseEligibilityFetched(true);
@@ -446,6 +458,8 @@ export const useCourseDetail = (rawCourseId: string) => {
     courseProgress,
     courseCompletion,
     courseGradingPolicyActive,
+    monetizationAccess,
+    monetizationEnabled,
     userLoggedIn,
     ACCESS_COURSE_LABEL,
     ENROLL_NOW_LABEL,

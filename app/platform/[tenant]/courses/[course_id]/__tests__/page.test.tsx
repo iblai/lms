@@ -9,14 +9,16 @@ vi.mock('next/image', () => ({
   ),
 }));
 
-// Mock next/navigation
+const searchState = vi.hoisted(() => ({ query: '' }));
 vi.mock('next/navigation', () => ({
   useParams: vi.fn(() => ({
     course_id: 'course-v1%3Atest%2Bcourse%2B2024',
     tenant: 'test-tenant',
   })),
-  useSearchParams: vi.fn(() => ({ get: vi.fn(() => null) })),
+  useSearchParams: vi.fn(() => new URLSearchParams(searchState.query)),
 }));
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 // Mock helpers
 vi.mock('@/utils/helpers', () => ({
@@ -101,6 +103,7 @@ vi.mock('../_components/syllabus-tab', () => ({
 import CourseDetailsPage from '../page';
 import { useCourseDetailContext } from '@/hooks/courses/course-detail-context';
 import { useChatState } from '@/components/chat-button';
+import { toast } from 'sonner';
 
 describe('CourseDetailsPage', () => {
   beforeEach(() => {
@@ -708,5 +711,156 @@ describe('CourseDetailsPage hero', () => {
       'true',
     );
     expect(screen.getByRole('button', { name: 'About' })).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('CourseDetailsPage monetization', () => {
+  const edxPricedCourse = {
+    title: 'Data Science',
+    course_image_asset_path: '/i.jpg',
+    course_price: '$99',
+  };
+  const plan = (amount: string, interval = 'one_time', currency: string | null = 'usd') => ({
+    amount,
+    currency,
+    interval,
+  });
+  // On a tenant that sells, once the access check has answered.
+  const answered = { monetizationEnabled: true, courseEligibilityFetched: true };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    searchState.query = '';
+  });
+
+  it('shows the price the tenant sells the course for, not its edX price', () => {
+    renderWithCourse(edxPricedCourse, {
+      ...answered,
+      monetizationAccess: {
+        has_access: false,
+        pricing: { item_name: 'Data Science', prices: [plan('49.00')] },
+      },
+    });
+    const facts = screen.getByTestId('course-page-facts');
+    expect(facts).toHaveTextContent('Price$49');
+    expect(facts).not.toHaveTextContent('$99');
+  });
+
+  it('shows no price, not the edX one, until the access check answers on a tenant that sells', () => {
+    const { unmount } = renderWithCourse(
+      { ...edxPricedCourse, language: 'English' },
+      { monetizationEnabled: true, courseEligibilityFetched: false, monetizationAccess: null },
+    );
+    const facts = screen.getByTestId('course-page-facts');
+    expect(facts).not.toHaveTextContent('Price');
+    expect(facts).not.toHaveTextContent('$99');
+    unmount();
+
+    renderWithCourse(edxPricedCourse, {
+      ...answered,
+      monetizationAccess: {
+        has_access: false,
+        pricing: { item_name: 'Data Science', prices: [plan('49.00')] },
+      },
+    });
+    expect(screen.getByTestId('course-page-facts')).toHaveTextContent('Price$49');
+  });
+
+  it('shows the edX price at once on a tenant that does not sell', () => {
+    renderWithCourse(edxPricedCourse, {
+      monetizationEnabled: false,
+      courseEligibilityFetched: false,
+      monetizationAccess: null,
+    });
+    expect(screen.getByTestId('course-page-facts')).toHaveTextContent('Price$99');
+  });
+
+  it("shows a subscriber's own plan", () => {
+    renderWithCourse(edxPricedCourse, {
+      ...answered,
+      monetizationAccess: {
+        has_access: true,
+        pricing: null,
+        subscription: { price: plan('20', 'month') },
+      },
+    });
+    expect(screen.getByTestId('course-page-facts')).toHaveTextContent('Price$20/month');
+  });
+
+  it('drops the edX price when the paywall has nothing to buy', () => {
+    renderWithCourse(
+      { ...edxPricedCourse, language: 'English' },
+      {
+        ...answered,
+        monetizationAccess: {
+          has_access: false,
+          pricing: { item_name: 'Data Science', prices: [] },
+        },
+      },
+    );
+    expect(screen.getByTestId('course-page-facts')).not.toHaveTextContent('Price');
+  });
+
+  it('stays up, showing no price, when a plan has no currency it can format', () => {
+    renderWithCourse(
+      { ...edxPricedCourse, language: 'English' },
+      {
+        ...answered,
+        monetizationAccess: {
+          has_access: false,
+          pricing: { item_name: 'Data Science', prices: [plan('49.00', 'one_time', null)] },
+        },
+      },
+    );
+    expect(screen.getByTestId('course-hero-title')).toHaveTextContent('Data Science');
+    expect(screen.getByTestId('course-page-facts')).not.toHaveTextContent('Price');
+  });
+
+  it('keeps the edX price for a course that is not behind a paywall', () => {
+    renderWithCourse(edxPricedCourse, {
+      ...answered,
+      monetizationAccess: {
+        has_access: true,
+        reason: 'no_paywall',
+        pricing: null,
+        subscription: null,
+      },
+    });
+    expect(screen.getByTestId('course-page-facts')).toHaveTextContent('Price$99');
+  });
+
+  const landWithCheckoutParams = () => {
+    searchState.query = '?email=buyer%40example.com&platform_key=acme&subscription_id=sub-1';
+    window.history.replaceState(null, '', `/platform/acme/courses/c1${searchState.query}`);
+  };
+
+  it('confirms a purchase once the access check grants access and clears the checkout params', () => {
+    landWithCheckoutParams();
+    const granted = { has_access: true, reason: 'active', pricing: null, subscription: null };
+
+    const { unmount } = renderWithCourse(edxPricedCourse, {
+      monetizationEnabled: true,
+      courseEligibilityFetched: false,
+      monetizationAccess: null,
+    });
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(window.location.search).toBe(searchState.query);
+    unmount();
+
+    renderWithCourse(edxPricedCourse, { ...answered, monetizationAccess: granted });
+    expect(toast.success).toHaveBeenCalledWith('You now have access to Data Science.');
+    expect(window.location.search).toBe('');
+  });
+
+  it('confirms nothing when no access check answered, yet clears the checkout params', () => {
+    // A tenant that does not sell runs no check (and a failed check leaves no answer).
+    landWithCheckoutParams();
+    renderWithCourse(edxPricedCourse, {
+      monetizationEnabled: false,
+      courseEligibilityFetched: true,
+      monetizationAccess: null,
+    });
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(window.location.search).toBe('');
   });
 });

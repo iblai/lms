@@ -1,37 +1,11 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { logger } from '@iblai/iblai-js/playwright';
-import { gotoTenantPage, waitForAppShell } from '../utils/navigation';
-
-/**
- * Wait for the new /programs/[program_id] page to finish loading.
- * The page renders <program-page-loading> until both metadata and program
- * search results land, then swaps in <program-detail-content>.
- */
-async function waitForProgramPage(page: Page): Promise<void> {
-  await expect(page.getByTestId('program-detail-content')).toBeVisible({
-    timeout: 120_000,
-  });
-  await expect(page.getByTestId('navbar-page-title')).toBeVisible({
-    timeout: 10_000,
-  });
-}
-
-async function openFirstProfileProgram(page: Page): Promise<boolean> {
-  await gotoTenantPage(page, 'profile/programs', { timeout: 120_000 });
-  await waitForAppShell(page);
-
-  const card = page.getByTestId('program-card').first();
-  const empty = page.getByText('No programs found.').first();
-  try {
-    await expect(card).toBeVisible({ timeout: 20_000 });
-  } catch (error) {
-    return false;
-  }
-  await card.click();
-  await page.waitForURL(/\/programs\/[^/]+$/, { timeout: 60_000 });
-  await waitForProgramPage(page);
-  return true;
-}
+import {
+  gotoTenantPage,
+  openFirstProfileProgram,
+  waitForAppShell,
+  waitForProgramPage,
+} from '../utils/navigation';
 
 /**
  * Journey 32: Program Detail Page (/programs/[program_id])
@@ -353,6 +327,36 @@ test.describe('Journey 32: Program Detail Page', () => {
     await editor.getByRole('button', { name: 'Discard Changes' }).click();
     await expect(rows).toHaveCount(before);
     await expect(editor.getByRole('button', { name: 'Save Changes' })).toBeHidden();
+  });
+
+  test('CP-13: Sellers get a Monetization tab after Settings that sells this program', async ({
+    page,
+  }) => {
+    const opened = await openFirstProfileProgram(page);
+    if (!opened) {
+      test.skip(true, 'No programs');
+      return;
+    }
+
+    const monetizationTab = page.getByTestId('monetization-tab');
+    // The tab appears once the platform permissions load, which do not block the page.
+    try {
+      await expect(monetizationTab).toBeVisible({ timeout: 30_000 });
+    } catch {
+      test.skip(true, 'Monetization tab not shown — viewer cannot sell or platform mismatch');
+      return;
+    }
+
+    await monetizationTab.click();
+    await expect(monetizationTab).toHaveAttribute('aria-selected', 'true');
+    const content = page.getByTestId('monetization-tab-content');
+    // The selling wizard and the owner's Stripe setup share this heading; other
+    // sellers are told to ask the owner while Stripe is not ready.
+    await expect(
+      content
+        .getByRole('heading', { name: 'Sell Access to this Program' })
+        .or(content.getByText(/Stripe isn't connected for this (?:organization|platform)/)),
+    ).toBeVisible({ timeout: 60_000 });
   });
 
   test('CP-11: About section with the description and course overview is shown to every viewer', async ({

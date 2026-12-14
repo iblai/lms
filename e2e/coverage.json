@@ -1,18 +1,22 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-03",
+  "lastUpdated": "2026-12-10",
   "summary": {
-    "totalCheckpoints": 308,
-    "coveredCheckpoints": 308,
+    "totalCheckpoints": 330,
+    "coveredCheckpoints": 330,
     "percent": 100,
-    "totalJourneys": 41
+    "totalJourneys": 43
   },
   "journeys": [
     {
       "id": "authentication",
       "name": "Authentication",
       "spec": "01-authentication.spec.ts",
-      "sourceFiles": ["app/sso-login/page.tsx", "app/sso-login-complete/page.tsx"],
+      "sourceFiles": [
+        "app/sso-login/page.tsx",
+        "app/sso-login-complete/page.tsx",
+        "components/tenant-redirect.tsx"
+      ],
       "checkpoints": [
         {
           "id": "auth-01",
@@ -32,6 +36,11 @@
         {
           "id": "auth-04",
           "description": "Unauthenticated user accessing /home is redirected",
+          "status": "covered"
+        },
+        {
+          "id": "auth-05",
+          "description": "A user sent to sign in from a page (a link without the tenant prefix, on a device that knows no tenant) returns to that page, query kept, under the signed-in tenant",
           "status": "covered"
         }
       ]
@@ -461,7 +470,7 @@
         },
         {
           "id": "tabs-41",
-          "description": "Monetization (platform admin or course staff, on a tenant with monetization on and `#can_sell_items`) navigates to `/monetization` and renders the SDK's ItemMonetization for the course: the paywall wizard, or the connect-Stripe notice when payments are not ready",
+          "description": "Monetization (platform admin or course staff, on a tenant with monetization on and `#can_sell_items`) navigates to `/monetization` and renders the SDK's ItemMonetization for the course: the paywall wizard, or while Stripe is not ready the Stripe setup for the organization owner (a notice for other sellers)",
           "status": "covered"
         }
       ]
@@ -552,7 +561,10 @@
       "id": "profile-credentials",
       "name": "Profile — Credentials",
       "spec": "08-profile-credentials.spec.ts",
-      "sourceFiles": ["app/profile/credentials/page.tsx", "components/credential-box.tsx"],
+      "sourceFiles": [
+        "app/profile/credentials/page.tsx",
+        "components/credential-box.tsx"
+      ],
       "checkpoints": [
         {
           "id": "cred-01",
@@ -621,7 +633,10 @@
       "id": "profile-programs",
       "name": "Profile — Programs",
       "spec": "10-profile-programs.spec.ts",
-      "sourceFiles": ["app/profile/programs/page.tsx", "app/programs/[program_id]/page.tsx"],
+      "sourceFiles": [
+        "app/profile/programs/page.tsx",
+        "app/programs/[program_id]/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "prog-01",
@@ -679,7 +694,9 @@
       "id": "profile-courses",
       "name": "Profile — Courses",
       "spec": "11-profile-courses.spec.ts",
-      "sourceFiles": ["app/profile/courses/page.tsx"],
+      "sourceFiles": [
+        "app/profile/courses/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "pcrs-01",
@@ -707,7 +724,9 @@
       "id": "profile-public",
       "name": "Profile — Public",
       "spec": "12-profile-public.spec.ts",
-      "sourceFiles": ["app/profile/public/page.tsx"],
+      "sourceFiles": [
+        "app/profile/public/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "pub-01",
@@ -730,7 +749,9 @@
       "id": "recommended-courses",
       "name": "Recommended Courses",
       "spec": "13-recommended-courses.spec.ts",
-      "sourceFiles": ["app/recommended/page.tsx"],
+      "sourceFiles": [
+        "app/recommended/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "rec-01",
@@ -821,7 +842,10 @@
       "id": "notifications",
       "name": "Notifications",
       "spec": "15-notifications.spec.ts",
-      "sourceFiles": ["app/notifications/page.tsx", "app/notifications/[notificationId]/page.tsx"],
+      "sourceFiles": [
+        "app/notifications/page.tsx",
+        "app/notifications/[notificationId]/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "notif-01",
@@ -1129,7 +1153,10 @@
       "id": "search",
       "name": "Search",
       "spec": "21-search.spec.ts",
-      "sourceFiles": ["app/discover/page.tsx", "components/nav-bar.tsx"],
+      "sourceFiles": [
+        "app/discover/page.tsx",
+        "components/nav-bar.tsx"
+      ],
       "checkpoints": [
         {
           "id": "search-01",
@@ -1253,7 +1280,9 @@
       "id": "edit-profile-dialog",
       "name": "Edit Profile Dialog",
       "spec": "23-edit-profile-dialog.spec.ts",
-      "sourceFiles": ["components/edit-profile-dialog.tsx"],
+      "sourceFiles": [
+        "components/edit-profile-dialog.tsx"
+      ],
       "checkpoints": [
         {
           "id": "ep-01",
@@ -1349,7 +1378,10 @@
       "id": "chat-embed",
       "name": "Chat Embed — Mentor Widget",
       "spec": "25-chat-embed.spec.ts",
-      "sourceFiles": ["components/chat-button.tsx", "components/chat/index.tsx"],
+      "sourceFiles": [
+        "components/chat-button.tsx",
+        "components/chat/index.tsx"
+      ],
       "checkpoints": [
         {
           "id": "chat-01",
@@ -1419,7 +1451,11 @@
       "id": "ui-render-console-errors",
       "name": "UI Render Console Errors",
       "spec": "27-ui-render-console-errors.spec.ts",
-      "sourceFiles": ["app/home/page.tsx", "app/discover/page.tsx", "app/profile/page.tsx"],
+      "sourceFiles": [
+        "app/home/page.tsx",
+        "app/discover/page.tsx",
+        "app/profile/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "ui-01",
@@ -1442,7 +1478,10 @@
       "id": "tenant-management-invitations",
       "name": "Tenant Management & Invitations",
       "spec": "28-tenant-management-invitations.spec.ts",
-      "sourceFiles": ["components/account-dialog.tsx", "components/account-button.tsx"],
+      "sourceFiles": [
+        "components/account-dialog.tsx",
+        "components/account-button.tsx"
+      ],
       "checkpoints": [
         {
           "id": "tm-01",
@@ -1660,6 +1699,11 @@
           "id": "pdp-12",
           "description": "Admins add courses to the program from the Courses tab like Studio's program page: Add Course picks from the tenant's courses (or a pasted course ID), the list shows Save/Discard, and discarding restores it",
           "status": "covered"
+        },
+        {
+          "id": "pdp-13",
+          "description": "Sellers (admins who may sell, on the program's own tenant) get a Monetization tab after Settings that sells the program: the paywall wizard, the Stripe setup for the organization owner, or a notice for other sellers while Stripe is not ready",
+          "status": "covered"
         }
       ]
     },
@@ -1693,7 +1737,9 @@
       "id": "admin-onboarding-wizard",
       "name": "Admin Onboarding Wizard",
       "spec": "34-admin-onboarding-wizard.spec.ts",
-      "sourceFiles": ["app/platform/[tenant]/onboarding/page.tsx"],
+      "sourceFiles": [
+        "app/platform/[tenant]/onboarding/page.tsx"
+      ],
       "checkpoints": [
         {
           "id": "adminonb-01",
@@ -2151,6 +2197,142 @@
         {
           "id": "native-studio-08",
           "description": "Settings shows the course configuration (credentials + advanced settings) inside Studio; the Studio breadcrumb returns to the Studio home",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "course-and-program-purchase",
+      "name": "Course and Program Purchase",
+      "spec": "43-course-and-program-purchase.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenant]/courses/[course_id]/page.tsx",
+        "hooks/courses/use-course-detail.ts",
+        "hooks/use-purchase-return.ts",
+        "utils/monetization.ts",
+        "components/content-hero.tsx",
+        "app/_components/monetization-wrapper.tsx",
+        "app/platform/[tenant]/programs/[program_id]/page.tsx",
+        "app/platform/[tenant]/programs/[program_id]/_components/program-hero.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/layout.tsx",
+        "components/error-page-content.tsx"
+      ],
+      "checkpoints": [
+        {
+          "id": "purchase-01",
+          "description": "A paywalled course (its access check answers 402 with one 10 USD one-time plan) offers Purchase Now as its hero action and shows $10 as the Price in its Key facts; the access check names this course",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-02",
+          "description": "Purchase Now opens the plan picker titled with the plan (Full Access) and offering access to the item by name; Pay posts the checkout for this course with the plan and the course page as success and cancel URLs, then leaves for Stripe Checkout (stubbed)",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-03",
+          "description": "A refused checkout keeps the buyer on the course with the plan picker open and Pay usable, saying \"Couldn't start checkout. Try again.\" and never the backend's own words",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-04",
+          "description": "A paywalled course with no plan to buy shows no Price, and Purchase Now says \"This isn't available to buy right now.\" instead of opening the plan picker",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-05",
+          "description": "Back from signing in with ?trigger_cta=1, a paywalled course opens the plan picker by itself and drops the parameter from the address",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-06",
+          "description": "Back from Stripe (the buyer's own email, platform_key and subscription_id in the address), the course confirms the purchase by the course name once billing grants access, and drops the three parameters",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-07",
+          "description": "A paywalled program offers Purchase Now; billing names it by its key (program-v1:<org>+<id>), and Pay in the plan picker posts the checkout for that key with the program page as success and cancel URLs, then leaves for Stripe Checkout (stubbed)",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-08",
+          "description": "A paywalled program with no plan to buy says \"This isn't available to buy right now.\" on Purchase Now and opens no plan picker",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-09",
+          "description": "Back from signing in with ?trigger_cta=1, a paywalled program opens the plan picker by itself and drops the parameter from the address",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-10",
+          "description": "Stripe's return to the program's key URL (/programs/program-v1:<org>+<id>) lands on the program's own URL with the query kept, confirms the purchase and drops the checkout parameters",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-11",
+          "description": "Opening a paywalled course's content (Progress) shows a closable plan picker over it; Close lands on /error/402 for the tenant with Payment Required",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-12",
+          "description": "A checkout refused because the buyer already has access (billing names their subscription) says \"You already have access to this course.\" and keeps the plan picker open",
+          "status": "covered"
+        }
+      ]
+    },
+    {
+      "id": "selling-courses-and-programs",
+      "name": "Selling Courses and Programs",
+      "spec": "44-selling-courses-and-programs.spec.ts",
+      "sourceFiles": [
+        "app/platform/[tenant]/course-content/[course_id]/monetization/page.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/layout.tsx",
+        "components/course-admin-shell.tsx",
+        "hooks/use-can-sell-items.ts",
+        "app/platform/[tenant]/programs/[program_id]/page.tsx",
+        "app/platform/[tenant]/analytics/layout.tsx",
+        "app/platform/[tenant]/analytics/monetization/page.tsx",
+        "utils/localstorage.ts"
+      ],
+      "checkpoints": [
+        {
+          "id": "sell-01",
+          "description": "Course admin nav › Monetization: while the organization's Stripe account cannot take payments, its owner gets Sell Access to this Course with an enabled Configure Stripe",
+          "status": "covered"
+        },
+        {
+          "id": "sell-02",
+          "description": "While Stripe is not connected, a seller who is not the organization's owner is told Stripe isn't connected for this organization yet (ask the owner), with no Configure Stripe",
+          "status": "covered"
+        },
+        {
+          "id": "sell-03",
+          "description": "Once Stripe is ready, an unpriced course opens on Sell Access to this Course with the price form, and the Sell Access switch is off, disabled and locked (\"Add a price to start selling.\")",
+          "status": "covered"
+        },
+        {
+          "id": "sell-04",
+          "description": "Sellers (admins who may sell, in instructor mode, on the program's own tenant) get a Monetization tab on the program; while Stripe is not connected the owner gets Sell Access to this Program with Configure Stripe",
+          "status": "covered"
+        },
+        {
+          "id": "sell-05",
+          "description": "Configure Stripe starts the Stripe onboarding with this program page plus stripe_return=1 as its return and refresh URLs; back from Stripe the Monetization tab reopens, \"Stripe is connected. Set a price to start selling.\" shows, stripe_return is dropped and the price form is offered with selling locked",
+          "status": "covered"
+        },
+        {
+          "id": "sell-06",
+          "description": "A fresh load of /analytics/monetization stays on the Monetization tab and shows the billing figures (Total Revenue, Total Sales, Active Paywalls, Total Subscribers, Configured Paywalls and Subscribers lists) without the analytics filter bar",
+          "status": "covered"
+        },
+        {
+          "id": "sell-07",
+          "description": "Analytics opens on Overview with the filter bar; the Monetization tab moves to /analytics/monetization, hides the filter bar and shows the billing figures",
+          "status": "covered"
+        },
+        {
+          "id": "sell-08",
+          "description": "Stripe's return to the course Monetization page (a fresh load with stripe_return=1, platform permissions held back) stays on the page, shows \"Stripe is connected. Set a price to start selling.\", drops stripe_return and offers the price form with selling locked",
           "status": "covered"
         }
       ]

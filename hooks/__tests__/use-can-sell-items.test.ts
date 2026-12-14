@@ -4,10 +4,16 @@ import { renderHook } from '@testing-library/react';
 const state = vi.hoisted(() => ({
   currentTenant: null as any,
   userTenants: [] as any[],
+  permissions: {} as Record<string, unknown>,
+  enableRBAC: true,
 }));
 
 vi.mock('@/lib/hooks', () => ({
-  useAppSelector: () => ({}),
+  useAppSelector: () => state.permissions,
+}));
+
+vi.mock('@/lib/config', () => ({
+  config: { settings: { enableRBAC: () => state.enableRBAC } },
 }));
 
 vi.mock('@/features/rbac', () => ({
@@ -29,13 +35,15 @@ vi.mock('@/utils/localstorage', async () => {
   };
 });
 
-import { useCanSellItems } from '../use-can-sell-items';
+import { useCanSellItems, useCanSellItemsResolved } from '../use-can-sell-items';
 
 describe('useCanSellItems', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.currentTenant = { key: 'acme', enable_monetization: true };
     state.userTenants = [];
+    state.permissions = {};
+    state.enableRBAC = true;
     mockCheckRbacPermission.mockReturnValue(true);
   });
 
@@ -68,5 +76,30 @@ describe('useCanSellItems', () => {
     state.currentTenant = null;
     const { result } = renderHook(() => useCanSellItems('acme'));
     expect(result.current).toBe(false);
+  });
+});
+
+describe('useCanSellItemsResolved', () => {
+  beforeEach(() => {
+    state.permissions = {};
+    state.enableRBAC = true;
+  });
+
+  it("is false until the tenant's platform permissions are in the store", () => {
+    state.permissions = { '/platforms/other/': { actions: [] } };
+    const { result } = renderHook(() => useCanSellItemsResolved('acme'));
+    expect(result.current).toBe(false);
+  });
+
+  it("is true once the tenant's entry has arrived, whatever it grants", () => {
+    state.permissions = { '/platforms/acme/': { actions: [] } };
+    const { result } = renderHook(() => useCanSellItemsResolved('acme'));
+    expect(result.current).toBe(true);
+  });
+
+  it('is true at once with RBAC off', () => {
+    state.enableRBAC = false;
+    const { result } = renderHook(() => useCanSellItemsResolved('acme'));
+    expect(result.current).toBe(true);
   });
 });

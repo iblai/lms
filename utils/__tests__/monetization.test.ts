@@ -1,0 +1,130 @@
+import { describe, it, expect } from 'vitest';
+import { canBuyFrom, paywallPrice } from '../monetization';
+
+const plan = (amount: string | null, interval = 'one_time', currency: string | null = 'usd') => ({
+  id: amount,
+  name: '',
+  description: '',
+  amount: amount as unknown as number,
+  currency,
+  interval,
+  is_active: true,
+  features: [],
+  sort_order: 0,
+  stripe_price_id: '',
+});
+
+const forSale = (...prices: ReturnType<typeof plan>[]) =>
+  ({
+    has_access: false,
+    pricing: { item_name: 'Data Science', prices },
+    subscription: null,
+  }) as any;
+
+describe('paywallPrice', () => {
+  it('shows the one plan on offer as the paywall modal does', () => {
+    expect(paywallPrice(forSale(plan('49.00')))).toBe('$49');
+    expect(paywallPrice(forSale(plan('9.99', 'month')))).toBe('$9.99/month');
+    expect(paywallPrice(forSale(plan('120', 'year', 'eur')))).toBe('€120/year');
+  });
+
+  it('starts from the cheapest plan when there are several', () => {
+    expect(paywallPrice(forSale(plan('99', 'year'), plan('9.99', 'month')))).toBe(
+      'From $9.99/month',
+    );
+  });
+
+  it('shows no price for a paywall with nothing to buy', () => {
+    expect(paywallPrice(forSale())).toBe('');
+  });
+
+  it("shows a subscriber's own plan", () => {
+    expect(
+      paywallPrice({
+        has_access: true,
+        pricing: null,
+        subscription: { price: plan('20', 'month') },
+      } as any),
+    ).toBe('$20/month');
+  });
+
+  it('keeps out of the way when the check shows no paywall', () => {
+    expect(paywallPrice(undefined)).toBeNull();
+    expect(paywallPrice(null)).toBeNull();
+    expect(
+      paywallPrice({
+        has_access: true,
+        reason: 'no_paywall',
+        pricing: null,
+        subscription: null,
+      } as any),
+    ).toBeNull();
+  });
+
+  it('still shows the amount when the formatter refuses the currency code', () => {
+    expect(paywallPrice(forSale(plan('49.00', 'one_time', 'usdollar')))).toBe('49 USDOLLAR');
+    expect(paywallPrice(forSale(plan('9.5', 'month', 'us')))).toBe('9.5 US/month');
+  });
+
+  it('shows no price, instead of failing, for a plan without a currency or a readable amount', () => {
+    expect(paywallPrice(forSale(plan('49', 'one_time', null)))).toBe('');
+    expect(paywallPrice(forSale(plan('49', 'one_time', '  ')))).toBe('');
+    expect(paywallPrice(forSale(plan('not a number')))).toBe('');
+    expect(paywallPrice(forSale(plan('5', 'month', null), plan('abc', 'year')))).toBe('');
+    expect(
+      paywallPrice({
+        has_access: true,
+        pricing: null,
+        subscription: { price: plan('20', 'month', null) },
+      } as any),
+    ).toBe('');
+  });
+
+  it('shows no price, not "$0", for a blank or missing amount', () => {
+    expect(paywallPrice(forSale(plan('')))).toBe('');
+    expect(paywallPrice(forSale(plan('   ', 'month')))).toBe('');
+    expect(paywallPrice(forSale(plan(null)))).toBe('');
+    expect(
+      paywallPrice({
+        has_access: true,
+        pricing: null,
+        subscription: { price: plan('', 'month') },
+      } as any),
+    ).toBe('');
+    // A plan that really costs nothing still says so.
+    expect(paywallPrice(forSale(plan('0')))).toBe('$0');
+  });
+
+  it('starts from the cheapest plan it can read, leaving out the others', () => {
+    // An unreadable plan never hides the readable ones.
+    expect(paywallPrice(forSale(plan('not a number', 'month'), plan('5', 'month')))).toBe(
+      'From $5/month',
+    );
+    // A blank or missing amount never passes for the cheapest.
+    expect(paywallPrice(forSale(plan('', 'month'), plan('9.99', 'month')))).toBe(
+      'From $9.99/month',
+    );
+    expect(paywallPrice(forSale(plan('99', 'year'), plan(null, 'month')))).toBe('From $99/year');
+    expect(paywallPrice(forSale(plan('5', 'month', null), plan('50', 'year')))).toBe(
+      'From $50/year',
+    );
+  });
+
+  it('offers the plans again, not the lapsed one, when a subscription has ended', () => {
+    expect(
+      paywallPrice({
+        ...forSale(plan('15', 'month')),
+        subscription: { price: plan('10', 'month') },
+      }),
+    ).toBe('$15/month');
+  });
+});
+
+describe('canBuyFrom', () => {
+  it('is true only when there is a plan to buy', () => {
+    expect(canBuyFrom(forSale(plan('5')))).toBe(true);
+    expect(canBuyFrom(forSale())).toBe(false);
+    expect(canBuyFrom({ has_access: false, pricing: null } as any)).toBe(false);
+    expect(canBuyFrom(null)).toBe(false);
+  });
+});
