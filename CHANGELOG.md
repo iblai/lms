@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.112.0](https://github.com/iblai/lms/compare/skills-v0.111.1...skills-v0.112.0) (2026-12-14)
+
+### Features
+
+* **monetization:** sell courses and programs with Stripe set up in place ([9741553](https://github.com/iblai/lms/commit/97415534c4072fa32e044cf55fd0a2768f5dbc65))
+
+### Chores
+
+* drop the dev-test patch suffix from the version ([7fbdf0f](https://github.com/iblai/lms/commit/7fbdf0f417d9b56aa9f9ffbab08002b56d13618e))
+* package version updated for dev tests ([d480123](https://github.com/iblai/lms/commit/d480123c63b2ee0b6483917b1e162b2aac758e2a))
+
 ## [0.111.1](https://github.com/iblai/lms/compare/skills-v0.111.0...skills-v0.111.1) (2026-12-11)
 
 ### Bug Fixes
