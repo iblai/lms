@@ -52,8 +52,10 @@ vi.mock('@/hooks/courses/use-course-user-roles', () => ({
 }));
 
 const mockCanSellItems = vi.fn((..._args: any[]) => true);
+const mockCanSellItemsResolved = vi.fn((..._args: any[]) => true);
 vi.mock('@/hooks/use-can-sell-items', () => ({
   useCanSellItems: (...args: any[]) => mockCanSellItems(...args),
+  useCanSellItemsResolved: (...args: any[]) => mockCanSellItemsResolved(...args),
 }));
 
 import MonetizationPage from '../page';
@@ -64,6 +66,7 @@ describe('MonetizationPage', () => {
     mockMemberCheck.mockReturnValue({ data: { is_platform_admin: true }, isSuccess: true });
     mockCourseUserRoles.mockReturnValue({ hasCourseStaffAccess: false, isResolved: true });
     mockCanSellItems.mockReturnValue(true);
+    mockCanSellItemsResolved.mockReturnValue(true);
   });
 
   it('renders the course paywall for a platform admin who can sell', () => {
@@ -104,5 +107,14 @@ describe('MonetizationPage', () => {
     mockCourseUserRoles.mockReturnValue({ hasCourseStaffAccess: false, isResolved: false });
     render(<MonetizationPage />);
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it('holds the redirect while the platform permissions are still loading (a seller back from Stripe)', () => {
+    mockCanSellItems.mockReturnValue(false);
+    mockCanSellItemsResolved.mockReturnValue(false);
+    render(<MonetizationPage />);
+    expect(screen.queryByTestId('item-monetization')).not.toBeInTheDocument();
+    expect(mockRedirect).not.toHaveBeenCalled();
+    expect(mockCanSellItemsResolved).toHaveBeenCalledWith('test-tenant');
   });
 });

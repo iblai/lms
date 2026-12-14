@@ -398,28 +398,12 @@ describe('helpers utility functions', () => {
   });
 
   describe('redirectToAuthSpa', () => {
-    it('should not save redirect path when path starts with /sso-login', async () => {
-      Object.defineProperty(window.location, 'pathname', {
-        value: '/sso-login',
-        configurable: true,
-      });
-      Object.defineProperty(window.location, 'search', { value: '', configurable: true });
-
+    it('stores the return path under the key /sso-login-complete reads', async () => {
       await redirectToAuthSpa();
 
-      expect(localStorage.getItem('redirect-to')).toBeNull();
-    });
-
-    it('should not save redirect path when path starts with /sso-login-complete', async () => {
-      Object.defineProperty(window.location, 'pathname', {
-        value: '/sso-login-complete',
-        configurable: true,
-      });
-      Object.defineProperty(window.location, 'search', { value: '', configurable: true });
-
-      await redirectToAuthSpa();
-
-      expect(localStorage.getItem('redirect-to')).toBeNull();
+      expect(sdkRedirectToAuthSpa).toHaveBeenCalledWith(
+        expect.objectContaining({ redirectPathStorageKey: 'redirect-path' }),
+      );
     });
 
     it('should save redirect path for normal routes', async () => {
@@ -529,6 +513,15 @@ describe('helpers utility functions', () => {
       redirectToAuthSpaJoinTenant();
 
       expect(window.location.href).toContain('https://auth.example.com/join?tenant=test-tenant');
+    });
+
+    it('drops a path left by an abandoned sign-in, so the way back in the URL wins', () => {
+      localStorage.setItem('redirect-path', '/platform/acme/courses/abandoned');
+
+      redirectToAuthSpaJoinTenant('my-tenant');
+
+      expect(localStorage.getItem('redirect-path')).toBeNull();
+      expect(window.location.href).toContain('https://auth.example.com/join?tenant=my-tenant');
     });
 
     it('should fall back to redirectToAuthSpa when no tenant can be resolved', () => {
@@ -877,13 +870,13 @@ describe('helpers utility functions', () => {
 
       await handleTenantSwitch('new-tenant', true);
 
-      expect(localStorage.getItem('redirect-to')).toBe('/current/path?query=1');
+      expect(localStorage.getItem('redirect-path')).toBe('/current/path?query=1');
     });
 
     it('should not save redirect when saveRedirect is false', async () => {
       await handleTenantSwitch('new-tenant', false);
 
-      expect(localStorage.getItem('redirect-to')).toBeNull();
+      expect(localStorage.getItem('redirect-path')).toBeNull();
     });
   });
 

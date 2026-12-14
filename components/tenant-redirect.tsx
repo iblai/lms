@@ -20,7 +20,10 @@ export function TenantRedirect() {
   useEffect(() => {
     const tenant = getTenant();
     if (!tenant) {
-      redirectToAuthSpa();
+      // A buyer back from billing must sign in to the seller's organization,
+      // which the return URL names, rather than to their default one.
+      const platformKey = new URLSearchParams(window.location.search).get('platform_key');
+      redirectToAuthSpa(undefined, platformKey || undefined);
       return;
     }
     // The legacy pathname is exactly the tenant-scoped path minus the

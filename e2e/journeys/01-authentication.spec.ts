@@ -12,6 +12,7 @@ const AUTH_HOST = process.env.AUTH_HOST || '';
  *  2. User can authenticate via SSO
  *  3. After SSO completion, redirected to /home or /start
  *  4. Unauthenticated access to /home is redirected
+ *  5. A user sent to sign in from a page returns to that page
  *
  * These tests use a fresh browser context (no storageState) so they can
  * observe redirect behaviour for unauthenticated users.
@@ -206,5 +207,67 @@ test.describe('Journey 01: Authentication', () => {
 
     const redirectedUrl = page.url();
     expect(redirectedUrl).not.toContain(protectedPath);
+  });
+
+  test('Checkpoint 5: A user sent to sign in from a page returns to that page after SSO', async ({
+    page,
+  }) => {
+    if (!AUTH_HOST) {
+      test.skip();
+      return;
+    }
+
+    const username = process.env.PLAYWRIGHT_USERNAME || '';
+    const password = process.env.PLAYWRIGHT_PASSWORD || '';
+
+    if (!username || !password) {
+      test.skip();
+      return;
+    }
+
+    // A link without the tenant prefix, on a device that knows no tenant yet, so
+    // the app sends the visitor to sign in before it can show the page.
+    await page.goto(`${SKILL_HOST}/discover?e2e_return=1`, {
+      timeout: 120000,
+    });
+
+    await page.waitForURL(
+      (url) =>
+        url.href.includes(AUTH_HOST) || url.href.includes('/login') || url.href.includes('/auth'),
+      { timeout: 60000 },
+    );
+
+    const continueWithPasswordBtn = page.getByRole('button', {
+      name: /continue with password/i,
+    });
+    const hasPwdButton = await continueWithPasswordBtn
+      .isVisible({ timeout: 120_000 })
+      .catch(() => false);
+
+    if (hasPwdButton) {
+      await continueWithPasswordBtn.click();
+    }
+
+    const emailInput = page.locator('input[type="email"]');
+    const hasEmail = await emailInput.isVisible({ timeout: 120_000 }).catch(() => false);
+
+    if (hasEmail) {
+      await emailInput.fill(username);
+      const passwordInput = page.locator('input[type="password"]');
+      await expect(passwordInput).toBeVisible({ timeout: 15000 });
+      await passwordInput.fill(password);
+
+      const continueBtn = page.getByRole('button', { name: /continue|log in|sign in/i });
+      await expect(continueBtn).toBeVisible({ timeout: 10000 });
+      await continueBtn.click();
+    }
+
+    // Back on the page it started from, now under the signed-in tenant, query kept.
+    await page.waitForURL(
+      (url) =>
+        /^\/platform\/[^/]+\/discover$/.test(url.pathname) &&
+        url.searchParams.get('e2e_return') === '1',
+      { timeout: 120000 },
+    );
   });
 });

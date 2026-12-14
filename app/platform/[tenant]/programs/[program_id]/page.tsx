@@ -42,6 +42,7 @@ import {
   setDisplayMonetizationCheckoutModal,
   Tenant,
 } from '@iblai/iblai-js/web-utils';
+import { ItemMonetization, isStripeConnectReturn } from '@iblai/iblai-js/web-containers';
 
 import { DefaultEmptyBox } from '@/components/default-empty-box';
 import { DiscoverContentCard } from '@/components/discover-content-card';
@@ -70,7 +71,10 @@ import {
   resolveLmsAssetUrl,
 } from '@/utils/helpers';
 import { useTenantParam } from '@/hooks/use-tenant-param';
+import { useCanSellItems } from '@/hooks/use-can-sell-items';
+import { usePurchaseReturn } from '@/hooks/use-purchase-return';
 import { canMonetize, useCurrentTenant, useIsAdmin, useUserTenants } from '@/utils/localstorage';
+import { canBuyFrom, NOT_FOR_SALE_MESSAGE } from '@/utils/monetization';
 import { useLearnerMode } from '@/hooks/use-learner-mode';
 import { ProgramAbout, type ProgramAboutCourse } from './_components/program-about';
 import { ProgramHero, type ProgramFact } from './_components/program-hero';
@@ -238,21 +242,29 @@ const TAB_CLASS =
 const baseInputClasses =
   'w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent';
 
+// Billing names a program by its key, `program-v1:<org>+<program_id>`, so that
+// is where Stripe returns a buyer. A `+` turned into a space on the way still
+// separates the two, as edX orgs hold no spaces.
+const programIdFromKey = (value: string) => value.match(/^program-v1:[^+\s]+[+\s](.+)$/)?.[1];
+
 export default function ProgramDetailPage() {
   const router = useRouter();
   const params = useParams();
-  const programId = decodeURIComponent(params.program_id as string);
+  const routeProgramId = decodeURIComponent(params.program_id as string);
+  const programIdInKey = programIdFromKey(routeProgramId);
+  // Empty while a key URL is swapped for the program's own, so nothing loads twice.
+  const programId = programIdInKey ? '' : routeProgramId;
   const tenant = useTenantParam();
   const dispatch = useDispatch();
   const isAdmin = useIsAdmin();
   const { isInstructorMode } = useLearnerMode();
   const { currentTenant } = useCurrentTenant();
   const { userTenants } = useUserTenants();
+  const canSellItems = useCanSellItems(tenant);
   const userIsLoggedIn = isLoggedIn();
 
   const { handleSearch } = usePersonnalizedCatalog({ isLoggedIn: userIsLoggedIn });
-  const [getUserEnrolledPrograms, { isLoading: isEnrollmentLoading }] =
-    useLazyGetUserEnrolledProgramsQuery();
+  const [getUserEnrolledPrograms] = useLazyGetUserEnrolledProgramsQuery();
   const [getProgramCompletion] = useLazyGetProgramCompletionQuery();
   const [
     createCatalogProgramSelfEnrollment,
@@ -265,6 +277,9 @@ export default function ProgramDetailPage() {
   const [program, setProgram] = useState<CustomProgramEnrollmentPlus | null>(null);
   const [loadingState, setLoadingState] = useState<'loading' | 'success' | 'failure'>('loading');
   const [enrollmentStatus, setEnrollmentStatus] = useState<boolean>(false);
+  // RTK reports no loading while it refetches data it already has (a return
+  // visit), so the page tracks its own first answer.
+  const [enrollmentChecked, setEnrollmentChecked] = useState<boolean>(false);
   const [programCompletion, setProgramCompletion] = useState<ProgramCompletionResponse | null>(
     null,
   );
@@ -315,6 +330,13 @@ export default function ProgramDetailPage() {
     programTenant ||
     tenant;
   const showSettings = !!program && programTenant === tenant && isAdmin && isInstructorMode;
+  // The billing API keys programs by `program_key`, the same id the Purchase check uses.
+  const monetizedProgramKey = showSettings && canSellItems ? program?.program_key : undefined;
+
+  // Stripe sends a seller back here after the setup they started on the Monetization tab.
+  useEffect(() => {
+    if (monetizedProgramKey && isStripeConnectReturn()) setActiveTab('monetization');
+  }, [monetizedProgramKey]);
 
   // Until the program loads, programOrg is only the tenant fallback, which the
   // metadata endpoint answers with a 404.
@@ -431,18 +453,24 @@ export default function ProgramDetailPage() {
   };
 
   const handleOpenMonetizationCheckoutModal = () => {
-    if (accessCheckData) {
+    if (canBuyFrom(accessCheckData)) {
       dispatchPaywall();
+    } else {
+      toast.error(NOT_FOR_SALE_MESSAGE);
     }
   };
 
   const handleCheckMonetizationAccess = async (programKey: string) => {
-    if (!canMonetize(currentTenant as Tenant, userTenants as Tenant[])) {
-      setHasMonetizationAccess(true);
-      setMonetizationChecked(true);
-      return;
-    }
+    // Everything sits in the try, so the hero gets its CTA back however this ends.
+    // With no current tenant there is nothing to check, as on the course page.
     try {
+      if (
+        !currentTenant ||
+        !canMonetize(currentTenant as Tenant, (userTenants ?? []) as Tenant[])
+      ) {
+        setHasMonetizationAccess(true);
+        return;
+      }
       const result = await checkAccess({
         item_type: 'program',
         item_id: programKey,
@@ -461,6 +489,9 @@ export default function ProgramDetailPage() {
       setMonetizationChecked(true);
     }
   };
+
+  const enrollmentSubmitTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(enrollmentSubmitTimerRef.current), []);
 
   const handleEnrollIntoProgram = async () => {
     if (isEnrollmentSubmitting || !program) return;
@@ -481,7 +512,7 @@ export default function ProgramDetailPage() {
       }
       toast.success('Enrolled into program successfully');
       setEnrollmentStatus(true);
-      setTimeout(() => setIsEnrollmentSubmitting(false), 500);
+      enrollmentSubmitTimerRef.current = setTimeout(() => setIsEnrollmentSubmitting(false), 500);
     } catch (error) {
       console.error('Failed to enroll into program:', error);
       toast.error('Failed to enroll into program');
@@ -499,6 +530,8 @@ export default function ProgramDetailPage() {
     } catch (error) {
       console.error('Failed to fetch program enrollment status:', error);
       setEnrollmentStatus(false);
+    } finally {
+      setEnrollmentChecked(true);
     }
   };
 
@@ -568,6 +601,14 @@ export default function ProgramDetailPage() {
   };
 
   useEffect(() => {
+    if (!programIdInKey) return;
+    const { search, hash } = window.location;
+    router.replace(
+      `/platform/${tenant}/programs/${encodeURIComponent(programIdInKey)}${search}${hash}`,
+    );
+  }, [programIdInKey, tenant, router]);
+
+  useEffect(() => {
     if (!programId) return;
     let cancelled = false;
     const fetchProgram = async () => {
@@ -623,8 +664,19 @@ export default function ProgramDetailPage() {
     }
   }, [program?.program_id]);
 
+  // Until the access check answers, a paywalled program would offer a free Enroll,
+  // and an Enroll also waits to learn whether the learner is already enrolled,
+  // so the hero holds the CTA's place for the whole wait.
+  const accessCheckPending = !!program?.program_key && !monetizationChecked;
+  const ctaPending = accessCheckPending || (hasMonetizationAccess && !enrollmentChecked);
   const showCta =
-    !hasMonetizationAccess || (!enrollmentStatus && !isEnrollmentSuccess && !isEnrollmentLoading);
+    !ctaPending && (!hasMonetizationAccess || (!enrollmentStatus && !isEnrollmentSuccess));
+
+  usePurchaseReturn({
+    itemName: program?.name,
+    accessChecked: !!program && !accessCheckPending,
+    access: accessCheckData,
+  });
   const ctaLabel = !hasMonetizationAccess
     ? 'Purchase Now'
     : isEnrollmentSubmitting
@@ -800,6 +852,7 @@ export default function ProgramDetailPage() {
               ? { label: ctaLabel, onClick: ctaAction, disabled: isEnrollmentSubmitting }
               : null
           }
+          ctaLoading={ctaPending}
           enrolled={enrollmentStatus || isEnrollmentSuccess}
           completion={
             !isEmpty(programCompletion) &&
@@ -832,6 +885,15 @@ export default function ProgramDetailPage() {
               {showSettings && (
                 <TabsTrigger value="settings" className={TAB_CLASS} data-testid="settings-tab">
                   Settings
+                </TabsTrigger>
+              )}
+              {monetizedProgramKey && (
+                <TabsTrigger
+                  value="monetization"
+                  className={TAB_CLASS}
+                  data-testid="monetization-tab"
+                >
+                  Monetization
                 </TabsTrigger>
               )}
             </TabsList>
@@ -1156,6 +1218,21 @@ export default function ProgramDetailPage() {
                   </div>
                 </div>
               )}
+            </TabsContent>
+          )}
+          {monetizedProgramKey && (
+            <TabsContent
+              value="monetization"
+              className="mt-0 rounded-xl border border-gray-200 bg-white p-6"
+              data-testid="monetization-tab-content"
+            >
+              <ItemMonetization
+                platformKey={tenant}
+                authURL={config.urls.auth()}
+                itemType="program"
+                itemId={monetizedProgramKey}
+                itemName={program.name}
+              />
             </TabsContent>
           )}
         </div>

@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { ContentHero, type ContentHeroFact } from '@/components/content-hero';
+import { SkeletonCourseAccessBtn } from '@/components/skeleton-course-access-btn';
 
 export type ProgramFact = ContentHeroFact;
 
@@ -13,6 +14,8 @@ interface ProgramHeroProps {
   fallbackImage: string;
   facts: ProgramFact[];
   cta?: { label: string; onClick: () => void; disabled?: boolean } | null;
+  /** Holds the CTA's place, as the course page does, until the page knows which to offer. */
+  ctaLoading?: boolean;
   /** Shown instead of the CTA once the learner is enrolled. */
   enrolled?: boolean;
   /** Completion percentage; omitted when the learner has none. */
@@ -31,12 +34,17 @@ export function ProgramHero({
   fallbackImage,
   facts,
   cta,
+  ctaLoading,
   enrolled,
   completion,
   ctaNote,
   banner,
 }: ProgramHeroProps) {
-  const action = cta ? (
+  const action = ctaLoading ? (
+    <div className="w-56" data-testid="program-page-cta-loading">
+      <SkeletonCourseAccessBtn />
+    </div>
+  ) : cta ? (
     <button
       type="button"
       onClick={cta.onClick}

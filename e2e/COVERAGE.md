@@ -1,6 +1,6 @@
 # SkillsAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-03 | 308 checkpoints | 41 journeys | 100% covered
+> Last updated: 2026-12-10 | 330 checkpoints | 43 journeys | 100% covered
 
 ## How This Works
 
@@ -16,14 +16,15 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 1: Authentication (4 checkpoints) — `journeys/01-authentication.spec.ts`
+## Journey 1: Authentication (5 checkpoints) — `journeys/01-authentication.spec.ts`
 
-**Source files:** `app/sso-login/page.tsx`, `app/sso-login-complete/page.tsx`
+**Source files:** `app/sso-login/page.tsx`, `app/sso-login-complete/page.tsx`, `components/tenant-redirect.tsx`
 
 - [x] Unauthenticated user is redirected to SSO login page when accessing a protected route
 - [x] User can authenticate via SSO and is redirected to /sso-login-complete
 - [x] After SSO completion, user is redirected to /home or /start based on account state
 - [x] Unauthenticated user accessing /home directly is redirected to /sso-login
+- [x] A user sent to sign in from a page (a link without the tenant prefix, on a device that knows no tenant) returns to that page, query kept, under the signed-in tenant
 
 ---
 
@@ -115,7 +116,7 @@ When adding a new page or modifying an existing user flow:
 - [x] Grades (staff only, same gate as the admin Overview) navigates to `/gradebook` and renders the native grade table off the grades API (learner count, search, per-subsection columns, Percent/Absolute score view, a Filters popover with the edX gradebook's filters — assignment type / assignment / assignment grade range, overall grade range, track, cohort, include course team — and removable filter chips; learners are shown by profile name or email, never username) _(skips gracefully for non-staff viewers)_
 - [x] Discussions tab is left out of the tab row when the course's threads list (`GET /api/discussion/v1/threads/`) answers 404 (edX's HTML error page, not JSON), and a direct visit to `/discussion` shows a "Discussions aren't available" notice instead of the forum
 - [x] An assessment unit whose outline entry lacks the `ibl_mentor_xblock` child (a course not republished since the outline gained it) but whose `getCourseBlockDetails` still carries one falls back to assessment mode on the edX iframe (iframe shown, no page-embedded mentor) with the "Switched to assessment mode" toast _(skips gracefully when the outline lists no such unit)_
-- [x] Monetization (platform admin or course staff, on a tenant with monetization on and `#can_sell_items`) navigates to `/monetization` and renders the SDK's ItemMonetization for the course: the paywall wizard, or the connect-Stripe notice when payments are not ready _(skips gracefully when the tab is not offered)_
+- [x] Monetization (platform admin or course staff, on a tenant with monetization on and `#can_sell_items`) navigates to `/monetization` and renders the SDK's ItemMonetization for the course: the paywall wizard, or while Stripe is not ready the Stripe setup for the organization owner (a notice for other sellers) _(skips gracefully when the tab is not offered)_
 
 ---
 
@@ -464,7 +465,7 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 32: Program Detail Page (12 checkpoints) — `journeys/32-program-detail-page.spec.ts`
+## Journey 32: Program Detail Page (13 checkpoints) — `journeys/32-program-detail-page.spec.ts`
 
 **Source files:** `app/programs/[program_id]/page.tsx`, `app/profile/programs/page.tsx`, `components/discover-content-card.tsx`, `app/platform/[tenant]/programs/[program_id]/page.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-about.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-courses-editor.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-hero.tsx`
 
@@ -480,6 +481,7 @@ When adding a new page or modifying an existing user flow:
 - [x] Direct navigation to `/programs/[program_id]` renders the page
 - [x] The About tab (description, skills/tag chips and a numbered course overview whose View all courses opens the Courses tab) is shown to every viewer
 - [x] Admins add courses to the program from the Courses tab like Studio's program page: Add Course picks from the tenant's courses (or a pasted course ID), the list shows Save/Discard, and discarding restores it _(admin only)_
+- [x] Sellers (admins who may sell, on the program's own tenant) get a Monetization tab after Settings that sells the program: the paywall wizard, the Stripe setup for the organization owner, or a notice for other sellers while Stripe is not ready _(skips gracefully when the tab is not offered)_
 
 ---
 
@@ -646,6 +648,50 @@ checkpoints create a timestamped certificate and delete it again; all skip for n
 - [x] The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard Changes reverts it
 - [x] Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host
 - [x] Settings shows the course configuration (credentials + advanced settings) inside Studio; the Studio breadcrumb returns to the Studio home
+
+---
+
+## Journey 43: Course and Program Purchase (12 checkpoints) — `journeys/43-course-and-program-purchase.spec.ts`
+
+**Source files:** `app/platform/[tenant]/courses/[course_id]/page.tsx`, `hooks/courses/use-course-detail.ts`, `hooks/use-purchase-return.ts`, `utils/monetization.ts`, `components/content-hero.tsx`, `app/_components/monetization-wrapper.tsx`, `app/platform/[tenant]/programs/[program_id]/page.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-hero.tsx`, `app/platform/[tenant]/course-content/[course_id]/layout.tsx`, `components/error-page-content.tsx`
+
+The signed-in account is the buyer. Every access check, checkout and the Stripe Checkout page are mocked,
+and a safety net aborts any other write to billing, Stripe or an enrollment, so nothing is bought. Skipped
+when the tenant does not monetize (`enable_monetization` off), and per checkpoint when there is no enrolled
+course, no program on Profile › Programs, or no stored email for a return from Stripe.
+
+- [x] A paywalled course (its access check answers 402 with one 10 USD one-time plan) offers Purchase Now as its hero action and shows $10 as the Price in its Key facts; the access check names this course
+- [x] Purchase Now opens the plan picker titled with the plan (Full Access) and offering access to the item by name; Pay posts the checkout for this course with the plan and the course page as success and cancel URLs, then leaves for Stripe Checkout (stubbed)
+- [x] A refused checkout keeps the buyer on the course with the plan picker open and Pay usable, saying "Couldn't start checkout. Try again." and never the backend's own words
+- [x] A paywalled course with no plan to buy shows no Price, and Purchase Now says "This isn't available to buy right now." instead of opening the plan picker
+- [x] Back from signing in with `?trigger_cta=1`, a paywalled course opens the plan picker by itself and drops the parameter from the address
+- [x] Back from Stripe (the buyer's own email, `platform_key` and `subscription_id` in the address), the course confirms the purchase by the course name once billing grants access, and drops the three parameters
+- [x] A paywalled program offers Purchase Now; billing names it by its key (`program-v1:<org>+<id>`), and Pay in the plan picker posts the checkout for that key with the program page as success and cancel URLs, then leaves for Stripe Checkout (stubbed)
+- [x] A paywalled program with no plan to buy says "This isn't available to buy right now." on Purchase Now and opens no plan picker
+- [x] Back from signing in with `?trigger_cta=1`, a paywalled program opens the plan picker by itself and drops the parameter from the address
+- [x] Stripe's return to the program's key URL (`/programs/program-v1:<org>+<id>`) lands on the program's own URL with the query kept, confirms the purchase and drops the checkout parameters
+- [x] Opening a paywalled course's content (Progress) shows a closable plan picker over it; Close lands on `/error/402` for the tenant with Payment Required
+- [x] A checkout refused because the buyer already has access (billing names their subscription) says "You already have access to this course." and keeps the plan picker open
+
+---
+
+## Journey 44: Selling Courses and Programs (8 checkpoints) — `journeys/44-selling-courses-and-programs.spec.ts`
+
+**Source files:** `app/platform/[tenant]/course-content/[course_id]/monetization/page.tsx`, `app/platform/[tenant]/course-content/[course_id]/layout.tsx`, `components/course-admin-shell.tsx`, `hooks/use-can-sell-items.ts`, `app/platform/[tenant]/programs/[program_id]/page.tsx`, `app/platform/[tenant]/analytics/layout.tsx`, `app/platform/[tenant]/analytics/monetization/page.tsx`, `utils/localstorage.ts`
+
+Stripe's status and onboarding, the item's paywall and prices, and the billing figures are mocked, and the
+same safety net aborts any other write. Skipped when the tenant does not monetize, and per checkpoint when
+the viewer is not offered the page (the course admin nav's Monetization, the program's Monetization tab,
+Analytics › Monetization) or has no course or program to open.
+
+- [x] Course admin nav › Monetization: while the organization's Stripe account cannot take payments, its owner gets Sell Access to this Course with an enabled Configure Stripe
+- [x] While Stripe is not connected, a seller who is not the organization's owner is told Stripe isn't connected for this organization yet (ask the owner), with no Configure Stripe
+- [x] Once Stripe is ready, an unpriced course opens on Sell Access to this Course with the price form, and the Sell Access switch is off, disabled and locked ("Add a price to start selling.")
+- [x] Sellers (admins who may sell, in instructor mode, on the program's own tenant) get a Monetization tab on the program; while Stripe is not connected the owner gets Sell Access to this Program with Configure Stripe
+- [x] Configure Stripe starts the Stripe onboarding with this program page plus `stripe_return=1` as its return and refresh URLs; back from Stripe the Monetization tab reopens, "Stripe is connected. Set a price to start selling." shows, `stripe_return` is dropped and the price form is offered with selling locked
+- [x] A fresh load of `/analytics/monetization` stays on the Monetization tab and shows the billing figures (Total Revenue, Total Sales, Active Paywalls, Total Subscribers, Configured Paywalls and Subscribers lists) without the analytics filter bar
+- [x] Analytics opens on Overview with the filter bar; the Monetization tab moves to `/analytics/monetization`, hides the filter bar and shows the billing figures
+- [x] Stripe's return to the course Monetization page (a fresh load with `stripe_return=1`, platform permissions held back) stays on the page, shows "Stripe is connected. Set a price to start selling.", drops `stripe_return` and offers the price form with selling locked
 
 ---
 

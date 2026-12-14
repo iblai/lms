@@ -86,6 +86,7 @@ import { useCourseDetail } from '../use-course-detail';
 import { inIframe } from '@/utils/helpers';
 import { toast } from 'sonner';
 import { config } from '@/lib/config';
+import { useUserTenants } from '@iblai/iblai-js/web-utils';
 
 describe('useCourseDetail', () => {
   beforeEach(() => {
@@ -565,6 +566,112 @@ describe('useCourseDetail', () => {
       expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
       expect(result.current.courseEligibilityLoading).toBe(false);
     });
+  });
+
+  describe('a course a tenant sells', () => {
+    const forSale = {
+      has_access: false,
+      reason: 'no_subscription',
+      pricing: {
+        item_name: 'Course',
+        prices: [{ id: 'p1', amount: '49.00', currency: 'usd', interval: 'one_time' }],
+      },
+    };
+
+    beforeEach(() => {
+      localStorage.setItem(
+        'current_tenant',
+        JSON.stringify({ key: 'test-tenant', enable_monetization: true }),
+      );
+    });
+
+    afterEach(() => {
+      localStorage.removeItem('current_tenant');
+    });
+
+    const resolveEligibility = async () => {
+      const { result } = renderHook(() => useCourseDetail('course-123'));
+      await act(async () => {
+        await result.current.handleFetchCourseEligibilityInfo();
+      });
+      return result;
+    };
+
+    it('offers Purchase Now, which opens the plans, to someone without access', async () => {
+      mockCheckAccess.mockResolvedValue({ data: forSale });
+      const result = await resolveEligibility();
+
+      expect(mockCheckAccess).toHaveBeenCalledWith({
+        item_type: 'course',
+        item_id: 'course-123',
+        platform_key: 'test-tenant',
+      });
+      expect(result.current.courseEligibility.btn_label).toBe('Purchase Now');
+      expect(result.current.monetizationEnabled).toBe(true);
+      expect(result.current.monetizationAccess).toEqual(forSale);
+
+      act(() => result.current.courseEligibility.btn_action());
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: 'setDisplayMonetizationCheckoutModal',
+        payload: true,
+      });
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('says the course cannot be bought when the check has no plan, instead of a dead click', async () => {
+      mockCheckAccess.mockResolvedValue({
+        data: { has_access: false, reason: 'no_subscription', pricing: null },
+      });
+      const result = await resolveEligibility();
+
+      expect(result.current.courseEligibility.btn_label).toBe('Purchase Now');
+      act(() => result.current.courseEligibility.btn_action());
+      expect(toast.error).toHaveBeenCalledWith("This isn't available to buy right now.");
+      expect(mockDispatch).not.toHaveBeenCalledWith({
+        type: 'setDisplayMonetizationCheckoutModal',
+        payload: true,
+      });
+    });
+
+    it('reports access once the check grants it', async () => {
+      const subscribed = { has_access: true, reason: 'active', pricing: null };
+      mockCheckAccess.mockResolvedValue({ data: subscribed });
+      const result = await resolveEligibility();
+
+      expect(result.current.monetizationAccess).toEqual(subscribed);
+      expect(result.current.courseEligibilityFetched).toBe(true);
+      expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+    });
+  });
+
+  it('leaves access granted and the paywall unknown when the tenant does not sell', async () => {
+    const { result } = renderHook(() => useCourseDetail('course-123'));
+    await act(async () => {
+      await result.current.handleFetchCourseEligibilityInfo();
+    });
+    expect(mockCheckAccess).not.toHaveBeenCalled();
+    expect(result.current.monetizationEnabled).toBe(false);
+    expect(result.current.monetizationAccess).toBeNull();
+    expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+  });
+
+  it('checks nothing, rather than failing, when there is no current tenant to look up', async () => {
+    // A listed tenant that sells does not stand in for the missing current one.
+    vi.mocked(useUserTenants).mockReturnValue({
+      userTenants: [{ key: 'test-tenant', enable_monetization: true }],
+    } as any);
+    try {
+      const { result } = renderHook(() => useCourseDetail('course-123'));
+      await act(async () => {
+        await result.current.handleFetchCourseEligibilityInfo();
+      });
+      expect(result.current.monetizationEnabled).toBe(false);
+      expect(mockCheckAccess).not.toHaveBeenCalled();
+      expect(result.current.courseEligibilityFetched).toBe(true);
+      expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+    } finally {
+      vi.mocked(useUserTenants).mockReturnValue({ userTenants: [] } as any);
+    }
   });
 
   describe('error reporting', () => {

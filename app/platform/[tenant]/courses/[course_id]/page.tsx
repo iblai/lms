@@ -22,6 +22,8 @@ import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { SkeletonCourseAccessBtn } from '@/components/skeleton-course-access-btn';
 import { useCourseDetailContext } from '@/hooks/courses/course-detail-context';
+import { usePurchaseReturn } from '@/hooks/use-purchase-return';
+import { paywallPrice } from '@/utils/monetization';
 import { useChatState } from '@/components/chat-button';
 import { AboutTab } from './_components/about-tab';
 import { SyllabusTab } from './_components/syllabus-tab';
@@ -54,10 +56,18 @@ export default function CourseDetailsPage() {
     courseEligibilityFetched,
     courseButtonActionLoading,
     courseInfoLoadingState,
+    monetizationAccess,
+    monetizationEnabled,
     userLoggedIn,
   } = useCourseDetailContext();
 
   const [randomCourseImage] = useState(() => getRandomCourseImage());
+
+  usePurchaseReturn({
+    itemName: course?.title || course?.display_name,
+    accessChecked: courseEligibilityFetched,
+    access: monetizationAccess,
+  });
 
   // When the user is sent back from the auth SPA after clicking the CTA while
   // anonymous, `?trigger_cta=1` is appended to the URL. Once the page and
@@ -135,7 +145,17 @@ export default function CourseDetailsPage() {
                   : 'Instructor-paced'
                 : '',
           },
-          { key: 'price', icon: DollarSign, label: 'Price', value: asText(course.course_price) },
+          {
+            key: 'price',
+            icon: DollarSign,
+            label: 'Price',
+            // A course a tenant sells through its paywall is not sold at its edX price,
+            // so on such a tenant the price waits for the access check to answer.
+            value:
+              monetizationEnabled && !courseEligibilityFetched
+                ? ''
+                : (paywallPrice(monetizationAccess) ?? asText(course.course_price)),
+          },
           { key: 'level', icon: BarChart3, label: 'Level', value: asText((course as any).level) },
           { key: 'language', icon: Globe, label: 'Language', value: asText(course.language) },
           { key: 'duration', icon: Clock, label: 'Duration', value: asText(course.duration) },

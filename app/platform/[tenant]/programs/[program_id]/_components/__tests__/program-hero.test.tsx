@@ -42,6 +42,22 @@ describe('ProgramHero', () => {
     ).toHaveStyle({ width: '100%' });
   });
 
+  it('holds the CTA place with the course page skeleton until the CTA is known', () => {
+    const { rerender } = render(
+      <ProgramHero {...base} cta={{ label: 'Enroll Now', onClick: vi.fn() }} ctaLoading enrolled />,
+    );
+    expect(screen.getByTestId('program-page-cta-loading')).toHaveClass('w-56');
+    expect(
+      screen.getByTestId('program-page-cta-loading').querySelector('.animate-pulse'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('program-page-cta')).not.toBeInTheDocument();
+    expect(screen.queryByText("You're enrolled")).not.toBeInTheDocument();
+
+    rerender(<ProgramHero {...base} cta={{ label: 'Enroll Now', onClick: vi.fn() }} />);
+    expect(screen.queryByTestId('program-page-cta-loading')).not.toBeInTheDocument();
+    expect(screen.getByTestId('program-page-cta')).toHaveTextContent('Enroll Now');
+  });
+
   it('lists each fact label above its value and hides the strip without any', () => {
     const { rerender } = render(
       <ProgramHero

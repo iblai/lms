@@ -311,3 +311,72 @@ export async function getCourseContentTab(
 
   return null;
 }
+
+/**
+ * Open the about page (/platform/<tenant>/courses/<id>) of the first course on
+ * the enrolled catalog view. Returns false when the user is enrolled in none.
+ */
+export async function openFirstEnrolledCourse(page: Page): Promise<boolean> {
+  await gotoTenantPage(page, 'discover?content=courses&enrolled=true', { timeout: 120_000 });
+  await waitForAppShell(page);
+
+  const card = page.getByTestId('discover-content-card').first();
+  // Once the search answers, the catalog shows either cards or an empty state
+  // (the enrolled view's, or the one for a tenant without any course).
+  const empty = page
+    .getByTestId('empty-box')
+    .or(page.getByText(/^No courses (?:available|have been created)/));
+  await expect(card.or(empty).first()).toBeVisible({ timeout: 120_000 });
+  if (await empty.first().isVisible()) return false;
+
+  await card.click();
+  await page.waitForURL(/\/courses\/[^/?#]+/, { timeout: 120_000 });
+  await expect(page.getByTestId('course-hero-title')).toBeVisible({ timeout: 120_000 });
+  return true;
+}
+
+/**
+ * From a course about page (/platform/<tenant>/courses/<id>), load one of the
+ * course's content pages directly, e.g. `gotoCourseContentTab(page, 'progress')`.
+ */
+export async function gotoCourseContentTab(page: Page, tab: string): Promise<void> {
+  const url = new URL(page.url());
+  const match = url.pathname.match(/^\/platform\/([^/]+)\/courses\/([^/]+)/);
+  if (!match) throw new Error(`Not on a course about page: ${url.pathname}`);
+  await page.goto(`${url.origin}/platform/${match[1]}/course-content/${match[2]}/${tab}`, {
+    timeout: 120_000,
+  });
+}
+
+/**
+ * Wait for /programs/[program_id] to finish loading. The page renders
+ * <program-page-loading> until both metadata and program search results land,
+ * then swaps in <program-detail-content>.
+ */
+export async function waitForProgramPage(page: Page): Promise<void> {
+  await expect(page.getByTestId('program-detail-content')).toBeVisible({
+    timeout: 120_000,
+  });
+  await expect(page.getByTestId('navbar-page-title')).toBeVisible({
+    timeout: 10_000,
+  });
+}
+
+/**
+ * Open the first program on Profile › Programs and wait for its page.
+ * Returns false only when the profile shows its "No programs found." state,
+ * so a slow list is waited for rather than read as empty.
+ */
+export async function openFirstProfileProgram(page: Page): Promise<boolean> {
+  await gotoTenantPage(page, 'profile/programs', { timeout: 120_000 });
+  await waitForAppShell(page);
+
+  const card = page.getByTestId('program-card').first();
+  const empty = page.getByTestId('empty-box');
+  await expect(card.or(empty).first()).toBeVisible({ timeout: 120_000 });
+  if (await empty.first().isVisible()) return false;
+  await card.click();
+  await page.waitForURL(/\/programs\/[^/]+$/, { timeout: 60_000 });
+  await waitForProgramPage(page);
+  return true;
+}
