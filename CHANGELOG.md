@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.112.1](https://github.com/iblai/lms/compare/skills-v0.112.0...skills-v0.112.1) (2026-12-15)
+
+### Bug Fixes
+
+* **e2e:** latest failing e2e tests fixed ([f6369d2](https://github.com/iblai/lms/commit/f6369d28c6dd8065b0e7f061bd582c619a002ed4))
+
 ## [0.112.0](https://github.com/iblai/lms/compare/skills-v0.111.1...skills-v0.112.0) (2026-12-14)
 
 ### Features
