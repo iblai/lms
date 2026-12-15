@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.112.2](https://github.com/iblai/lms/compare/skills-v0.112.1...skills-v0.112.2) (2026-12-15)
+
+### Documentation
+
+* **user-guide:** correct who sees Stripe, price and cancel details ([27d6425](https://github.com/iblai/lms/commit/27d64251417f66c1c16c5eaff7a7b2cdd24ef2fd))
+* **user-guide:** document selling and buying a course, with screenshots ([d4c02c1](https://github.com/iblai/lms/commit/d4c02c1ae576f1f43b696823cabbeecf45c3a679))
+
 ## [0.112.1](https://github.com/iblai/lms/compare/skills-v0.112.0...skills-v0.112.1) (2026-12-15)
 
 ### Bug Fixes
