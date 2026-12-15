@@ -181,8 +181,8 @@ Everything your organization sells, in one place.
 
 ![Monetization](images/12-organization-admin/monetization.jpg)
 
-- **Stripe**: the account that receives the payments. **Configured** means it is ready to take payments. Select **Stripe Dashboard** to see payments and payouts in Stripe. Before it is connected, the button is **Configure Stripe** (see [Connect Stripe](06-course-administration.md#1-connect-stripe)).
-- **Sales Overview**: **Total Revenue**, **Total Sales**, **Active Paywalls** and **Total Subscribers**, for all time. [Analytics › Monetization](09-analytics.md#monetization) explains each number and lists the buyers.
+- **Stripe**: the account that receives the payments. Only the organization's owner sees this card. **Configured** means it is ready to take payments. Select **Stripe Dashboard** to see payments and payouts in Stripe. Before it is connected, the button is **Configure Stripe** (see [Connect Stripe](06-course-administration.md#1-connect-stripe)).
+- **Sales Overview**: **Total Revenue**, **Total Sales**, **Active Paywalls** and **Total Subscribers**, for all time. Only admins see these. [Analytics › Monetization](09-analytics.md#monetization) explains each number and lists the buyers.
 - **Configure item for sale**: search for a course, program or agent to sell. Select **+** to sell something that isn't in the list.
 - **Configured Items**: the items you have set up, with their number of prices and whether they are **Active** or **Disabled**. Select an item to change its price and settings. They are the same as in the course's own [Monetization](06-course-administration.md#monetization) section.
 

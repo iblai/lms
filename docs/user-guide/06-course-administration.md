@@ -167,7 +167,9 @@ Stripe brings you back to the same course, where you see _Stripe is connected. S
 
 ![The course after returning from Stripe, ready for a price](images/06-course-administration/monetization-stripe-connected.jpg)
 
-If you leave Stripe before finishing, the card shows **Incomplete**. Select **Complete Setup** to continue where you stopped. If you see _Ask your organization's owner to connect it_ instead of the button, only the owner can connect Stripe.
+If you leave Stripe before finishing, the card shows **Incomplete**. Select **Complete Setup** to continue where you stopped.
+
+Only the organization's owner can connect Stripe. Until it is ready, everyone else sees _Stripe isn't connected for this organization yet. Ask your organization's owner to connect it._
 
 The screenshots use a Stripe test account, which is why Stripe shows _You're using a test account with test data_.
 
@@ -198,7 +200,7 @@ If selling has already started, choose **Free Forever**, select **Save**, then t
 
 ![More Options with a description and one feature](images/06-course-administration/monetization-price-more-options.jpg)
 
-Adding the first price turns **Sell Access** on, and the course is on sale. Until there is a price, the switch is locked.
+Adding a price turns **Sell Access** on, and the course is on sale. Until there is a price, the switch is locked.
 
 To offer a choice, for example a monthly and a yearly plan, select **Add Price** again. Use the pencil to edit a price and the bin to delete one. Deleting the last price also turns **Sell Access** off.
 
@@ -210,7 +212,7 @@ People who are already in your organization can also buy from the course page, w
 
 ### Stop selling
 
-Turn **Sell Access** off. People no longer have to pay to use the course. Your prices and the checkout link are kept, so you can turn it on again later.
+Turn **Sell Access** off. People no longer have to pay to use the course. Your prices and the checkout link are kept, so you can turn it on again later. Adding a new price while it is off also turns it back on.
 
 This doesn't cancel plans people already have. Anyone on a monthly or yearly plan keeps being charged until the plan is cancelled.
 

@@ -2,7 +2,7 @@
 
 This guide covers every area of the ibl.ai LMS. It is written for the three groups who use it day to day: **learners**, **instructors and course staff**, and **organization administrators**.
 
-Every screenshot comes from the production deployment at `lms.ibl.ai`, in the `demo-org-1` tenant ("Demo Org"), signed in as a tenant administrator. Personal data in the screenshots was replaced with placeholders before capture: names show as "Demo Admin", emails as `user@example.com`, and IP addresses as `203.0.113.10`. The screenshots about selling and buying a course come from a test organization connected to a Stripe test account.
+Unless noted below, every screenshot comes from the production deployment at `lms.ibl.ai`, in the `demo-org-1` tenant ("Demo Org"), signed in as a tenant administrator. Personal data in the screenshots was replaced with placeholders before capture: names show as "Demo Admin", emails as `user@example.com`, and IP addresses as `203.0.113.10`. The screenshots about selling and buying a course come from a separate test deployment and organization (_JoetibTest2_), connected to a Stripe test account, so their web addresses differ from yours.
 
 ## How the LMS is organized
 
@@ -26,26 +26,26 @@ Admins can switch the header toggle between **User** and **Admin**. User mode sh
 
 ## Navigation map
 
-| Sidebar item  | Mode  | Opens                                                                      | Guide page                                                           |
-| ------------- | ----- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Home          | Both  | Personal dashboard                                                         | [Home](02-home.md)                                                   |
-| Courses       | Both  | Catalog filtered to _Courses · Enrolled_                                   | [Discover](03-discover.md)                                           |
-| Programs      | Both  | Catalog filtered to _Programs · Enrolled_                                  | [Discover](03-discover.md)                                           |
-| Pathways      | Both  | Catalog filtered to _Pathways · Enrolled_                                  | [Discover](03-discover.md)                                           |
-| Discover      | Both  | Full catalog with search and filters                                       | [Discover](03-discover.md)                                           |
-| Studio        | Admin | Course and program authoring                                               | [Studio](07-studio.md)                                               |
-| Certificates  | Admin | Certificate definitions, issuing and revoking                              | [Certificates](08-certificates.md)                                   |
-| Analytics     | Admin | Organization analytics (expands into its sub-pages)                        | [Analytics](09-analytics.md)                                         |
-| Gradebook     | Both  | Profile › Gradebook                                                        | [Profile](10-profile.md#gradebook)                                   |
-| Credentials   | Both  | Profile › Education › Credentials                                          | [Profile](10-profile.md#credentials)                                 |
-| Skills        | Both  | Profile › Education › Skills                                               | [Profile](10-profile.md#skills)                                      |
-| Notifications | Both  | Notification inbox (admins also get Alerts and a composer)                 | [Notifications](11-notifications.md)                                 |
-| Invites       | Admin | Invite users, or invite users to courses and programs                      | [Organization administration](12-organization-admin.md#invites)      |
-| Management    | Admin | Users, groups, roles, policies, teams, alerts, applications                | [Organization administration](12-organization-admin.md#management)   |
-| Secrets       | Admin | LLM keys, service keys, environment variables                              | [Organization administration](12-organization-admin.md#secrets)      |
-| Advanced      | Admin | Organization feature flags and integrations                                | [Organization administration](12-organization-admin.md#advanced)     |
-| Monetization  | Admin | Stripe, sales totals and the items on sale, when the organization can sell | [Organization administration](12-organization-admin.md#monetization) |
-| Support       | Both  | Opens the ibl.ai documentation site                                        | —                                                                    |
+| Sidebar item  | Mode                         | Opens                                                                      | Guide page                                                           |
+| ------------- | ---------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Home          | Both                         | Personal dashboard                                                         | [Home](02-home.md)                                                   |
+| Courses       | Both                         | Catalog filtered to _Courses · Enrolled_                                   | [Discover](03-discover.md)                                           |
+| Programs      | Both                         | Catalog filtered to _Programs · Enrolled_                                  | [Discover](03-discover.md)                                           |
+| Pathways      | Both                         | Catalog filtered to _Pathways · Enrolled_                                  | [Discover](03-discover.md)                                           |
+| Discover      | Both                         | Full catalog with search and filters                                       | [Discover](03-discover.md)                                           |
+| Studio        | Admin                        | Course and program authoring                                               | [Studio](07-studio.md)                                               |
+| Certificates  | Admin                        | Certificate definitions, issuing and revoking                              | [Certificates](08-certificates.md)                                   |
+| Analytics     | Admin                        | Organization analytics (expands into its sub-pages)                        | [Analytics](09-analytics.md)                                         |
+| Gradebook     | Both                         | Profile › Gradebook                                                        | [Profile](10-profile.md#gradebook)                                   |
+| Credentials   | Both                         | Profile › Education › Credentials                                          | [Profile](10-profile.md#credentials)                                 |
+| Skills        | Both                         | Profile › Education › Skills                                               | [Profile](10-profile.md#skills)                                      |
+| Notifications | Both                         | Notification inbox (admins also get Alerts and a composer)                 | [Notifications](11-notifications.md)                                 |
+| Invites       | Admin                        | Invite users, or invite users to courses and programs                      | [Organization administration](12-organization-admin.md#invites)      |
+| Management    | Admin                        | Users, groups, roles, policies, teams, alerts, applications                | [Organization administration](12-organization-admin.md#management)   |
+| Secrets       | Admin                        | LLM keys, service keys, environment variables                              | [Organization administration](12-organization-admin.md#secrets)      |
+| Monetization  | Admin, or permission to sell | Stripe, sales totals and the items on sale, when the organization can sell | [Organization administration](12-organization-admin.md#monetization) |
+| Advanced      | Admin                        | Organization feature flags and integrations                                | [Organization administration](12-organization-admin.md#advanced)     |
+| Support       | Both                         | Opens the ibl.ai documentation site                                        | —                                                                    |
 
 The chat-assistant launcher on the right edge of every page opens the AI agent. See [AI assistant](13-ai-assistant.md).
 

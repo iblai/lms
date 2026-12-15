@@ -16,7 +16,7 @@ Selecting a course card anywhere in the LMS opens its course page. This page tel
 - **Main action button**:
   - **Enroll Now** if you are not enrolled yet. Enrolling is immediate for free, open courses.
   - **Access Course** if you are enrolled. It opens the [course player](05-course-content.md).
-  - **Purchase Now** if the course is on sale and you haven't bought it. See [Buying a course](#buying-a-course).
+  - **Purchase Now** if the course is on sale and you haven't bought it. See [Buying a course](#buying-a-course). If you see _This isn't available to buy right now._, the course has no price at the moment; ask the course team.
 - **Facts bar**: Pacing (_Self-paced_ or _Instructor-paced_), Price, Level, Language, Duration, Effort (hours per week) and Start date. A fact only shows if it was filled in.
 
 ### About tab

@@ -257,7 +257,7 @@ Sales across your organization: what you earned, who bought and what is on sale.
 
 Below the charts are two tables:
 
-- **Subscribers**: the user, the item, the plan, the amount, the date and the status. Filter by **Active**, **Trialing**, **Canceled** or **Past Due**. **Legacy** marks people who keep free access because of [Existing Users › Free Forever](06-course-administration.md#2-decide-what-happens-to-people-already-enrolled). They have no plan or amount.
+- **Subscribers**: the user, the item and its type, the plan, the amount, the date and the status. Filter by **Active**, **Trialing**, **Canceled** or **Past Due**. **Legacy** marks people who keep free access because of [Existing Users › Free Forever](06-course-administration.md#2-decide-what-happens-to-people-already-enrolled). They have no plan or amount.
 - **Configured Paywalls**: every item you have set up to sell, its number of active prices, and whether it is **Active** or **Disabled**. Filter by **Agent**, **Course** or **Program**.
 
 ![Subscribers and Configured Paywalls](images/09-analytics/monetization-subscribers.jpg)

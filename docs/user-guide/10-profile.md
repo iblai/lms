@@ -110,7 +110,7 @@ Select a card to see its details:
 ![Profile: details of a purchase](images/10-profile/purchase-detail.jpg)
 
 - A one-time purchase shows the date you bought it. There is nothing to renew or cancel.
-- A monthly or yearly plan shows when it renews. To cancel it, type _cancel_ to confirm and select **Cancel**. You may be sent to Stripe to finish. You keep access until the end of the period you paid for.
+- A monthly or yearly plan shows when it renews. To cancel it, type _cancel_ to confirm and select **Cancel**. Then select **Open Stripe Portal** and finish there. You keep access until the end of the period you paid for.
 
 To buy a course, see [Buying a course](04-course-pages.md#buying-a-course).
 
