@@ -16,7 +16,7 @@ Selecting a course card anywhere in the LMS opens its course page. This page tel
 - **Main action button**:
   - **Enroll Now** if you are not enrolled yet. Enrolling is immediate for free, open courses.
   - **Access Course** if you are enrolled. It opens the [course player](05-course-content.md).
-  - **Purchase Now** for paid courses when monetization is enabled.
+  - **Purchase Now** if the course is on sale and you haven't bought it. See [Buying a course](#buying-a-course).
 - **Facts bar**: Pacing (_Self-paced_ or _Instructor-paced_), Price, Level, Language, Duration, Effort (hours per week) and Start date. A fact only shows if it was filled in.
 
 ### About tab
@@ -52,6 +52,43 @@ For a course you haven't joined, the page shows **Enroll Now** and only the deta
 3. You see _Enrolled in course successfully_ and the course player opens straight away: on the **Agent** tab if the course has agent content mode on, otherwise on the **Course** tab (see [Taking a course](05-course-content.md)). The course now appears under **Sidebar › Courses** and in your [Gradebook](10-profile.md#gradebook), and its page shows **Access Course** from then on.
 
 Course staff can also enroll learners for you (see [Course administration › Membership](06-course-administration.md#membership)). Admins can invite you to a course (see [Invites](12-organization-admin.md#invites)).
+
+## Buying a course
+
+Some courses have to be bought before you can open them. There are two ways to buy one. Both end on the course page with **Access Course**.
+
+### From the course page
+
+![Course page with the price and the Purchase Now button](images/04-courses/course-about-purchase-now.jpg)
+
+1. Open the course. The facts bar shows its **Price**.
+2. Select **Purchase Now**. A window shows the plan: its price, whether you pay once, monthly or yearly, and what it includes. If the course has several plans, choose one.
+3. Select **Pay**. You go to Stripe, which handles the payment.
+4. Check the course name and the amount, enter your payment details, and select **Pay**.
+
+![The plan window](images/04-courses/course-purchase-window.jpg)
+
+![Stripe checkout](images/04-courses/course-stripe-checkout.jpg)
+
+The _Sandbox_ badge in this screenshot means it was taken with a test account. You won't see it when you pay for real.
+
+After you pay, you come back to the course page. The button now reads **Access Course**, and you can start straight away.
+
+![The course page after buying](images/04-courses/course-about-purchased.jpg)
+
+### From a checkout link
+
+The course team may send you a direct link to the payment page. You can open it without signing in.
+
+![The payment page opened from a checkout link](images/04-courses/course-checkout-link.jpg)
+
+1. Open the link and check the plan and the price.
+2. Select **Pay**. If you aren't signed in, sign in, or select **Sign Up** if you don't have an account yet.
+3. Pay on Stripe. You then land on the course page, with **Access Course**.
+
+### After you buy
+
+The course is listed in your profile under [Purchases](10-profile.md#purchases), with the plan, the price and the date. You can cancel a monthly or yearly plan there.
 
 ## Program pages
 

@@ -5,7 +5,7 @@
 Your profile opens as a panel over the current page. The header shows your avatar (select the camera icon to change it), your name, your role badge and your email. The left-hand menu has four groups:
 
 - **Profile**: Basic, Overview, Social
-- **Records**: Gradebook, Education, Experience
+- **Records**: Gradebook, Education, Experience, Purchases (when your organization sells access)
 - **AI & Data**: Memory, History, Usage
 - **Account**: Privacy, Security
 
@@ -94,6 +94,25 @@ Keep your professional history up to date.
 - **Resume**: your resume.
 
 ![Profile: Experience](images/10-profile/experience.jpg)
+
+## Purchases
+
+What you have bought: courses, programs, pathways and AI agents. The tab appears when your organization sells access.
+
+![Profile: Purchases](images/10-profile/purchases.jpg)
+
+- Each card shows the item, its type, the plan and price, the date and the status.
+- Search by name, or filter by status (**Active**, **Trialing**, **Canceled**, **Past Due**) and by type.
+- **Legacy** marks something you could already use before it went on sale. You keep it for free.
+
+Select a card to see its details:
+
+![Profile: details of a purchase](images/10-profile/purchase-detail.jpg)
+
+- A one-time purchase shows the date you bought it. There is nothing to renew or cancel.
+- A monthly or yearly plan shows when it renews. To cancel it, type _cancel_ to confirm and select **Cancel**. You may be sent to Stripe to finish. You keep access until the end of the period you paid for.
+
+To buy a course, see [Buying a course](04-course-pages.md#buying-a-course).
 
 ## Memory
 

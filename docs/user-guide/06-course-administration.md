@@ -2,7 +2,7 @@
 
 **Course player › Administration** · `/platform/<tenant>/course-content/<course-id>/instructor?section=<section>`
 
-`<section>` is one of `overview`, `membership`, `cohorts`, `extensions`, `attempts`, `certificates` or `reports`. Grades, Analytics and Settings have their own addresses: `…/gradebook`, `…/analytics` and `…/configuration`.
+`<section>` is one of `overview`, `membership`, `cohorts`, `extensions`, `attempts`, `certificates` or `reports`. Grades, Analytics, Settings and Monetization have their own addresses: `…/gradebook`, `…/analytics`, `…/configuration` and `…/monetization`.
 
 The **Administration** tab appears in the course player for course staff and organization admins. It brings together everything you need to run a course without leaving the LMS. The same tools are also available from [Studio](07-studio.md), in a course's left-hand menu.
 
@@ -10,7 +10,7 @@ The left-hand menu has three groups:
 
 - **Learners**: Grades, Membership, Cohorts, Extensions, Attempts, Certificates
 - **Insights**: Reports, Analytics
-- **Course**: Settings, Authoring (opens the course in edX Studio in a new tab)
+- **Course**: Settings, [Monetization](#monetization) (when your organization can sell courses and you have permission to sell), Authoring (opens the course in edX Studio in a new tab)
 
 ## Overview
 
@@ -136,6 +136,98 @@ For organization-wide numbers, see [Analytics](09-analytics.md).
 
 - **Credentials**: the credentials attached to the course, with name, entity ID, issuer and type (for example _COURSE_CERTIFICATE_). Select **Add Credential** to attach another, or use the edit and delete icons.
 - **Advanced Settings › Course Configuration**: the full list of advanced course settings (for example _Advanced Module List_), with a search box.
+
+## Monetization
+
+Sell access to the course. Set a price, and people who haven't bought the course see the price and a **Purchase Now** button instead of the course content.
+
+![Monetization section of a course that is on sale](images/06-course-administration/monetization-on-sale.jpg)
+
+**Monetization** appears under **Course** when your organization can sell courses and you have permission to sell. The same page is in [Studio](07-studio.md), in the course's left-hand menu. For what a learner sees, see [Buying a course](04-course-pages.md#buying-a-course).
+
+### 1. Connect Stripe
+
+Payments go to your organization's own [Stripe](https://stripe.com) account. You connect it once, and it covers every course, program and agent the organization sells. If Stripe is already connected, skip to [step 2](#2-decide-what-happens-to-people-already-enrolled).
+
+![Monetization before Stripe is connected](images/06-course-administration/monetization-connect-stripe.jpg)
+
+1. Open the course, then select **Administration › Monetization**.
+2. Select **Configure Stripe**. Stripe's setup opens in place of the LMS.
+3. Fill in Stripe's form. Have these ready:
+   - a phone number that can receive a text message
+   - your business type, legal name, address and tax ID
+   - the details of the person who represents the business
+   - the bank account that should receive the payouts
+4. On **Review and submit**, check each section. A section marked _Incomplete_ still needs something: select **Edit** to finish it.
+5. Select **Agree and submit**.
+
+![Stripe's Review and submit page](images/06-course-administration/monetization-stripe-review.jpg)
+
+Stripe brings you back to the same course, where you see _Stripe is connected. Set a price to start selling._
+
+![The course after returning from Stripe, ready for a price](images/06-course-administration/monetization-stripe-connected.jpg)
+
+If you leave Stripe before finishing, the card shows **Incomplete**. Select **Complete Setup** to continue where you stopped. If you see _Ask your organization's owner to connect it_ instead of the button, only the owner can connect Stripe.
+
+The screenshots use a Stripe test account, which is why Stripe shows _You're using a test account with test data_.
+
+### 2. Decide what happens to people already enrolled
+
+Do this **before** you add the first price, because adding it starts selling straight away.
+
+Open **Advanced Settings** and choose an option under **Existing Users**:
+
+- **Require Subscription** (the default): everyone has to buy a plan, including people who are already enrolled. They lose access until they pay.
+- **Free Forever**: people who are already enrolled keep free access. Only new people pay.
+
+Select **Save**.
+
+![Advanced Settings with Existing Users set to Free Forever](images/06-course-administration/monetization-advanced-settings.jpg)
+
+If selling has already started, choose **Free Forever**, select **Save**, then turn **Sell Access** off and on again. People who were enrolled before the course first went on sale get their free access back.
+
+### 3. Set a price
+
+![The price form](images/06-course-administration/monetization-price.jpg)
+
+1. Enter the **Price (USD)**.
+2. Choose the **Billing**: **One-time**, **Monthly** or **Yearly**.
+3. Check the **Name**. Buyers see it on the payment page.
+4. Optionally open **More Options** to add a **Description** and a list of **Features**. Type a feature and select **+** to add it. Buyers see both before they pay.
+5. Select **Add Price**.
+
+![More Options with a description and one feature](images/06-course-administration/monetization-price-more-options.jpg)
+
+Adding the first price turns **Sell Access** on, and the course is on sale. Until there is a price, the switch is locked.
+
+To offer a choice, for example a monthly and a yearly plan, select **Add Price** again. Use the pencil to edit a price and the bin to delete one. Deleting the last price also turns **Sell Access** off.
+
+### 4. Share the checkout link
+
+**Checkout Link** opens the payment page for this course. Select the copy icon, then send the link to your customers or put it on your website. It works for people who are not signed in and for people who don't have an account yet: they see the price first, then sign in or sign up when they select **Pay**.
+
+People who are already in your organization can also buy from the course page, with **Purchase Now**.
+
+### Stop selling
+
+Turn **Sell Access** off. People no longer have to pay to use the course. Your prices and the checkout link are kept, so you can turn it on again later.
+
+This doesn't cancel plans people already have. Anyone on a monthly or yearly plan keeps being charged until the plan is cancelled.
+
+### Advanced Settings
+
+| Setting                 | What it does                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Allow Free Tier**     | Lets people use basic features without paying. It must be on for a trial period to apply.                                                               |
+| **Trial Period (Days)** | Free days before the first charge, on **Monthly** and **Yearly** prices. Only for people who have never had a plan for this course. `0` means no trial. |
+| **Existing Users**      | What happens to people who were enrolled before the course went on sale. See [step 2](#2-decide-what-happens-to-people-already-enrolled).               |
+
+Select **Save** after changing any of these. The **Sell Access** switch saves by itself.
+
+### See your sales
+
+- [Analytics › Monetization](09-analytics.md#monetization) shows revenue, sales and everyone who has access.
+- [Organization settings › Monetization](12-organization-admin.md#monetization) shows the totals, every item on sale and a link to your Stripe dashboard.
 
 ## Authoring
 

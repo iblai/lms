@@ -45,7 +45,7 @@ Opening a course in Studio shows a breadcrumb (_Studio › Course name_) and a *
 - **Details** and **Outline**
 - **Learners**: Grades, Membership, Cohorts, Extensions, Attempts, Certificates
 - **Insights**: Reports, Overview, Analytics
-- **Course**: Settings
+- **Course**: Settings, [Monetization](06-course-administration.md#monetization) (when your organization can sell courses and you have permission to sell)
 
 The Learners, Insights and Course items are the same tools as the course player's Administration tab. See [Course administration](06-course-administration.md).
 
