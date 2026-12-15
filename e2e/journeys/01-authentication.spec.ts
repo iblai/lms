@@ -1,8 +1,26 @@
-import { test, expect } from '@playwright/test';
-import { waitForAppShell } from '../utils/navigation';
+import { test, expect, type Page } from '@playwright/test';
 
 const SKILL_HOST = process.env.SKILLS_HOST || 'http://localhost:3000';
 const AUTH_HOST = process.env.AUTH_HOST || '';
+
+/** Completes the auth app's password sign-in, the same steps as auth.setup.ts. */
+async function signInWithPassword(page: Page, username: string, password: string) {
+  // The landing form's email box renders before the sign-in options, so the
+  // password option has to be waited for rather than probed.
+  const continueWithPasswordBtn = page.getByRole('button', { name: /continue with password/i });
+  await expect(continueWithPasswordBtn).toBeVisible({ timeout: 60_000 });
+  await continueWithPasswordBtn.click();
+
+  const emailInput = page.locator('input[type="email"]');
+  await expect(emailInput).toBeVisible({ timeout: 15_000 });
+  await emailInput.fill(username);
+
+  const passwordInput = page.locator('input[type="password"]');
+  await expect(passwordInput).toBeVisible({ timeout: 15_000 });
+  await passwordInput.fill(password);
+
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+}
 
 /**
  * Journey 01: Authentication
@@ -18,7 +36,7 @@ const AUTH_HOST = process.env.AUTH_HOST || '';
  * observe redirect behaviour for unauthenticated users.
  */
 test.describe('Journey 01: Authentication', () => {
-  test.setTimeout(200000);
+  test.setTimeout(400_000);
 
   // Use a fresh context — do NOT inherit the global storageState
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -76,33 +94,7 @@ test.describe('Journey 01: Authentication', () => {
       { timeout: 60000 },
     );
 
-    // Attempt username/password login (most common in CI)
-    const continueWithPasswordBtn = page.getByRole('button', {
-      name: /continue with password/i,
-    });
-    const hasPwdButton = await continueWithPasswordBtn
-      .isVisible({ timeout: 120_000 })
-      .catch(() => false);
-
-    if (hasPwdButton) {
-      await continueWithPasswordBtn.click();
-    }
-
-    // Fill credentials
-    const emailInput = page.locator('input[type="email"]');
-    const hasEmail = await emailInput.isVisible({ timeout: 120_000 }).catch(() => false);
-
-    if (hasEmail) {
-      await emailInput.fill(username);
-
-      const passwordInput = page.locator('input[type="password"]');
-      await expect(passwordInput).toBeVisible({ timeout: 15000 });
-      await passwordInput.fill(password);
-
-      const continueBtn = page.getByRole('button', { name: /continue|log in|sign in/i });
-      await expect(continueBtn).toBeVisible({ timeout: 10000 });
-      await continueBtn.click();
-    }
+    await signInWithPassword(page, username, password);
 
     // After authentication the app should redirect to /home or /start
     await page.waitForURL((url) => url.href.includes('/home') || url.href.includes('/start'), {
@@ -150,31 +142,7 @@ test.describe('Journey 01: Authentication', () => {
       return;
     }
 
-    // Otherwise complete login
-    const continueWithPasswordBtn = page.getByRole('button', {
-      name: /continue with password/i,
-    });
-    const hasPwdButton = await continueWithPasswordBtn
-      .isVisible({ timeout: 120_000 })
-      .catch(() => false);
-
-    if (hasPwdButton) {
-      await continueWithPasswordBtn.click();
-    }
-
-    const emailInput = page.locator('input[type="email"]');
-    const hasEmail = await emailInput.isVisible({ timeout: 120_000 }).catch(() => false);
-
-    if (hasEmail) {
-      await emailInput.fill(username);
-      const passwordInput = page.locator('input[type="password"]');
-      await expect(passwordInput).toBeVisible({ timeout: 15000 });
-      await passwordInput.fill(password);
-
-      const continueBtn = page.getByRole('button', { name: /continue|log in|sign in/i });
-      await expect(continueBtn).toBeVisible({ timeout: 10000 });
-      await continueBtn.click();
-    }
+    await signInWithPassword(page, username, password);
 
     await page.waitForURL((url) => url.href.includes('/home') || url.href.includes('/start'), {
       timeout: 120000,

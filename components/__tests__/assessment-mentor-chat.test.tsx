@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import React from 'react';
 
@@ -29,10 +29,6 @@ vi.mock('react-redux', () => ({
 }));
 
 vi.mock('@/features/mentor', () => ({
-  setMentorSpinnerHidden: vi.fn((value: boolean) => ({
-    type: 'mentor/setMentorSpinnerHidden',
-    payload: value,
-  })),
   setMentorAgentReady: vi.fn((value: boolean) => ({
     type: 'mentor/setMentorAgentReady',
     payload: value,
@@ -177,24 +173,6 @@ describe('AssessmentMentorChat', () => {
     });
 
     expect(setMentorAgentReady).toHaveBeenCalledWith(true);
-  });
-
-  it('reports the mentor spinner gone, so the layout offers New chat', async () => {
-    const { setMentorSpinnerHidden } = await import('@/features/mentor');
-    const { container } = renderChat();
-    const spinner = document.createElement('div');
-    spinner.id = 'loading-spinner';
-    spinner.style.display = 'none';
-    Object.defineProperty(agentElement(container), 'shadowRoot', {
-      value: {
-        querySelector: (selector: string) => (selector === '#loading-spinner' ? spinner : null),
-      },
-      configurable: true,
-    });
-
-    await waitFor(() => {
-      expect(setMentorSpinnerHidden).toHaveBeenCalledWith(true);
-    });
   });
 
   it('forwards the autoplay toggle into the mentor', () => {

@@ -68,6 +68,17 @@ async function getCourseTab(page: Page): Promise<Locator | null> {
 }
 
 /**
+ * Whether the course lists the Agent tab. The tab row only renders once the
+ * course has loaded, so the answer is final as soon as any tab link shows;
+ * probing before that reads a course with the tab as one without it.
+ */
+async function courseListsAgentTab(page: Page): Promise<boolean> {
+  const tabs = page.getByTestId('course-content-tabs');
+  await tabs.getByRole('link').first().waitFor({ state: 'visible', timeout: 60_000 });
+  return tabs.getByRole('link', { name: 'Agent', exact: true }).isVisible();
+}
+
+/**
  * Journey 05: Course Content Tabs
  *
  * Validates all course content tabs:
@@ -608,7 +619,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       logger.info('Agent tab not visible — course has agent_content_mode !== true; skipping');
@@ -636,7 +647,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       test.skip();
@@ -650,15 +661,13 @@ test.describe('Journey 05: Course Content Tabs', () => {
     const mentorAi = page.locator('agent-ai');
     await expect(mentorAi.first()).toBeAttached({ timeout: 60_000 });
 
-    // In learning mode (default) the EdxIframe stays mounted but its wrapper carries
-    // Tailwind's `hidden` class, so the iframe is not visible to users.
+    // In learning mode the edX iframe stays mounted (the agent reads its unit)
+    // but out of sight.
     const iframe = page.locator('iframe#edx-iframe').first();
     await expect(iframe).toBeAttached({ timeout: 30_000 });
-    const wrapperClass = await iframe.locator('xpath=..').getAttribute('class');
-    expect(wrapperClass ?? '').toContain('hidden');
-    expect(await iframe.isVisible().catch(() => false)).toBe(false);
+    await expect(iframe).toBeHidden();
 
-    logger.info('Agent tab renders agent-ai and keeps edX iframe wrapper hidden');
+    logger.info('Agent tab renders agent-ai and keeps the edX iframe mounted but hidden');
   });
 
   test('Checkpoint 37: Agent tab holds a course-loading spinner until the edX iframe mounts', async ({
@@ -679,7 +688,8 @@ test.describe('Journey 05: Course Content Tabs', () => {
         }
       };
       (window as unknown as { __agentMountOrder: string[] }).__agentMountOrder = order;
-      new MutationObserver(sweep).observe(document.documentElement, {
+      // Init scripts can run before <html> exists, so observe the document itself.
+      new MutationObserver(sweep).observe(document, {
         childList: true,
         subtree: true,
       });
@@ -694,7 +704,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       test.skip();
@@ -731,8 +741,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
       return;
     }
 
-    const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (hasAgentTab) {
       logger.info(
@@ -796,7 +805,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       test.skip();
@@ -826,6 +835,19 @@ test.describe('Journey 05: Course Content Tabs', () => {
   test('Checkpoint 18: Unit switch posts a MENTOR:CHAT_ACTION_ADD_MESSAGE into the mentor iframe and the agent responds', async ({
     page,
   }) => {
+    // The mentor iframe is cross-origin, so its postMessage can't be wrapped
+    // from the host; init scripts run in every frame, so record what arrives
+    // on the receiving side instead.
+    await page.addInitScript(() => {
+      const received: unknown[] = [];
+      (window as unknown as { __mentorMessages: unknown[] }).__mentorMessages = received;
+      window.addEventListener('message', (event) => {
+        if ((event.data as { type?: unknown } | null)?.type === 'MENTOR:CHAT_ACTION_ADD_MESSAGE') {
+          received.push(event.data);
+        }
+      });
+    });
+
     const ready = await navigateToCourseContent(page);
 
     if (!ready) {
@@ -834,7 +856,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       test.skip();
@@ -859,21 +881,8 @@ test.describe('Journey 05: Course Content Tabs', () => {
       return;
     }
 
-    // Instrument postMessage on the iframe window so we can confirm the host sends the
-    // CHAT_ACTION_ADD_MESSAGE payload on unit switch. We stash received messages on a
-    // global the test can read back via evaluate.
-    await page.evaluate(() => {
-      const el = document.querySelector('agent-ai');
-      const iframe = el?.shadowRoot?.querySelector('iframe') as HTMLIFrameElement | null;
-      (window as any).__mentorMessages = [] as unknown[];
-      const originalPost = iframe?.contentWindow?.postMessage.bind(iframe?.contentWindow);
-      if (iframe?.contentWindow && originalPost) {
-        iframe.contentWindow.postMessage = ((message: unknown, ...rest: unknown[]) => {
-          (window as any).__mentorMessages.push(message);
-          return (originalPost as any)(message, ...rest);
-        }) as typeof window.postMessage;
-      }
-    });
+    const mentorWindow = await (await mentorIframeElement.first().elementHandle())?.contentFrame();
+    if (!mentorWindow) throw new Error('agent-ai iframe has no content frame');
 
     const nextBtn = page.getByRole('button', { name: 'Next lesson' });
     const hasNext = await nextBtn.isVisible({ timeout: 30_000 }).catch(() => false);
@@ -893,15 +902,12 @@ test.describe('Journey 05: Course Content Tabs', () => {
     await expect
       .poll(
         async () =>
-          await page.evaluate(() => {
-            const messages = ((window as any).__mentorMessages ?? []) as any[];
+          await mentorWindow.evaluate(() => {
+            const messages =
+              (window as unknown as { __mentorMessages?: Array<{ message?: unknown }> })
+                .__mentorMessages ?? [];
             return messages.some(
-              (m) =>
-                m &&
-                typeof m === 'object' &&
-                m.type === 'MENTOR:CHAT_ACTION_ADD_MESSAGE' &&
-                typeof m.message === 'string' &&
-                m.message.startsWith('Switched to "'),
+              (m) => typeof m.message === 'string' && m.message.startsWith('Switched to "'),
             );
           }),
         { timeout: 15_000, message: 'Expected MENTOR:CHAT_ACTION_ADD_MESSAGE to reach iframe' },
@@ -937,7 +943,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       logger.info('Agent tab not visible — skipping');
@@ -948,8 +954,8 @@ test.describe('Journey 05: Course Content Tabs', () => {
     await agentTab.click();
     await page.waitForURL(/\/agent(\?|$)/, { timeout: 30_000 });
 
-    // The new-chat button only renders once the mentor iframe's #loading-spinner
-    // has display:none, so this verifies the spinner-observer wiring too.
+    // The new-chat button only renders once the mentor iframe posts
+    // `{ ready: true }`, so this verifies that wiring too.
     const newChatButton = page.getByRole('button', { name: 'New chat' });
     await expect(newChatButton).toBeVisible({ timeout: 60_000 });
 
@@ -1054,7 +1060,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       logger.info('Agent tab not visible — skipping');
@@ -1090,7 +1096,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
   /** Lands on the course's `/agent` tab, returning its URL, or null when the course has no Agent tab. */
   const openAgentTab = async (page: Page): Promise<string | null> => {
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
     if (!hasAgentTab) return null;
     await agentTab.click();
     await page.waitForURL(/\/agent(\?|$)/, { timeout: 30_000 });
@@ -1163,7 +1169,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       test.skip();
@@ -1196,7 +1202,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       logger.info('Agent tab not visible — skipping');
@@ -1245,7 +1251,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     const agentTab = page.getByRole('link', { name: 'Agent' }).first();
-    const hasAgentTab = await agentTab.isVisible({ timeout: 30_000 }).catch(() => false);
+    const hasAgentTab = await courseListsAgentTab(page);
 
     if (!hasAgentTab) {
       logger.info('Agent tab not visible — skipping');

@@ -1,22 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import mentorSlice, {
-  setMentorAgentReady,
-  setMentorSpinnerHidden,
-  selectMentorAgentReady,
-  selectMentorSpinnerHidden,
-} from '../mentor-slice';
+import mentorSlice, { setMentorAgentReady, selectMentorAgentReady } from '../mentor-slice';
 
 describe('mentorSlice', () => {
-  it('starts with spinnerHidden=false and agentReady=false', () => {
+  it('starts with agentReady=false', () => {
     const state = mentorSlice.reducer(undefined, { type: '@@INIT' });
-    expect(state).toEqual({ spinnerHidden: false, agentReady: false });
+    expect(state).toEqual({ agentReady: false });
   });
 
   it('toggles agentReady via setMentorAgentReady', () => {
-    const ready = mentorSlice.reducer(
-      { spinnerHidden: false, agentReady: false },
-      setMentorAgentReady(true),
-    );
+    const ready = mentorSlice.reducer({ agentReady: false }, setMentorAgentReady(true));
     expect(ready.agentReady).toBe(true);
     expect(mentorSlice.reducer(ready, setMentorAgentReady(false)).agentReady).toBe(false);
   });
@@ -25,36 +17,15 @@ describe('mentorSlice', () => {
     expect(selectMentorAgentReady({ mentor: { agentReady: true } } as any)).toBe(true);
   });
 
-  it('sets spinnerHidden to true via setMentorSpinnerHidden(true)', () => {
-    const state = mentorSlice.reducer(
-      { spinnerHidden: false, agentReady: false },
-      setMentorSpinnerHidden(true),
-    );
-    expect(state.spinnerHidden).toBe(true);
-  });
-
-  it('sets spinnerHidden to false via setMentorSpinnerHidden(false)', () => {
-    const state = mentorSlice.reducer(
-      { spinnerHidden: true, agentReady: false },
-      setMentorSpinnerHidden(false),
-    );
-    expect(state.spinnerHidden).toBe(false);
-  });
-
   it('ignores unknown actions and returns existing state unchanged', () => {
-    const prev = { spinnerHidden: true, agentReady: false };
+    const prev = { agentReady: true };
     const next = mentorSlice.reducer(prev, { type: 'something/unrelated' });
     expect(next).toBe(prev);
   });
 
-  it('selectMentorSpinnerHidden reads the slice from the root state', () => {
-    const rootState = { mentor: { spinnerHidden: true } } as any;
-    expect(selectMentorSpinnerHidden(rootState)).toBe(true);
-  });
-
-  it('setMentorSpinnerHidden has the expected action shape', () => {
-    expect(setMentorSpinnerHidden(true)).toEqual({
-      type: 'mentor/setMentorSpinnerHidden',
+  it('setMentorAgentReady has the expected action shape', () => {
+    expect(setMentorAgentReady(true)).toEqual({
+      type: 'mentor/setMentorAgentReady',
       payload: true,
     });
   });

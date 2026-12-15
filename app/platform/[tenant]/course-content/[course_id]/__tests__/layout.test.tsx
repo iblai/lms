@@ -330,9 +330,9 @@ vi.mock('@iblai/iblai-js/web-utils', () => ({
   useTenantMetadata: vi.fn(() => ({ metadata: mockTenantMetadata.current })),
 }));
 
-// Mock react-redux — layout calls useDispatch + useSelector(selectMentorSpinnerHidden | selectRbacPermissions)
+// Mock react-redux — layout calls useDispatch + useSelector(selectMentorAgentReady | selectRbacPermissions)
 const mockDispatch = vi.fn();
-const mentorState = vi.hoisted(() => ({ spinnerHidden: false, agentReady: true }));
+const mentorState = vi.hoisted(() => ({ agentReady: true }));
 const rbacState = vi.hoisted(() => ({ rbacPermissions: {} as Record<string, unknown> }));
 vi.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
@@ -341,7 +341,6 @@ vi.mock('react-redux', () => ({
 }));
 
 vi.mock('@/features/mentor', () => ({
-  selectMentorSpinnerHidden: (state: any) => state.mentor.spinnerHidden,
   selectMentorAgentReady: (state: any) => state.mentor.agentReady,
 }));
 
@@ -1267,6 +1266,12 @@ describe('CourseContentLayout', () => {
       ],
     };
 
+    // A ready agent would also get the initial "Loaded" message, which these
+    // switch assertions don't expect.
+    beforeEach(() => {
+      mentorState.agentReady = false;
+    });
+
     const mockUnitLayout = async ({
       pathname,
       initialUnit,
@@ -1377,7 +1382,7 @@ describe('CourseContentLayout', () => {
 
     it('does not let the outgoing unit\'s load satisfy "Loaded" for the unit switched to', async () => {
       const { toast } = await import('sonner');
-      mentorState.spinnerHidden = false;
+      mentorState.agentReady = false;
       try {
         const { setUnit } = await mockUnitLayout({
           pathname: '/course-content/course-v1:test+course+2024/agent',
@@ -1402,7 +1407,7 @@ describe('CourseContentLayout', () => {
         );
 
         // The mentor becomes ready while unit B's iframe is still loading.
-        mentorState.spinnerHidden = true;
+        mentorState.agentReady = true;
         rerender(
           <CourseContentLayout params={defaultParams}>
             <div>children</div>
@@ -1415,7 +1420,7 @@ describe('CourseContentLayout', () => {
         });
         expect(toast.success).toHaveBeenCalledWith('Loaded "Unit B"');
       } finally {
-        mentorState.spinnerHidden = false;
+        mentorState.agentReady = false;
       }
     });
 
@@ -1478,7 +1483,7 @@ describe('CourseContentLayout', () => {
     });
   });
 
-  describe('initial unit load on /agent dispatches "Loaded" once the mentor spinner is hidden and the course iframe has loaded', () => {
+  describe('initial unit load on /agent dispatches "Loaded" once the agent reports ready and the course iframe has loaded', () => {
     const unit = { id: 'unit-1', display_name: 'Intro Unit' };
     const outline = {
       id: 'course-root',
@@ -1523,13 +1528,13 @@ describe('CourseContentLayout', () => {
     };
 
     beforeEach(() => {
-      mentorState.spinnerHidden = false;
+      mentorState.agentReady = false;
     });
 
     it('fires toast + custom event once the course iframe loads on the agent tab', async () => {
       const { toast } = await import('sonner');
       await mockAgentLayoutWithUnit('/course-content/course-v1:test+course+2024/agent');
-      mentorState.spinnerHidden = true;
+      mentorState.agentReady = true;
 
       const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
 
@@ -1557,10 +1562,10 @@ describe('CourseContentLayout', () => {
       expect(event.detail.message).toBe('Loaded "Intro Unit"');
     });
 
-    it('fires immediately when the iframe had already loaded before the spinner hid', async () => {
+    it('fires immediately when the iframe had already loaded before the agent reported ready', async () => {
       const { toast } = await import('sonner');
       await mockAgentLayoutWithUnit('/course-content/course-v1:test+course+2024/agent');
-      mentorState.spinnerHidden = false;
+      mentorState.agentReady = false;
 
       const { rerender } = render(
         <CourseContentLayout params={defaultParams}>
@@ -1568,13 +1573,13 @@ describe('CourseContentLayout', () => {
         </CourseContentLayout>,
       );
 
-      // Iframe loads while the mentor spinner is still visible.
+      // Iframe loads before the agent reports ready.
       act(() => {
         markEdxUnitLoaded('unit-1');
       });
       expect(toast.success).not.toHaveBeenCalled();
 
-      mentorState.spinnerHidden = true;
+      mentorState.agentReady = true;
       rerender(
         <CourseContentLayout params={defaultParams}>
           <div>children</div>
@@ -1588,7 +1593,7 @@ describe('CourseContentLayout', () => {
       try {
         const { toast } = await import('sonner');
         await mockAgentLayoutWithUnit('/course-content/course-v1:test+course+2024/agent');
-        mentorState.spinnerHidden = true;
+        mentorState.agentReady = true;
 
         render(
           <CourseContentLayout params={defaultParams}>
@@ -1608,12 +1613,12 @@ describe('CourseContentLayout', () => {
       }
     });
 
-    it('does NOT fire the "Loaded" toast while the mentor spinner is still visible', async () => {
+    it('does NOT fire the "Loaded" toast before the agent reports ready', async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
         const { toast } = await import('sonner');
         await mockAgentLayoutWithUnit('/course-content/course-v1:test+course+2024/agent');
-        mentorState.spinnerHidden = false;
+        mentorState.agentReady = false;
 
         render(
           <CourseContentLayout params={defaultParams}>
@@ -1633,7 +1638,7 @@ describe('CourseContentLayout', () => {
       try {
         const { toast } = await import('sonner');
         await mockAgentLayoutWithUnit('/course-content/course-v1:test+course+2024/course');
-        mentorState.spinnerHidden = true;
+        mentorState.agentReady = true;
 
         render(
           <CourseContentLayout params={defaultParams}>
@@ -1651,7 +1656,7 @@ describe('CourseContentLayout', () => {
     it('only schedules the "Loaded" toast once even if the component re-renders', async () => {
       const { toast } = await import('sonner');
       await mockAgentLayoutWithUnit('/course-content/course-v1:test+course+2024/agent');
-      mentorState.spinnerHidden = true;
+      mentorState.agentReady = true;
 
       const { rerender } = render(
         <CourseContentLayout params={defaultParams}>
@@ -2258,12 +2263,12 @@ describe('CourseContentLayout', () => {
 
     afterEach(() => {
       document.querySelector('agent-ai')?.remove();
-      mentorState.spinnerHidden = false;
+      mentorState.agentReady = false;
     });
 
-    it('is hidden until the mentor spinner has gone', async () => {
+    it('is hidden until the agent reports ready', async () => {
       await setTab('agent');
-      mentorState.spinnerHidden = false;
+      mentorState.agentReady = false;
       renderLayout();
       expect(screen.queryByTestId('agent-new-chat')).not.toBeInTheDocument();
       // The popover still exists for fullscreen, but has no New chat row yet.
@@ -2273,7 +2278,7 @@ describe('CourseContentLayout', () => {
 
     it('renders in the navbar cluster on the agent tab once the mentor is ready', async () => {
       await setTab('agent');
-      mentorState.spinnerHidden = true;
+      mentorState.agentReady = true;
       renderLayout();
 
       const button = screen.getByTestId('agent-new-chat');
@@ -2283,14 +2288,14 @@ describe('CourseContentLayout', () => {
 
     it('stays hidden on other tabs even when the mentor flag is set', async () => {
       await setTab('course');
-      mentorState.spinnerHidden = true;
+      mentorState.agentReady = true;
       renderLayout();
       expect(screen.queryByTestId('agent-new-chat')).not.toBeInTheDocument();
     });
 
     it('asks the embedded agent for a new chat when clicked', async () => {
       await setTab('agent');
-      mentorState.spinnerHidden = true;
+      mentorState.agentReady = true;
       const { postMessage } = mountAgent();
       renderLayout();
 
@@ -2300,7 +2305,7 @@ describe('CourseContentLayout', () => {
 
     it('is offered in the mobile popover too, closing it on use', async () => {
       await setTab('agent');
-      mentorState.spinnerHidden = true;
+      mentorState.agentReady = true;
       const { postMessage } = mountAgent();
       renderLayout();
 
