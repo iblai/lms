@@ -1,6 +1,6 @@
 # Organization administration
 
-**Avatar menu › _your organization's name_**, or **Sidebar › Invites / Management / Secrets / Advanced** (Admin mode)
+**Avatar menu › _your organization's name_**, or **Sidebar › Invites / Management / Secrets / Monetization / Advanced** (Admin mode)
 
 Organization settings open in a panel over the current page. The header shows the organization's logo, name and key (for example _Demo Org · demo-org-1_), plus your role. The left-hand menu has five groups:
 
@@ -10,7 +10,7 @@ Organization settings open in a panel over the current page. The header shows th
 - **AI & data**: Memory
 - **System**: Advanced
 
-Some items only appear for some organizations and roles. **API** needs permission to manage the organization's API tokens. **Monetization** only appears when the organization can sell courses and programs. Neither appears for _Demo Org_, so the screenshots don't show them.
+Some items only appear for some organizations and roles. **API** needs permission to manage the organization's API tokens. **Monetization** only appears when the organization can sell courses and programs, and you have permission to sell. Neither appears for _Demo Org_, so most screenshots don't show them.
 
 Select **×** to close the panel.
 
@@ -172,6 +172,19 @@ Credits and spending limits, across four tabs.
 - **User Limits**: caps per user.
 
 The **Spend Cap Alert** notification can warn you when a cap is reached (see [Notifications › Alerts](11-notifications.md#alerts-admins)).
+
+## Monetization
+
+**Sidebar › Monetization**
+
+Everything your organization sells, in one place.
+
+![Monetization](images/12-organization-admin/monetization.jpg)
+
+- **Stripe**: the account that receives the payments. Only the organization's owner sees this card. **Configured** means it is ready to take payments. Select **Stripe Dashboard** to see payments and payouts in Stripe. Before it is connected, the button is **Configure Stripe** (see [Connect Stripe](06-course-administration.md#1-connect-stripe)).
+- **Sales Overview**: **Total Revenue**, **Total Sales**, **Active Paywalls** and **Total Subscribers**, for all time. Only admins see these. [Analytics › Monetization](09-analytics.md#monetization) explains each number and lists the buyers.
+- **Configure item for sale**: search for a course, program or agent to sell. Select **+** to sell something that isn't in the list.
+- **Configured Items**: the items you have set up, with their number of prices and whether they are **Active** or **Disabled**. Select an item to change its price and settings. They are the same as in the course's own [Monetization](06-course-administration.md#monetization) section.
 
 ## Memory
 

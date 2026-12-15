@@ -4,7 +4,9 @@
 
 Organization-wide analytics for learning activity, AI-agent usage, costs and audit history, plus downloadable data reports. The **Analytics** sidebar item expands into its sub-pages. The same pages are available as tabs across the top of the screen:
 
-**Overview · Users · Courses · Programs · Topics · Transcripts · Memory · Cost · Audit · Data Reports**
+**Overview · Users · Courses · Programs · Topics · Transcripts · Memory · Cost · Audit · Monetization · Data Reports**
+
+**Monetization** only appears when your organization sells access and you have permission to sell.
 
 ## Shared filters
 
@@ -240,6 +242,27 @@ Platform-wide changes and security events.
 - for security events (Login, Export and so on), **Metadata**: the details recorded with the event
 
 ![Audit: entry detail](images/09-analytics/audit-entry.jpg)
+
+## Monetization
+
+Sales across your organization: what you earned, who bought and what is on sale.
+
+![Monetization analytics](images/09-analytics/monetization.jpg)
+
+- **Total Revenue**: the money your organization receives from completed sales, after the platform fee. It is lower than the prices buyers paid. For example, two sales at $49.99 show as $75.00 when the fee is 25%.
+- **Total Sales**: the number of completed purchases.
+- **Active Paywalls**: the number of courses, programs and agents that are on sale now.
+- **Total Subscribers**: everyone with a plan, in any status. This includes people who keep free access because they were enrolled before the item went on sale, so it can be higher than **Total Sales**.
+- **Subscribers by Status** and **Paywalls by Type**: the same numbers as charts.
+
+Below the charts are two tables:
+
+- **Subscribers**: the user, the item and its type, the plan, the amount, the date and the status. Filter by **Active**, **Trialing**, **Canceled** or **Past Due**. **Legacy** marks people who keep free access because of [Existing Users › Free Forever](06-course-administration.md#2-decide-what-happens-to-people-already-enrolled). They have no plan or amount.
+- **Configured Paywalls**: every item you have set up to sell, its number of active prices, and whether it is **Active** or **Disabled**. Filter by **Agent**, **Course** or **Program**.
+
+![Subscribers and Configured Paywalls](images/09-analytics/monetization-subscribers.jpg)
+
+To put a course on sale, see [Course administration › Monetization](06-course-administration.md#monetization).
 
 ## Data Reports
 
