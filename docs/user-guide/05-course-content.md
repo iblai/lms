@@ -49,7 +49,7 @@ When a course has agent content mode on (set in [Studio › Agent & Content Mode
 
 - The outline, the unit header, **Previous Unit** and **Keep Learning** work as on the Course tab. When you move to another unit, the agent moves with you.
 - Pick one of the suggested prompts, or type your own in **Ask anything**.
-- On an assessment unit, the tab switches to assessment mode (_Switched to assessment mode_) and shows that unit's own assessment agent.
+- On an assessment unit, the tab switches to assessment mode (_Switched to assessment mode_) and shows that unit's own assessment agent. Answer its questions to get your score and feedback, and to complete the unit. Course authors can see [Creating an assessment](15-assessments.md).
 - The **Fullscreen** button next to the search bar gives the chat the whole window. The button in the top-right corner exits fullscreen.
 - If **agent based completion** is on for the course, the agent marks units complete as you work through them, instead of the default timer.
 

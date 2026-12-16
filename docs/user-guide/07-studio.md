@@ -98,4 +98,6 @@ The Outline is edX Studio's own course page, embedded in the LMS. You are signed
 - **Reindex** rebuilds the course search index after large changes.
 - Open a unit to edit its content.
 
+To add a unit where an AI agent asks questions and grades the answers, see [Creating an assessment](15-assessments.md).
+
 **Administration › Authoring** opens the same Studio page in a new tab. If Studio can't sign you in here, the page shows _We couldn't sign you into Studio here. Please reload the page to try again._
