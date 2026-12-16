@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Lock, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -37,7 +37,15 @@ export const cursorOf = (link: string | null | undefined) => {
 
 export const formatPercent = (fraction: number) => `${Math.round(fraction * 100)}%`;
 
-export function CourseGradebook({ courseId }: { courseId: string }) {
+/** Every graded subsection of the course, from edX's grades API. */
+export function AllGrades({
+  courseId,
+  viewSwitch,
+}: {
+  courseId: string;
+  /** Sits at the end of the header, when the course has another view to go to. */
+  viewSwitch?: ReactNode;
+}) {
   const [search, setSearch] = useState('');
   const [userContains, setUserContains] = useState('');
   const [filters, setFilters] = useState<GradebookFilters>(EMPTY_FILTERS);
@@ -115,10 +123,7 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
     row.section_breakdown.find((entry) => entry.module_id === subsection.module_id);
 
   return (
-    <div
-      className="flex min-h-0 flex-1 flex-col gap-4 px-3 py-4 md:px-4"
-      data-testid="course-gradebook"
-    >
+    <div className="flex min-h-0 flex-1 flex-col gap-4 px-3 py-4 md:px-4" data-testid="all-grades">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-gray-900">Grades</h2>
@@ -128,18 +133,21 @@ export function CourseGradebook({ courseId }: { courseId: string }) {
               : 'Loading learners…'}
           </p>
         </div>
-        {assignmentTypes.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5" aria-label="Grading policy">
-            {assignmentTypes.map((type) => (
-              <li
-                key={type.type}
-                className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-[11px] text-gray-600"
-              >
-                {type.type} · {formatPercent(type.weight)}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {assignmentTypes.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5" aria-label="Grading policy">
+              {assignmentTypes.map((type) => (
+                <li
+                  key={type.type}
+                  className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-0.5 text-[11px] text-gray-600"
+                >
+                  {type.type} · {formatPercent(type.weight)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {viewSwitch}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

@@ -67,7 +67,7 @@ vi.mock('@/services/instructor', () => ({
   useGetGradebookQuery: (...args: any[]) => hooks.gradebook(...args),
 }));
 
-import { CourseGradebook, cursorOf, formatPercent } from '../course-gradebook';
+import { AllGrades, cursorOf, formatPercent } from '../all-grades';
 
 const COURSE = 'course-v1:org+c+run';
 const HW = {
@@ -142,7 +142,7 @@ const page = {
   filtered_users_count: 2,
 };
 
-describe('CourseGradebook', () => {
+describe('AllGrades', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     hooks.gradingInfo.mockReturnValue({ data: gradingInfo });
@@ -167,7 +167,7 @@ describe('CourseGradebook', () => {
   });
 
   it('renders the count, policy chips, graded columns and learner rows', () => {
-    render(<CourseGradebook courseId={COURSE} />);
+    render(<AllGrades courseId={COURSE} />);
     expect(screen.getByTestId('gradebook-count')).toHaveTextContent('Showing 2 of 6 learners');
     const policy = screen.getByRole('list', { name: 'Grading policy' });
     expect(policy).toHaveTextContent('Homework · 40%');
@@ -201,7 +201,7 @@ describe('CourseGradebook', () => {
       enrollmentMode: 'verified',
       includeCourseTeam: true,
     };
-    render(<CourseGradebook courseId={COURSE} />);
+    render(<AllGrades courseId={COURSE} />);
     const initial = hooks.gradebook.mock.calls[0][0];
     expect(initial).toMatchObject({
       courseId: COURSE,
@@ -293,7 +293,7 @@ describe('CourseGradebook', () => {
       isLoading: false,
       isFetching: false,
     });
-    render(<CourseGradebook courseId={COURSE} />);
+    render(<AllGrades courseId={COURSE} />);
     fireEvent.click(screen.getByTestId('apply-filters'));
     expect(hooks.gradebook.mock.calls.at(-1)![0]).toMatchObject({ assignment: undefined });
     expect(
@@ -307,7 +307,7 @@ describe('CourseGradebook', () => {
   });
 
   it('switches cells between percent and absolute scores', () => {
-    render(<CourseGradebook courseId={COURSE} />);
+    render(<AllGrades courseId={COURSE} />);
     expect(screen.getByTestId('gradebook-cell')).toHaveTextContent('80%');
     const absolute = screen.getByRole('button', { name: 'Absolute' });
     fireEvent.click(absolute);
@@ -318,7 +318,7 @@ describe('CourseGradebook', () => {
   });
 
   it('pages with the cursors from the next / previous links', () => {
-    render(<CourseGradebook courseId={COURSE} />);
+    render(<AllGrades courseId={COURSE} />);
     const previous = screen.getByRole('button', { name: /Previous/ });
     const next = screen.getByRole('button', { name: /Next/ });
     expect(previous).toBeDisabled();
@@ -329,7 +329,7 @@ describe('CourseGradebook', () => {
   });
 
   it('opens the override dialog from a grade cell and closes it again', () => {
-    render(<CourseGradebook courseId={COURSE} />);
+    render(<AllGrades courseId={COURSE} />);
     fireEvent.click(screen.getByTestId('gradebook-cell'));
     expect(screen.getByTestId('override-dialog')).toBeInTheDocument();
     expect(dialogProps).toHaveBeenCalledWith(
@@ -341,14 +341,14 @@ describe('CourseGradebook', () => {
 
   it('locks the cells and shows the badge when grades are frozen', () => {
     hooks.gradingInfo.mockReturnValue({ data: { ...gradingInfo, grades_frozen: true } });
-    render(<CourseGradebook courseId={COURSE} />);
+    render(<AllGrades courseId={COURSE} />);
     expect(screen.getByText('Grades are frozen')).toBeInTheDocument();
     expect(screen.getByTestId('gradebook-cell')).toBeDisabled();
   });
 
   it('shows loading, empty and error states', () => {
     hooks.gradebook.mockReturnValue({ data: undefined, isLoading: true, isFetching: true });
-    const { rerender } = render(<CourseGradebook courseId={COURSE} />);
+    const { rerender } = render(<AllGrades courseId={COURSE} />);
     expect(screen.getByText('Loading…')).toBeInTheDocument();
     expect(screen.getByTestId('gradebook-count')).toHaveTextContent('Loading learners…');
 
@@ -357,7 +357,7 @@ describe('CourseGradebook', () => {
       isLoading: false,
       isFetching: true,
     });
-    rerender(<CourseGradebook courseId={COURSE} />);
+    rerender(<AllGrades courseId={COURSE} />);
     expect(screen.getByText('No learners match these filters.')).toBeInTheDocument();
 
     hooks.gradebook.mockReturnValue({
@@ -366,7 +366,7 @@ describe('CourseGradebook', () => {
       isFetching: false,
       error: new Error('403'),
     });
-    rerender(<CourseGradebook courseId={COURSE} />);
+    rerender(<AllGrades courseId={COURSE} />);
     expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load the gradebook. 403");
   });
 
@@ -374,7 +374,7 @@ describe('CourseGradebook', () => {
     hooks.gradingInfo.mockReturnValue({ data: undefined });
     hooks.cohorts.mockReturnValue({ data: undefined });
     hooks.modes.mockReturnValue({ data: undefined });
-    render(<CourseGradebook courseId={COURSE} />);
+    render(<AllGrades courseId={COURSE} />);
     expect(screen.queryByRole('list', { name: 'Grading policy' })).not.toBeInTheDocument();
     expect(within(screen.getByTestId('gradebook-table')).getAllByRole('columnheader')).toHaveLength(
       2,
