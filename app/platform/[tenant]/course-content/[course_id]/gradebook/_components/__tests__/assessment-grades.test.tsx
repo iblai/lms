@@ -127,6 +127,29 @@ describe('AssessmentGrades', () => {
     fireEvent.click(screen.getByRole('button', { name: /Next/ }));
     expect(rows()).toHaveLength(5);
     expect(screen.getByRole('button', { name: /Next/ })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Previous/ }));
+    expect(rows()).toHaveLength(25);
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
+  });
+
+  it('filters to the users and column of one assessment, back on the first page', () => {
+    const many = (name: string) =>
+      Array.from({ length: 30 }, (_, i) =>
+        result(`${name}${i}`, `2026-12-11T12:00:${String(59 - i).padStart(2, '0')}Z`),
+      );
+    serve(many('brief'), many('interview'));
+    view();
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Assessment' }), { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('option', { name: 'Interview' }), { key: 'Enter' });
+
+    expect(screen.getByRole('button', { name: /Previous/ })).toBeDisabled();
+    expect(rows()).toHaveLength(25);
+    expect(rows().every((text) => text?.startsWith('interview'))).toBe(true);
+    expect(screen.getByRole('columnheader', { name: /Interview/ })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Case Brief/ })).not.toBeInTheDocument();
   });
 
   it("opens a user's results, starting with the first unit they took", () => {
