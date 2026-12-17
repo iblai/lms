@@ -2,7 +2,7 @@
 
 This guide covers every area of the ibl.ai LMS. It is written for the three groups who use it day to day: **learners**, **instructors and course staff**, and **organization administrators**.
 
-Unless noted below, every screenshot comes from the production deployment at `lms.ibl.ai`, in the `demo-org-1` tenant ("Demo Org"), signed in as a tenant administrator. Personal data in the screenshots was replaced with placeholders before capture: names show as "Demo Admin", emails as `user@example.com`, and IP addresses as `203.0.113.10`. The screenshots about selling and buying a course come from a separate test deployment and organization (_JoetibTest2_), connected to a Stripe test account, so their web addresses differ from yours.
+Unless noted below, every screenshot comes from the production deployment at `lms.ibl.ai`, in the `demo-org-1` tenant ("Demo Org"), signed in as a tenant administrator. Personal data in the screenshots was replaced with placeholders before capture: names show as "Demo Admin", emails as `user@example.com`, and IP addresses as `203.0.113.10`. The screenshots about selling and buying a course come from a separate test deployment and organization (_JoetibTest2_), connected to a Stripe test account, so their web addresses differ from yours. The screenshots about creating an assessment come from a third organization on production, and some are taken in the OS at `os.ibl.ai`. Its name, the author of the changes and the agent's picture were replaced or covered after capture.
 
 ## How the LMS is organized
 
@@ -65,3 +65,4 @@ The chat-assistant launcher on the right edge of every page opens the AI agent. 
 12. [Organization administration](12-organization-admin.md): organization settings, management (RBAC), invites, onboarding, secrets, network, billing, monetization, memory and advanced settings
 13. [AI assistant](13-ai-assistant.md): the chat assistant panel
 14. [Reference](14-reference.md): URL map, error pages and glossary
+15. [Creating an assessment](15-assessments.md): an AI agent that asks questions, grades the answers and completes the unit
