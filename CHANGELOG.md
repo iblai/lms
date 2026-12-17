@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.113.0](https://github.com/iblai/lms/compare/skills-v0.112.3...skills-v0.113.0) (2026-12-17)
+
+### Features
+
+* course gradebook showing results of assessment graded by agent ([0f78935](https://github.com/iblai/lms/commit/0f78935d62f18e550d5e36b5aa75424d65ce5391))
+* course gradebook showing results of assessment graded by agent ([52f022f](https://github.com/iblai/lms/commit/52f022f91706c0fb53795c9f3678ecae48b063a6))
+
+### Tests
+
+* cover the assessment filter and Previous page in the gradebook ([5ea7bc5](https://github.com/iblai/lms/commit/5ea7bc5c167a021c5996ce8ca93fe60bdb69ffd0))
+
 ## [0.112.3](https://github.com/iblai/lms/compare/skills-v0.112.2...skills-v0.112.3) (2026-12-17)
 
 ### Documentation
