@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.112.3](https://github.com/iblai/lms/compare/skills-v0.112.2...skills-v0.112.3) (2026-12-17)
+
+### Documentation
+
+* **user-guide:** creating an agent-graded assessment, with screenshots ([81570ab](https://github.com/iblai/lms/commit/81570ab3305d5a2d16681352bbd692c632e500cf))
+
 ## [0.112.2](https://github.com/iblai/lms/compare/skills-v0.112.1...skills-v0.112.2) (2026-12-15)
 
 ### Documentation
