@@ -533,9 +533,27 @@ test.describe('Journey 05: Course Content Tabs', () => {
     await gradebookTab.click();
     await expect(page).toHaveURL(/\/gradebook(\?|$)/, { timeout: 30000 });
 
-    // Native gradebook: the learner count comes straight from the grades API.
-    await expect(page.getByTestId('course-gradebook')).toBeVisible({ timeout: 60000 });
+    const gradebook = page.getByTestId('course-gradebook');
+    await expect(gradebook).toBeVisible({ timeout: 60000 });
     expect(await page.locator('#edx-iframe').count()).toBe(0);
+
+    // A course with agent-graded units opens on their results; any other course
+    // goes straight to the grade table, without the switch.
+    const viewSwitch = gradebook.getByRole('group', { name: 'Gradebook view' });
+    const allGrades = page.getByTestId('all-grades');
+    await expect(viewSwitch.or(allGrades).first()).toBeVisible({ timeout: 120000 });
+
+    if (await viewSwitch.isVisible()) {
+      await expect(page.getByTestId('assessment-grades')).toBeVisible();
+      await expect(viewSwitch.getByRole('button', { name: 'Assessments' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await viewSwitch.getByRole('button', { name: 'All Grades' }).click();
+      logger.info('Assessments view rendered, switched to All Grades');
+    }
+
+    // All Grades: the learner count comes straight from the grades API.
     await expect(page.getByTestId('gradebook-count')).toHaveText(/Showing \d+ of \d+ learners/, {
       timeout: 120000,
     });

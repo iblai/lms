@@ -222,6 +222,11 @@
         "components/course-content-header.tsx",
         "components/course-admin-shell.tsx",
         "app/platform/[tenant]/course-content/[course_id]/gradebook/_components/course-gradebook.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/gradebook/_components/all-grades.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/gradebook/_components/assessment-grades.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/gradebook/_components/user-assessment-panel.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/gradebook/_components/use-assessment-units.ts",
+        "app/platform/[tenant]/course-content/[course_id]/gradebook/_components/use-course-grade.ts",
         "app/platform/[tenant]/course-content/[course_id]/gradebook/_components/gradebook-filters.tsx",
         "app/platform/[tenant]/course-content/[course_id]/gradebook/_components/grade-override-dialog.tsx",
         "app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-dashboard.tsx",
@@ -455,7 +460,7 @@
         },
         {
           "id": "tabs-38",
-          "description": "Grades (staff only, same gate as the admin Overview) navigates to `/gradebook` and renders the native grade table off the grades API (learner count, search, per-subsection columns, Percent/Absolute score view, a Filters popover with the edX gradebook's filters — assignment type / assignment / assignment grade range, overall grade range, track, cohort, include course team — and removable filter chips; learners are shown by profile name or email, never username)",
+          "description": "Grades (staff only, same gate as the admin Overview) navigates to `/gradebook`; a course with agent-graded units opens on Assessments (users who have taken one, latest grade per unit, a panel with feedback and rubric) with a switch to All Grades, any other course opens on All Grades directly; All Grades renders the native grade table off the grades API (learner count, search, per-subsection columns, Percent/Absolute score view, a Filters popover with the edX gradebook's filters — assignment type / assignment / assignment grade range, overall grade range, track, cohort, include course team — and removable filter chips; learners are shown by profile name or email, never username)",
           "status": "covered"
         },
         {
