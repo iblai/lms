@@ -103,7 +103,7 @@ export const getStoredToken = (key: string) => {
 function getHeaders(service: SERVICES) {
   switch (service) {
     case SERVICES.AXD:
-      return { Authorization: `Token ${getStoredToken(LOCALSTORAGE_KEYS.AXD_TOKEN_KEY)}` };
+      return { Authorization: `Token ${getStoredToken(LOCALSTORAGE_KEYS.DM_TOKEN_KEY)}` };
     default:
       // DM itself, and the LMS / Studio calls that go through its edX proxy.
       return { Authorization: `Token ${getStoredToken(LOCALSTORAGE_KEYS.DM_TOKEN_KEY)}` };
