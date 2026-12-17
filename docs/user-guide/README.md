@@ -2,7 +2,12 @@
 
 This guide covers every area of the ibl.ai LMS. It is written for the three groups who use it day to day: **learners**, **instructors and course staff**, and **organization administrators**.
 
-In the LMS, learners find courses, programs and pathways, take courses by reading units or by learning with an AI agent, and build a record of their skills and certificates. Course teams create and run courses, and administrators manage the organization. Use it in a browser at [lms.ibl.ai](https://lms.ibl.ai), or [download the desktop app](../DOWNLOADS.md) for macOS or Windows.
+In the LMS, learners find courses, programs and pathways, take courses by reading units or by learning with an AI agent, and build a record of their skills and certificates. Course teams create and run courses, and administrators manage the organization. Use it in a browser at [lms.ibl.ai](https://lms.ibl.ai), or install the app:
+
+- **Computer**: [macOS or Windows](../DOWNLOADS.md)
+- **Phone or tablet**: [iOS](https://apps.apple.com/us/app/agentic-lms/id6726998914) or [Android](https://play.google.com/store/apps/details?id=ai.ibl.skillsai)
+
+The LMS is open source. To run or change it yourself, see the [developer README](../../README.md).
 
 Unless noted below, every screenshot comes from the production deployment at `lms.ibl.ai`, in the `demo-org-1` tenant ("Demo Org"), signed in as a tenant administrator. Personal data in the screenshots was replaced with placeholders before capture: names show as "Demo Admin", emails as `user@example.com`, and IP addresses as `203.0.113.10`. The screenshots about selling and buying a course come from a separate test deployment and organization (_JoetibTest2_), connected to a Stripe test account, so their web addresses differ from yours. The screenshots about creating an assessment come from a third organization on production, and some are taken in the OS at `os.ibl.ai`. Its name, the author of the changes and the agent's picture were replaced or covered after capture. The screenshots of the learner profile page and the workspace set-up come from the _Higher Education_ organization.
 
