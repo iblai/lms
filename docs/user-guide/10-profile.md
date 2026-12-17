@@ -9,7 +9,9 @@ Your profile opens as a panel over the current page. The header shows your avata
 - **AI & Data**: Memory, History, Usage
 - **Account**: Privacy, Security
 
-Select **×** to close the panel.
+Select **×** to close the panel. In the desktop app, **Account** also has an **Advanced** tab with the app's own settings.
+
+Your [learner profile](#learner-profile) is a separate page. It shows your activity, your skills and pathways, and how other people see you.
 
 ## Basic
 
@@ -48,7 +50,7 @@ Links to your Facebook, LinkedIn and X profiles. Select **Save Changes** to keep
 
 **Sidebar › Gradebook**
 
-Every course you are enrolled in. Use the dropdown to switch between course, program and pathway records, and the search box to filter. Each row shows the enrollment date, the course ID and a status badge (for example **Active**).
+Every course you are enrolled in. Use the dropdown to switch between courses, programs, pathways, credentials and skills, and the search box to filter. Each row shows the enrollment date, the course ID and a status badge (for example **Active**).
 
 ![Profile: Gradebook](images/10-profile/gradebook.jpg)
 
@@ -74,15 +76,19 @@ Add your degrees, schools and major achievements with **Add education**.
 
 **Sidebar › Credentials**
 
-Every certificate you have earned. Each card shows a preview, the certificate name, the course and the issue date. Select the share icon to share it, or select the card to open its [public certificate page](08-certificates.md#the-public-certificate-page).
+Every certificate you have earned. Each card shows a preview, the certificate name, the course and the issue date. Select the certificate's name to open its [public page](08-certificates.md#the-public-certificate-page), where you can also print it.
 
 ![Profile: Credentials](images/10-profile/credentials.jpg)
+
+The share icon posts the certificate's link to LinkedIn, Facebook or X, adds the certificate to your LinkedIn profile, or copies the link.
+
+![The share menu on a certificate](images/10-profile/credential-share-menu.jpg)
 
 ### Skills
 
 **Sidebar › Skills**
 
-Your skills, each labelled with its status (for example **Desired**). Search to filter.
+Your skills, each labelled with its status (for example **Desired**). Search to filter. To add or rate skills, use the [Skills tab](#adding-and-rating-skills) of your learner profile.
 
 ![Profile: Skills](images/10-profile/skills.jpg)
 
@@ -91,7 +97,7 @@ Your skills, each labelled with its status (for example **Desired**). Search to 
 Keep your professional history up to date.
 
 - **Experience**: add roles, responsibilities and achievements with **Add experience**.
-- **Resume**: your resume.
+- **Resume**: upload your resume.
 
 ![Profile: Experience](images/10-profile/experience.jpg)
 
@@ -166,3 +172,63 @@ You can switch any single chat into Incognito from the chat header. An agent or 
 - **Delete account** permanently deletes your account. This cannot be undone.
 
 ![Profile: Security](images/10-profile/security.jpg)
+
+## Learner profile
+
+`/platform/<tenant>/profile`
+
+Your learner profile is a full page with seven tabs: **Activity**, **Skills**, **Credentials**, **Pathways**, **Programs**, **Courses** and **Public Profile**. Open it from the address above.
+
+### Activity
+
+![Learner profile: Activity](images/10-profile/learner-activity.jpg)
+
+- **Activity Overview**: how many skills, credentials, courses, programs and pathways you have, and the hours you have spent learning. Anything at zero is hidden.
+- **Time Spent**: your learning time on each of the last seven days.
+- **Profile Information**: when you last visited, when you joined, your total time, and **Top Content**, the course you have spent most time on.
+- **Skill Leaderboard**: your skill points, level and percentile. It appears when both your organization and your own settings allow it.
+
+### Adding and rating skills
+
+![Learner profile: Skills](images/10-profile/learner-skills.jpg)
+
+| Group             | What it holds                                                                 |
+| ----------------- | ----------------------------------------------------------------------------- |
+| **Earned**        | Skills from courses you have completed, with their points. You can't edit it. |
+| **Self-Reported** | Skills you already have, with your own rating                                 |
+| **Desired**       | Skills you want to develop                                                    |
+
+1. Under **Self-Reported** or **Desired**, select **Add Skill**, search for the skill and add it.
+2. To rate a self-reported skill, select it, move the slider from 1 (Beginner) to 5 (Expert), and select **Confirm**. **Delete skill** removes it.
+
+The LMS uses your skills to recommend content.
+
+### Pathways
+
+Three lists: **My pathways** (the ones you created), **Assigned pathways** (given to you by your organization) and **Enrolled pathways**. Each card shows your progress.
+
+To create your own pathway:
+
+1. On **My pathways**, select **Create Pathway**.
+2. Enter a **Pathway Name**. A cover image, subject and description are optional.
+3. Under **Add Content**, search for courses and resources and select **+** next to each one. Add at least one.
+4. Select **Create Pathway**. Only you can see it.
+
+![Create New Pathway dialog](images/10-profile/create-pathway.jpg)
+
+### Programs, Courses and Credentials
+
+- **Programs** and **Courses** each have two lists: the ones you are in, and the ones your organization assigned to you. The assigned lists are hidden if your organization doesn't use assignments.
+- **Credentials** lists what you have earned. Select one for its details and **Download Certificate**, which prints it or saves it as a PDF. To share a certificate, use [Credentials](#credentials) in the profile panel instead.
+
+### Public Profile
+
+Your profile as other people see it: your banner, photo, name and social links, then your bio, education, experience, skills, credentials, resume and media.
+
+![Learner profile: Public Profile](images/10-profile/public-profile.jpg)
+
+- Select a pencil to edit that part.
+- Under **Media**, add files of up to 25 MB, or links to a website, document or video. Tick **This is a resume** when you upload a PDF resume.
+- The **Resume** tab is hidden if your organization doesn't use resumes.
+
+Whether you can choose who sees your profile depends on your organization's **Public Profile** setting (see [Advanced](12-organization-admin.md#advanced)).
