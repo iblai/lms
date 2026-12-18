@@ -18,6 +18,11 @@ vi.mock('@iblai/iblai-js/data-layer', () => ({
   }),
 }));
 
+const deleted = vi.hoisted(() => ({ courseKeys: [] as string[] }));
+vi.mock('@/lib/hooks', () => ({
+  useAppSelector: (selector: any) => selector({ deletedCourses: deleted }),
+}));
+
 import { CATALOG_REFRESH_AFTER_SECONDS, useGlobalCatalogQuery } from '../use-global-catalog';
 
 describe('useGlobalCatalogQuery', () => {
@@ -25,6 +30,7 @@ describe('useGlobalCatalogQuery', () => {
     vi.clearAllMocks();
     mockGlobalQueryState.state = { data: undefined, isFetching: false, isError: false };
     mockGlobalQueryState.calls = [];
+    deleted.courseKeys = [];
   });
 
   it('subscribes the global search endpoint with the params', () => {
@@ -72,6 +78,22 @@ describe('useGlobalCatalogQuery', () => {
     };
     const { result } = renderHook(() => useGlobalCatalogQuery({ params: {} }));
     expect(result.current.pagination).toEqual({ count: 25, current_page: 2, total_pages: 3 });
+  });
+
+  it('leaves out courses deleted in this session, even if the index still lists them', () => {
+    const results = [
+      { type: 'course', data: { course_id: 'course-v1:org+A+1' } },
+      { type: 'course', data: { course_id: 'course-v1:org+B+1' } },
+      { type: 'program', data: { program_id: 'p1' } },
+    ];
+    mockGlobalQueryState.state = {
+      data: { results, count: 3 },
+      isFetching: false,
+      isError: false,
+    };
+    deleted.courseKeys = ['course-v1:org+A+1'];
+    const { result } = renderHook(() => useGlobalCatalogQuery({ params: {} }));
+    expect(result.current.data?.results).toEqual([results[1], results[2]]);
   });
 
   it('defaults missing pagination fields to 0', () => {

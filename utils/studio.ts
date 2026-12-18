@@ -36,6 +36,10 @@ export const edxSsoLoginUrl = (code: string, redirectUrl: string) =>
     code,
   )}&redirect_url=${encodeURIComponent(redirectUrl)}`;
 
+/** `course-v1:{org}+{number}+{run}` → `{org}`; empty for anything else. */
+export const courseOrg = (courseKey: string) =>
+  courseKey.match(/^course-v1:([^+]+)\+[^+]+\+[^+]+$/)?.[1] ?? '';
+
 /** A program ID derived from its name: lowercase letters, digits and hyphens. */
 export const programIdFromName = (name: string) =>
   name

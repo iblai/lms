@@ -11,9 +11,9 @@ import { getCurrentTenant, gotoTenantPage, waitForAppShell } from '../utils/navi
  * form, the embedded Studio outline and the course administration pages behind
  * one section nav.
  *
- * Nothing here creates or saves anything: the creation dialogs are cancelled
- * and the details form is edited without saving, so the journey leaves the
- * tenant's catalog as it found it.
+ * Nothing here creates, saves or deletes anything: the creation dialogs are
+ * cancelled, the details form is edited without saving and the delete endpoint
+ * is mocked, so the journey leaves the tenant's catalog as it found it.
  */
 
 const studioHome = (page: Page) => page.getByTestId('studio-home');
@@ -48,6 +48,27 @@ async function openFirstCourse(page: Page): Promise<boolean> {
   await cards(page).first().click();
   await expect(courseShell(page)).toBeVisible({ timeout: 120_000 });
   return true;
+}
+
+/**
+ * Answers every course delete from here, so none reaches DM. Never unroute it:
+ * call it again for another answer, the latest one wins.
+ */
+async function mockCourseDelete(page: Page, status: number, body: object) {
+  const requests: { course_key?: string }[] = [];
+  await page.route(/\/manage\/course\/delete/, async (route) => {
+    const headers = {
+      'access-control-allow-origin': '*',
+      'access-control-allow-headers': 'authorization, content-type',
+    };
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ status, headers, json: body });
+  });
+  return requests;
 }
 
 test.describe('Journey 42: Native Studio', () => {
@@ -235,5 +256,54 @@ test.describe('Journey 42: Native Studio', () => {
     await courseShell(page).getByRole('link', { name: 'Studio', exact: true }).click();
     await expect(page).toHaveURL(/\/studio$/, { timeout: 60_000 });
     await expect(studioHome(page)).toBeVisible({ timeout: 60_000 });
+  });
+
+  test('CP-9/CP-10: admin deletes a course from its Studio page only after confirming, and a refused delete stays there', async ({
+    page,
+  }) => {
+    if (!(await openStudio(page)) || !(await waitForCards(page))) {
+      logger.info('No course available in Studio for this account — skipping');
+      test.skip();
+      return;
+    }
+    await expect(studioHome(page).getByRole('button', { name: /^Delete/ })).toHaveCount(0);
+    const listed = await cards(page).count();
+
+    await cards(page).first().click();
+    await expect(courseShell(page)).toBeVisible({ timeout: 120_000 });
+    const deleteCourse = courseShell(page).getByRole('button', { name: 'Delete Course' });
+    if (!(await deleteCourse.isVisible())) {
+      logger.info('This account may not delete this course — skipping');
+      test.skip();
+      return;
+    }
+
+    const dialog = page.getByTestId('delete-course-dialog');
+    const refused = await mockCourseDelete(page, 403, {
+      detail: 'You do not have permission to perform this action.',
+    });
+
+    await deleteCourse.click();
+    await expect(dialog).toContainText('This permanently deletes the course');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    expect(refused).toHaveLength(0);
+
+    await deleteCourse.click();
+    await dialog.getByRole('button', { name: 'Delete Course' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('You do not have permission');
+    expect(refused).toHaveLength(1);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(courseShell(page)).toBeVisible();
+
+    const accepted = await mockCourseDelete(page, 200, { message: 'deleted' });
+    await deleteCourse.click();
+    await dialog.getByRole('button', { name: 'Delete Course' }).click();
+    await expect(page.getByText('Course deleted')).toBeVisible();
+    await expect(page).toHaveURL(/\/studio$/, { timeout: 60_000 });
+    await expect(studioHome(page)).toBeVisible({ timeout: 60_000 });
+    await expect(cards(page)).toHaveCount(listed - 1, { timeout: 60_000 });
+    expect(accepted).toHaveLength(1);
+    expect(accepted[0].course_key).toMatch(/^course-v1:/);
   });
 });
