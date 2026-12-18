@@ -36,8 +36,8 @@ test.describe('Journey 35: User Onboarding', () => {
   // the ones the platform already answers (a named tenant opens past the
   // organization step), so the page's resolved flow plus the wizard's progress
   // row marks it, without riding on the UI language.
-  const adminFlow = (page: Page) =>
-    page.locator('[data-testid="onboarding-page"][data-flow="admin"]').getByRole('progressbar');
+  const setupFlow = (page: Page) =>
+    page.locator('[data-testid="onboarding-page"][data-flow="setup"]').getByRole('progressbar');
 
   /** Whatever the member flow can put on screen: a question step, the closing
    *  agent, or the "nothing configured" notice. */
@@ -66,11 +66,11 @@ test.describe('Journey 35: User Onboarding', () => {
   }
 
   /** Land on the onboarding route and wait for whichever flow it serves. */
-  async function gotoOnboarding(page: Page, flow?: 'user' | 'admin') {
+  async function gotoOnboarding(page: Page, flow?: 'user' | 'setup') {
     await gotoTenantPage(page, `onboarding${flow ? `?flow=${flow}` : ''}`, { timeout: 120000 });
     await expect(page.getByTestId('onboarding-page')).toBeVisible({ timeout: 120000 });
     // One flow or the other has painted — never a blank shell.
-    await expect(memberFlow(page).or(adminFlow(page)).first()).toBeVisible({
+    await expect(memberFlow(page).or(setupFlow(page)).first()).toBeVisible({
       timeout: 120000,
     });
   }
@@ -81,7 +81,7 @@ test.describe('Journey 35: User Onboarding', () => {
     if (await isAdminSession(page)) {
       // Admins land on whichever flow their tenant actually runs: the member
       // one when it is configured, else their own setup flow.
-      await expect(memberFlow(page).or(adminFlow(page)).first()).toBeVisible({
+      await expect(memberFlow(page).or(setupFlow(page)).first()).toBeVisible({
         timeout: 60000,
       });
       logger.info('Admin session served a flow');
@@ -90,33 +90,33 @@ test.describe('Journey 35: User Onboarding', () => {
 
     // Members only ever get the member flow — the setup steps are not theirs.
     await expect(memberFlow(page)).toBeVisible({ timeout: 60000 });
-    await expect(adminFlow(page)).toHaveCount(0);
+    await expect(setupFlow(page)).toHaveCount(0);
     logger.info('Member session served the tenant onboarding');
   });
 
   test('Checkpoint 2: The flow param picks the flow, and only for admins', async ({ page }) => {
-    await gotoOnboarding(page, 'admin');
+    await gotoOnboarding(page, 'setup');
 
     // The navbar switch that used to drive this is parked, so no session shows
     // it — the param is the only way to name a flow.
     await expect(page.getByTestId('onboarding-flow-toggle')).toHaveCount(0);
 
     if (!(await isAdminSession(page))) {
-      // `flow=admin` is an admin's word; a member asking for it still gets the
+      // `flow=setup` is an admin's word; a member asking for it still gets the
       // member flow rather than the setup steps.
       await expect(memberFlow(page)).toBeVisible({ timeout: 60000 });
-      await expect(adminFlow(page)).toHaveCount(0);
+      await expect(setupFlow(page)).toHaveCount(0);
       logger.info('Member session ignored the flow param, as it must');
       return;
     }
 
-    await expect(adminFlow(page)).toBeVisible({ timeout: 60000 });
+    await expect(setupFlow(page)).toBeVisible({ timeout: 60000 });
 
     // ...and the other side of the param takes the admin back to the member
     // flow, whatever their tenant's default is.
     await gotoOnboarding(page, 'user');
     await expect(memberFlow(page)).toBeVisible({ timeout: 60000 });
-    await expect(adminFlow(page)).toHaveCount(0);
+    await expect(setupFlow(page)).toHaveCount(0);
     logger.info('Flow param switches an admin between setup and member onboarding');
   });
 
@@ -147,7 +147,7 @@ test.describe('Journey 35: User Onboarding', () => {
     await gotoOnboarding(page, 'user');
 
     // Organization → sector → invite belong to the setup flow alone.
-    await expect(adminFlow(page)).toHaveCount(0);
+    await expect(setupFlow(page)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: /Welcome to/i })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: /Invite your team/i })).toHaveCount(0);
     logger.info('Member flow confirmed free of the admin setup steps');

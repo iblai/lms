@@ -35,7 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import {
   NAVBAR_COURSE_CONTROLS_ID,
   NAVBAR_ONBOARDING_HEADER_ID,
-  // ONBOARDING_ADMIN_FLOW,
+  // ONBOARDING_SETUP_FLOW,
   // ONBOARDING_FLOW_PARAM,
   // ONBOARDING_USER_FLOW,
 } from '@/constants/global';
@@ -406,7 +406,7 @@ export function NavBar() {
   //   (showUserFlow: boolean) => {
   //     // Always explicit: with the default depending on the tenant's setup, a
   //     // bare URL would not pin the side the admin just picked.
-  //     const flow = showUserFlow ? ONBOARDING_USER_FLOW : ONBOARDING_ADMIN_FLOW;
+  //     const flow = showUserFlow ? ONBOARDING_USER_FLOW : ONBOARDING_SETUP_FLOW;
   //     // Replace: switching flows is not a step the Back button should retrace.
   //     router.replace(`${pathname}?${ONBOARDING_FLOW_PARAM}=${flow}`);
   //   },
@@ -489,8 +489,8 @@ export function NavBar() {
   // Labelled on both sides so it reads as a two-way switch: whichever flow is
   // on screen, the other one is named right there to go back to.
   //
-  // User sits left and Admin right, and the thumb travels left→right as
-  // `checked` goes false→true — so `checked` has to mean the ADMIN flow for the
+  // User sits left and Setup right, and the thumb travels left→right as
+  // `checked` goes false→true — so `checked` has to mean the SETUP flow for the
   // thumb to rest on the side naming the flow you are in. The accessible name
   // follows that polarity rather than the `flow=user` param it is derived from.
   const onboardingFlowSwitch = null;
@@ -508,8 +508,8 @@ export function NavBar() {
   //       <Switch
   //         id="onboarding-flow-toggle-switch"
   //         checked={!previewingUserOnboarding}
-  //         onCheckedChange={(showAdminFlow) => handleOnboardingFlowChange(!showAdminFlow)}
-  //         aria-label="Show admin setup flow"
+  //         onCheckedChange={(showSetupFlow) => handleOnboardingFlowChange(!showSetupFlow)}
+  //         aria-label="Show setup flow"
   //         // The theme's blue when on, like the app's other switches. Read as a
   //         // var rather than `bg-primary`: ThemeInitializer overwrites --primary
   //         // with a hex colour at runtime, which Tailwind's hsl() wrapper cannot
@@ -522,7 +522,7 @@ export function NavBar() {
   //           previewingUserOnboarding ? 'font-normal opacity-60' : 'font-semibold'
   //         }`}
   //       >
-  //         Admin
+  //         Setup
   //       </Label>
   //     </div>
   //   ) : null;

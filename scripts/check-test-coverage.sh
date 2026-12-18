@@ -229,7 +229,7 @@ coverage_dir=$(mktemp -d)
 # shellcheck disable=SC2064
 trap "rm -rf '${coverage_dir}'" EXIT
 
-cmd="npx vitest run --coverage --coverage.enabled --coverage.provider=${provider} --coverage.exclude=node_modules/** --coverage.reporter=json --coverage.reporter=text --coverage.reportsDirectory=${coverage_dir} ${COVERAGE_THRESHOLD_ARGS[*]} ${include_args[*]}"
+cmd="pnpm exec vitest run --coverage --coverage.enabled --coverage.provider=${provider} --coverage.exclude=node_modules/** --coverage.reporter=json --coverage.reporter=text --coverage.reportsDirectory=${coverage_dir} ${COVERAGE_THRESHOLD_ARGS[*]} ${include_args[*]}"
 
 echo -e "${BLUE}Running:${NC} ${cmd}\n"
 

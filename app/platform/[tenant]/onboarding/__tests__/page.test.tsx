@@ -48,7 +48,7 @@ vi.mock('@/constants/global', () => ({
   NAVBAR_ONBOARDING_HEADER_ID: 'navbar-onboarding-header',
   ONBOARDING_FLOW_PARAM: 'flow',
   ONBOARDING_USER_FLOW: 'user',
-  ONBOARDING_ADMIN_FLOW: 'admin',
+  ONBOARDING_SETUP_FLOW: 'setup',
 }));
 
 vi.mock('@/lib/config', () => ({
@@ -302,7 +302,7 @@ describe('OnboardingPage — who sees which flow', () => {
   it('names the resolved flow on the page container', () => {
     vi.mocked(useIsAdmin).mockReturnValue(true);
     const { unmount } = render(<OnboardingPage />);
-    expect(screen.getByTestId('onboarding-page')).toHaveAttribute('data-flow', 'admin');
+    expect(screen.getByTestId('onboarding-page')).toHaveAttribute('data-flow', 'setup');
     unmount();
 
     vi.mocked(useIsAdmin).mockReturnValue(false);
@@ -391,7 +391,7 @@ describe('OnboardingPage — who sees which flow', () => {
   it('lets an admin switch to the setup flow even when a member one exists', () => {
     vi.mocked(useIsAdmin).mockReturnValue(true);
     vi.mocked(useTenantMetadata).mockReturnValue({ metadata: configuredOnboarding } as any);
-    searchParams.current = new URLSearchParams('flow=admin');
+    searchParams.current = new URLSearchParams('flow=setup');
 
     render(<OnboardingPage />);
 
@@ -400,7 +400,7 @@ describe('OnboardingPage — who sees which flow', () => {
 
   it('keeps members on the member flow whatever the param says', () => {
     vi.mocked(useIsAdmin).mockReturnValue(false);
-    searchParams.current = new URLSearchParams('flow=admin');
+    searchParams.current = new URLSearchParams('flow=setup');
 
     render(<OnboardingPage />);
 
