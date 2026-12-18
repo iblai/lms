@@ -45,10 +45,13 @@ export const NAVBAR_COURSE_CONTROLS_ID = 'navbar-course-controls';
  * sync (and makes a chosen flow reloadable and shareable). Only admins are
  * offered the switch; members get the member flow regardless of the param.
  * With no param, `resolveOnboardingFlow` decides — see lib/onboarding-flow.ts.
+ *
+ * These values end up in the URL, so none may contain "admin": security
+ * filtering flags any URL that does.
  */
 export const ONBOARDING_FLOW_PARAM = 'flow';
 export const ONBOARDING_USER_FLOW = 'user';
-export const ONBOARDING_ADMIN_FLOW = 'admin';
+export const ONBOARDING_SETUP_FLOW = 'setup';
 
 /**
  * DOM id of the navbar slot the onboarding page portals the current step's

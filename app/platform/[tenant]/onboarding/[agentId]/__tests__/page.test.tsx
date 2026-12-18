@@ -49,7 +49,7 @@ vi.mock('@/constants/global', () => ({
   NAVBAR_ONBOARDING_HEADER_ID: 'navbar-onboarding-header',
   ONBOARDING_FLOW_PARAM: 'flow',
   ONBOARDING_USER_FLOW: 'user',
-  ONBOARDING_ADMIN_FLOW: 'admin',
+  ONBOARDING_SETUP_FLOW: 'setup',
 }));
 
 vi.mock('@/lib/config', () => ({
@@ -116,7 +116,7 @@ describe('OnboardingAgentPage', () => {
 
   it('still lets an admin switch to the setup flow from an agent link', () => {
     vi.mocked(useIsAdmin).mockReturnValue(true);
-    searchParams.current = new URLSearchParams('flow=admin');
+    searchParams.current = new URLSearchParams('flow=setup');
 
     render(<OnboardingAgentPage />);
 
@@ -175,7 +175,7 @@ describe('OnboardingAgentPage', () => {
     const { rerender } = render(<OnboardingAgentPage />);
     expect(wizardProps.current!.isAdminOnboarding).toBe(false);
 
-    searchParams.current = new URLSearchParams('flow=admin');
+    searchParams.current = new URLSearchParams('flow=setup');
     rerender(<OnboardingAgentPage />);
 
     expect(wizardProps.current!.isAdminOnboarding).toBe(true);

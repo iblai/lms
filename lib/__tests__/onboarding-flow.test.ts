@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
 
+import {
+  ONBOARDING_FLOW_PARAM,
+  ONBOARDING_SETUP_FLOW,
+  ONBOARDING_USER_FLOW,
+} from '@/constants/global';
 import { hasUserOnboarding, resolveOnboardingFlow } from '../onboarding-flow';
 
 const withAgent = {
@@ -24,10 +29,19 @@ describe('hasUserOnboarding', () => {
   });
 });
 
+describe('flow query string', () => {
+  it.each([ONBOARDING_USER_FLOW, ONBOARDING_SETUP_FLOW])(
+    'keeps "admin" out of ?flow=%s',
+    (flow) => {
+      expect(`?${ONBOARDING_FLOW_PARAM}=${flow}`).not.toMatch(/admin/i);
+    },
+  );
+});
+
 describe('resolveOnboardingFlow', () => {
   it('gives members the member flow, whatever the param says', () => {
     expect(resolveOnboardingFlow({ isAdmin: false, metadata: withAgent })).toBe('user');
-    expect(resolveOnboardingFlow({ isAdmin: false, flowParam: 'admin', metadata: withAgent })).toBe(
+    expect(resolveOnboardingFlow({ isAdmin: false, flowParam: 'setup', metadata: withAgent })).toBe(
       'user',
     );
     // Even with nothing configured — the wizard explains that itself.
@@ -39,8 +53,8 @@ describe('resolveOnboardingFlow', () => {
   });
 
   it('falls back to the setup flow when the tenant has no member onboarding', () => {
-    expect(resolveOnboardingFlow({ isAdmin: true, metadata: turnedOff })).toBe('admin');
-    expect(resolveOnboardingFlow({ isAdmin: true, metadata: {} })).toBe('admin');
+    expect(resolveOnboardingFlow({ isAdmin: true, metadata: turnedOff })).toBe('setup');
+    expect(resolveOnboardingFlow({ isAdmin: true, metadata: {} })).toBe('setup');
   });
 
   it('forces the member flow for an admin following an agent link', () => {
@@ -59,26 +73,26 @@ describe('resolveOnboardingFlow', () => {
       resolveOnboardingFlow({
         isAdmin: true,
         agentId: 'agent-2',
-        flowParam: 'admin',
+        flowParam: 'setup',
         metadata: withAgent,
       }),
-    ).toBe('admin');
+    ).toBe('setup');
   });
 
   it('ignores an empty agent id', () => {
     // `/onboarding/` with nothing after it is the plain route, not a link.
-    expect(resolveOnboardingFlow({ isAdmin: true, agentId: '', metadata: {} })).toBe('admin');
-    expect(resolveOnboardingFlow({ isAdmin: true, agentId: null, metadata: {} })).toBe('admin');
+    expect(resolveOnboardingFlow({ isAdmin: true, agentId: '', metadata: {} })).toBe('setup');
+    expect(resolveOnboardingFlow({ isAdmin: true, agentId: null, metadata: {} })).toBe('setup');
   });
 
   it('lets the param override the default either way', () => {
-    expect(resolveOnboardingFlow({ isAdmin: true, flowParam: 'admin', metadata: withAgent })).toBe(
-      'admin',
+    expect(resolveOnboardingFlow({ isAdmin: true, flowParam: 'setup', metadata: withAgent })).toBe(
+      'setup',
     );
     expect(resolveOnboardingFlow({ isAdmin: true, flowParam: 'user', metadata: {} })).toBe('user');
     // Anything else is not a choice — fall back to the default.
     expect(resolveOnboardingFlow({ isAdmin: true, flowParam: 'nonsense', metadata: {} })).toBe(
-      'admin',
+      'setup',
     );
   });
 });

@@ -1,9 +1,9 @@
 import { hasOnboardingContent, readUserOnboardingForm } from '@iblai/iblai-js/web-containers';
 
-import { ONBOARDING_ADMIN_FLOW, ONBOARDING_USER_FLOW } from '@/constants/global';
+import { ONBOARDING_SETUP_FLOW, ONBOARDING_USER_FLOW } from '@/constants/global';
 
 /** Which onboarding the `/onboarding` route runs. */
-export type OnboardingFlow = 'user' | 'admin';
+export type OnboardingFlow = 'user' | 'setup';
 
 /**
  * Whether the tenant has a member onboarding worth showing: switched on, and
@@ -42,8 +42,8 @@ export function resolveOnboardingFlow({
   metadata: Record<string, unknown> | undefined;
 }): OnboardingFlow {
   if (!isAdmin) return ONBOARDING_USER_FLOW;
-  if (flowParam === ONBOARDING_ADMIN_FLOW) return ONBOARDING_ADMIN_FLOW;
+  if (flowParam === ONBOARDING_SETUP_FLOW) return ONBOARDING_SETUP_FLOW;
   if (flowParam === ONBOARDING_USER_FLOW) return ONBOARDING_USER_FLOW;
   if (agentId) return ONBOARDING_USER_FLOW;
-  return hasUserOnboarding(metadata) ? ONBOARDING_USER_FLOW : ONBOARDING_ADMIN_FLOW;
+  return hasUserOnboarding(metadata) ? ONBOARDING_USER_FLOW : ONBOARDING_SETUP_FLOW;
 }

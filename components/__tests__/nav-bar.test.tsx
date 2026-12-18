@@ -970,7 +970,7 @@ describe('NavBar', () => {
     expect(slot!.childElementCount).toBe(0);
   });
 
-  // The single /onboarding route runs the admin setup flow or the tenant's user
+  // The single /onboarding route runs the setup flow or the tenant's user
   // onboarding; this switch is how an admin moves between them, and it writes
   // the choice to the URL the page reads.
   //
@@ -978,7 +978,7 @@ describe('NavBar', () => {
   // components/nav-bar.tsx renders null and its JSX is commented out. Un-skip
   // together with that block.
   describe.skip('onboarding flow switch', () => {
-    const switchControl = () => screen.queryByRole('switch', { name: 'Show admin setup flow' });
+    const switchControl = () => screen.queryByRole('switch', { name: 'Show setup flow' });
 
     it('is offered to an admin on the onboarding route, naming both flows', () => {
       mockIsAdmin.current = true;
@@ -988,7 +988,7 @@ describe('NavBar', () => {
 
       expect(switchControl()).toBeInTheDocument();
       // Both sides are labelled, so the flow you are not in is the way back.
-      expect(screen.getByText('Admin')).toBeInTheDocument();
+      expect(screen.getByText('Setup')).toBeInTheDocument();
       expect(screen.getByText('User')).toBeInTheDocument();
     });
 
@@ -1062,14 +1062,14 @@ describe('NavBar', () => {
       expect(mockReplace).toHaveBeenCalledWith('/platform/test-tenant/onboarding?flow=user');
     });
 
-    it('reflects the previewing state and switches back to the admin flow', () => {
+    it('reflects the previewing state and switches back to the setup flow', () => {
       mockIsAdmin.current = true;
       mockPathname = '/platform/test-tenant/onboarding';
       mockSearchParams = new URLSearchParams('flow=user');
 
       render(<NavBar />);
 
-      // Checked is the admin flow, so previewing the member flow is the off
+      // Checked is the setup flow, so previewing the member flow is the off
       // state — the thumb sits left, on the "User" label.
       expect(switchControl()).not.toBeChecked();
 
@@ -1077,7 +1077,7 @@ describe('NavBar', () => {
 
       // Explicit either way: with the default depending on the tenant's setup,
       // a bare URL would not pin the side the admin just picked.
-      expect(mockReplace).toHaveBeenCalledWith('/platform/test-tenant/onboarding?flow=admin');
+      expect(mockReplace).toHaveBeenCalledWith('/platform/test-tenant/onboarding?flow=setup');
     });
 
     it('emphasises whichever flow is on screen', () => {
@@ -1086,14 +1086,14 @@ describe('NavBar', () => {
 
       const { rerender } = render(<NavBar />);
 
-      expect(screen.getByText('Admin').className).toContain('font-semibold');
+      expect(screen.getByText('Setup').className).toContain('font-semibold');
       expect(screen.getByText('User').className).toContain('opacity-60');
 
       mockSearchParams = new URLSearchParams('flow=user');
       rerender(<NavBar />);
 
       expect(screen.getByText('User').className).toContain('font-semibold');
-      expect(screen.getByText('Admin').className).toContain('opacity-60');
+      expect(screen.getByText('Setup').className).toContain('opacity-60');
     });
 
     it('rests the thumb on the side naming the flow you are in', () => {
@@ -1103,11 +1103,11 @@ describe('NavBar', () => {
       const { rerender } = render(<NavBar />);
 
       // The thumb travels left→right as `checked` goes false→true, so the
-      // labels and the polarity have to agree: User left / off, Admin right /
+      // labels and the polarity have to agree: User left / off, Setup right /
       // on. Otherwise the thumb points at the flow you just left.
       const [left, , right] = Array.from(screen.getByTestId('onboarding-flow-toggle').children);
       expect(left).toHaveTextContent('User');
-      expect(right).toHaveTextContent('Admin');
+      expect(right).toHaveTextContent('Setup');
       expect(switchControl()).toBeChecked();
 
       mockSearchParams = new URLSearchParams('flow=user');

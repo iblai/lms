@@ -82,7 +82,7 @@ export function OnboardingFlowPage({ agentId }: { agentId?: string }) {
       <OnboardingWizard
         // Remounts on the switch — and on a move between agent links — so no
         // run inherits another's step or answers.
-        key={`${userFlow ? 'user' : 'admin'}:${agentId ?? ''}`}
+        key={`${flow}:${agentId ?? ''}`}
         tenant={tenant}
         username={getUserName()}
         brandName={brandName}
