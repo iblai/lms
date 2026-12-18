@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.114.0](https://github.com/iblai/lms/compare/skills-v0.113.1...skills-v0.114.0) (2026-12-18)
+
+### Features
+
+* **docs:** consolidation of lms docs from ibl.ai/docs ([7d54774](https://github.com/iblai/lms/commit/7d547748aba87cd4021fc8a4a9b2a53cd4b2f944))
+* **docs:** consolidation of lms docs from ibl.ai/docs ([fa46d1c](https://github.com/iblai/lms/commit/fa46d1caf0e12748ef5322a895c80020bbb6e94e))
+
 ## [0.113.1](https://github.com/iblai/lms/compare/skills-v0.113.0...skills-v0.113.1) (2026-12-18)
 
 ### Bug Fixes
