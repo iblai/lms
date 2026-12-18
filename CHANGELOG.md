@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.113.1](https://github.com/iblai/lms/compare/skills-v0.113.0...skills-v0.113.1) (2026-12-18)
+
+### Bug Fixes
+
+* **onboarding:** remove "admin" from the onboarding URL ([5328a91](https://github.com/iblai/lms/commit/5328a911db6236e721f1cf3f9e3c72679f4f2887))
+* **scripts:** run the coverage check through pnpm instead of npx ([5fb04d1](https://github.com/iblai/lms/commit/5fb04d1f6240993b20e38736b7d7679789908443))
+
 ## [0.113.0](https://github.com/iblai/lms/compare/skills-v0.112.3...skills-v0.113.0) (2026-12-17)
 
 ### Features
