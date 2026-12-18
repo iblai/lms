@@ -4,11 +4,13 @@
 
 Define the certificates your courses and programs award, then issue or revoke them. Learners find their certificates under [Profile › Credentials](10-profile.md#credentials) and can share them through a public, verifiable page.
 
+Organization and department admins see this page. Your organization is always the issuer.
+
 ![Certificates list](images/08-certificates/certificates-list.jpg)
 
 ## Certificates list
 
-- **Filters**: by **Type** (for example _Course Certificate_), by **Course**, and by **Awarded** (when it is issued, for example _When The Learner Passes The Course_).
+- **Filters**: by **Type** (for example _Course Certificate_), by **Course**, **Program** or **Pathway**, and by **Awarded** (when it is issued, for example _When The Learner Passes The Course_).
 - **Search certificates** filters by name.
 - Each card shows a preview, the type badge, the certificate name and the course it belongs to.
 - **Create Certificate** defines a new certificate.
@@ -19,10 +21,17 @@ Define the certificates your courses and programs award, then issue or revoke th
 
 1. Select **Create Certificate**.
 2. Enter a **Name**, for example _Certificate of Completion_, and optionally a **Description** of what the certificate recognises.
-3. Choose the **Type**, for example _Course certificate_.
-4. Choose **Issue automatically**, for example _When the learner passes the course_. The certificate is then issued as soon as a learner reaches the passing grade. You can still issue it by hand at any time.
-5. Under **Courses**, attach the certificate to at least one course. Learners earn it on those courses.
+3. Choose the **Type**: **Course certificate** or **Program certificate**.
+4. Choose when to **Issue automatically**:
+   - **When the learner passes the course**: as soon as they reach the passing grade.
+   - **When the learner completes the course**: once every unit is complete.
+
+   You can still issue it by hand at any time.
+
+5. Under **Courses** (or **Programs**), attach the certificate to at least one. Learners earn it on those.
 6. Select **Create Certificate**.
+
+The type and the attached courses or programs can't be changed afterwards. To award a certificate somewhere else, create another one.
 
 ## Certificate detail
 
@@ -44,7 +53,29 @@ Select a certificate to open its detail page.
 3. Under **Learners**, search by name, email or username, then select **+** next to each learner.
 4. Select **Issue Certificate**.
 
+The dialog then confirms who received it. Anyone who already holds an active copy for that course, or who couldn't be found, is listed as skipped. Select **Issue to More Learners** to carry on, or **Done** to close it.
+
 You can also issue from a course's [Administration › Certificates](06-course-administration.md#certificates) section.
+
+## Editing, revoking and deleting
+
+### Editing
+
+**Edit** on the detail page changes the **Name**, the **Description** and **Issue automatically**. Select **Save Changes**.
+
+![Edit Certificate dialog](images/08-certificates/edit-certificate.jpg)
+
+### Revoking a learner's copy
+
+1. Select the revoke icon on the learner's row.
+2. Enter a **Reason**. It is required.
+3. Select **Revoke Certificate**.
+
+The learner's copy shows as **Revoked**, and its public page stops working straight away.
+
+### Deleting a certificate
+
+**Delete** removes the certificate for good. You can't delete it while learners still hold an active copy, so revoke those first.
 
 ## The public certificate page
 
@@ -56,11 +87,15 @@ If you are signed in to the LMS, the same link opens the certificate inside the 
 
 ![Public certificate page](images/08-certificates/issued-certificate-view.jpg)
 
-- **The certificate itself**: the issuer's logo, the issue date, the learner's name, the course, the certificate type, and a verification URL.
+- **The certificate itself**: the issuer's logo, the issue date, the learner's name, the course or program, the certificate's title and type, and a verification URL.
 - **Details panel**:
   - who completed it and when
   - a **Verified certificate** badge
   - the issuer and course
-  - **Add to LinkedIn Profile**
+  - **Add to LinkedIn Profile**, only when you are signed in. It fills in LinkedIn's form for you.
   - the **Certificate ID**
-- **Share**: LinkedIn, Facebook and X buttons, **Copy Link** and **Print**.
+- **Share**: LinkedIn, Facebook and X buttons, **Copy Link** and **Print**. To save a PDF, select **Print** and choose that option in the print window.
+
+When you post the link on social media or in a chat app, it shows a preview card with the learner, the course and the seal.
+
+To verify someone's certificate, open its link. If the page reads _Certificate not found_, the certificate was revoked or never existed.

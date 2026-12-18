@@ -13,11 +13,20 @@ Selecting a course card anywhere in the LMS opens its course page. This page tel
 - **Category and title**, for example _COURSE · ARTIFICIAL INTELLIGENCE_, then _Foundations of Generative AI_.
 - **Short description**: the one-line summary written in Studio.
 - **Course image**: the banner or card image.
-- **Main action button**:
-  - **Enroll Now** if you are not enrolled yet. Enrolling is immediate for free, open courses.
-  - **Access Course** if you are enrolled. It opens the [course player](05-course-content.md).
-  - **Purchase Now** if the course is on sale and you haven't bought it. See [Buying a course](#buying-a-course). If you see _This isn't available to buy right now._, the course has no price at the moment; ask the course team.
+- **Main action button**: changes with your situation. See [The action button](#the-action-button).
 - **Facts bar**: Pacing (_Self-paced_ or _Instructor-paced_), Price, Level, Language, Duration, Effort (hours per week) and Start date. A fact only shows if it was filled in.
+
+### The action button
+
+| Button              | When you see it                                               | What it does                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Enroll Now**      | The course is free and open, and you are not enrolled         | Enrolls you straight away and opens the course                                                                                                                           |
+| **Access Course**   | You are enrolled                                              | Opens the [course player](05-course-content.md)                                                                                                                          |
+| **Purchase Now**    | The course is on sale and you haven't bought it               | Opens the plans you can buy. See [Buying a course](#buying-a-course). If you see _This isn't available to buy right now._, the course has no price; ask the course team. |
+| **Buy Now**         | The course has a price in its details, but no plans to choose | Takes you straight to the Stripe payment page                                                                                                                            |
+| **Invitation Only** | Enrollment is by invitation                                   | Nothing: the button is disabled. Ask the course team for an invitation.                                                                                                  |
+
+If you aren't signed in, the button takes you to the sign-in page first. When you come back, it carries on where you left off.
 
 ### About tab
 
@@ -35,7 +44,7 @@ The About tab shows everything the course team entered in Studio › Details:
 
 ### Syllabus tab
 
-The Syllabus tab lists the course sections. Expand a section to see its units.
+The Syllabus tab lists the course sections. Expand a section to see its units. Once you are enrolled, select a unit to open it.
 
 ![Syllabus tab](images/04-courses/course-syllabus.jpg)
 
@@ -94,20 +103,34 @@ The course is listed in your profile under [Purchases](10-profile.md#purchases),
 
 `/platform/<tenant>/programs/<program-id>`
 
-A _program_ is a series of courses taken together, which can lead to a program credential. The program page shows:
+A _program_ is a series of courses taken together, which can lead to a program credential. You enroll in the whole program at once, and the page tracks your progress across its courses.
 
-- the program title, banner and description
-- **Courses**: the courses in the series, each linking to its course page
-- facts such as level, language, enrollment deadline (_Enroll by_) and credential
-- **Enroll Now**, or **Purchase Now** for paid programs. You can also be invited by an admin.
+The top of the page shows the program's title, description and image, and:
 
-Admins see a settings panel on the same page. It holds:
+- **Enroll Now**, or **Purchase Now** for paid programs, until you are enrolled. You can also be invited by an admin.
+- your progress, once you are enrolled
+- facts such as the number of courses, level, language, price, start and end dates, enrollment deadline (_Enroll by_) and credential. A fact only shows if it was filled in.
 
-- description, subject, level, language, topics and tags
-- card and banner image URLs, and the URL slug
-- start and end dates, and enrollment end
-- visibility (_Invitation Only_)
-- display price, credential, promotion, and social channels and team
+Below are two tabs:
+
+- **About**: the description, the skills you'll gain, the tags and the list of courses.
+- **Courses**: a card for each course, which opens its course page.
+
+### Managing a program (admins)
+
+Admins of the organization that owns the program can edit it on the same page, in Admin mode.
+
+- **Courses**: add a course by searching for its name or ID, or remove one with **×**. Select **Save Changes** to apply your changes.
+- **Settings**: the program's details, saved with **Save Settings**.
+- **Monetization**: sell access to the program. It appears when your organization can sell and you have permission to. It works as it does for a [course](06-course-administration.md#monetization).
+
+| Settings section        | Fields                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Basic Information**   | Subject, URL Slug, Level, Language, Description, Tags, Topics. Type a tag or topic and press **Enter** to add it.   |
+| **Pricing & Dates**     | Display Price, Start Date, End Date, Enrollment Start, Enrollment End. End dates must come after their start dates. |
+| **Visibility & Access** | Catalog Visibility (_Both_, _About_ or _None_), Invitation Only, Credential                                         |
+| **Images**              | Banner Image URL and Card Image URL, each with a preview                                                            |
+| **Social & Promotion**  | Promotion, Social Team, Social Channels                                                                             |
 
 Create programs in [Studio](07-studio.md#creating-a-program).
 
@@ -116,3 +139,7 @@ Create programs in [Studio](07-studio.md#creating-a-program).
 `/platform/<tenant>/pathways/<pathway-id>`
 
 A _pathway_ is a guided sequence of learning content that builds towards a skill or role. Pathways you are enrolled in appear under **Sidebar › Pathways**.
+
+The page shows the pathway's image, its items and your progress. Select **Enroll Now** to join. Course cards open their course page. Items marked **RESOURCE** are links outside the LMS and open in a new tab.
+
+You can also build your own pathway. See [Profile › Pathways](10-profile.md#pathways).

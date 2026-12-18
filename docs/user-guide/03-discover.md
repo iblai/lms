@@ -8,10 +8,12 @@ Discover ("Explore Content") is the catalog. Use it to find courses, programs an
 
 ## Layout
 
-- **Filter panel** (left): collapsible facet groups. Each option shows a count of matching items.
+- **Filter panel** (left): collapsible facet groups. Each option shows a count of matching items. On a phone, select **Filter** to open it.
 - **Active filters** (top of results): every applied filter shows as a chip. Select **×** on a chip to remove it.
 - **Results grid**: content cards with a type badge (**COURSE**, **PROGRAM** or **PATHWAY**), an **Enrolled** or **Recommended** badge, and the title. Select a card to open its [course page](04-course-pages.md).
-- **Pagination**: **Previous**, page numbers and **Next**.
+- **Pagination**: 12 items per page, with **Previous**, page numbers and **Next**. The Enrolled and Recommended views list everything on one page.
+
+Discover opens on courses. Remove the **Courses** chip, or use the **Content** filter, to see programs and pathways too.
 
 ## Filters
 
@@ -26,11 +28,19 @@ Discover ("Explore Content") is the catalog. Use it to find courses, programs an
 | **Topics**      | Topic tags set in Studio                                                          |
 | **Tags**        | Free-form tags                                                                    |
 | **Subject**     | Subject area                                                                      |
-| **Format**      | Delivery format                                                                   |
-| **Price**       | Free or paid                                                                      |
+| **Format**      | Delivery format, self-paced or instructor-led                                     |
+| **Price**       | Free or paid. You can pick one value at a time.                                   |
 | **Certificate** | Whether the content awards a certificate                                          |
 
 Each facet has its own **Filter** box for finding options in long lists. Filters combine: the results must match every facet you select.
+
+The list of facets comes from your organization's catalog. Facets with no values are hidden, and others, such as Provider, Course duration or Skills, appear when the catalog uses them. **Access** appears only when you are signed in.
+
+If nothing matches, the page reads _No content found._
+
+### Sharing a filtered view
+
+The filters are part of the page's address. Bookmark or share the address to come back to the same view, for example `/discover?q=advising` for a search.
 
 ## Searching
 
@@ -40,7 +50,7 @@ Type a keyword in the header **Search** box and press **Enter**. The query appea
 
 ## Recommended content
 
-Tick **Access › Recommended** to see only what has been recommended to you. Recommendations come from the organization's recommendation engine. Admins can tune it under [Advanced › Recommendation System Prompts](12-organization-admin.md#advanced).
+Tick **Access › Recommended** to see only what has been recommended to you. Recommendations come from the organization's recommendation engine, which takes your [skills](10-profile.md#skills) into account. Admins can tune it under [Advanced › Recommendation System Prompts](12-organization-admin.md#advanced).
 
 ![Recommended filter applied](images/03-discover/recommended.jpg)
 
@@ -66,4 +76,4 @@ Remove the **Enrolled** chip to browse everything of that type in the catalog.
 
 ## Who sees the Discover page
 
-Admins can turn the Discover page on or off for their organization with [Advanced › Discover page](12-organization-admin.md#advanced).
+Admins can turn the Discover page on or off for their organization with [Advanced › Discover page](12-organization-admin.md#advanced). When it is off, the sidebar item, the header search box and this page are all unavailable.

@@ -160,7 +160,7 @@ Select **Save Changes** if you changed anything.
 2. Answer the agent's questions on the **Agent** tab.
 3. After the last answer, the agent shows the score and the feedback. The unit then gets its check in the outline.
 
-To review the grade, go back to the OS and open the agent's **Grader › Results**. Each grade shows the learner, the score and its status. **Published** means it reached the course. Select **Override** to correct a score.
+To review the grade, go back to the OS and open the agent's **Grader › Results**. Each grade shows the learner, the score and its status. **Published** means it reached the course. Select **Override** to correct a score. In the LMS, the same results are under the course's [Administration › Grades](06-course-administration.md#assessments-and-all-grades).
 
 ![Grader results](images/15-assessments/results.jpg)
 

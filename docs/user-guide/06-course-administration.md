@@ -12,6 +12,19 @@ The left-hand menu has three groups:
 - **Insights**: Reports, Analytics
 - **Course**: Settings, [Monetization](#monetization) (when your organization can sell courses and you have permission to sell), Authoring (opens the course in edX Studio in a new tab)
 
+On a phone, the menu becomes a row of buttons above the content.
+
+## Who sees what
+
+| Person                                                      | What they see                                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Organization admins, and course team **Admin** or **Staff** | Every tool                                                                      |
+| Limited staff                                               | Every tool except **Authoring**: they run the course but can't edit its content |
+| Anyone with permission to view the organization's analytics | **Analytics**                                                                   |
+| Learners, and admins in User mode                           | Nothing: the tab is hidden                                                      |
+
+**Monetization** also needs permission to sell.
+
 ## Overview
 
 ![Administration overview](images/06-course-administration/overview.jpg)
@@ -32,9 +45,30 @@ The gradebook for every learner, with one column per graded subsection and a **T
 ![Grades](images/06-course-administration/grades.jpg)
 
 - Search by username, email or student key.
-- **Filters**: narrow the list of learners.
+- **Filters**: narrow the list by assignment type, assignment and its grade, overall grade, track or cohort. You can also include course team members. Select **Apply filters**; each active filter then shows as a chip you can remove.
 - **Percent / Absolute**: show scores as percentages or raw points.
 - The badges at the top show the grading policy, for example _Homework · 50%_ and _Final Exam · 50%_.
+- A dash means there is no score yet. The table shows 25 learners at a time.
+
+To download every learner's grades, generate a **Grade report** under [Reports](#reports).
+
+### Changing a score
+
+1. Select the score in the table.
+2. Enter the **New score** and, if you like, a **Reason**. The dialog shows the current score, the original one and the history of earlier changes.
+3. Select **Save override**.
+
+When the course's grades are frozen, a _Grades are frozen_ label appears and scores can't be changed.
+
+### Assessments and All Grades
+
+If the course has units that an AI agent grades (see [Creating an assessment](15-assessments.md)), the page opens on **Assessments**. Switch to **All Grades** for the table described above.
+
+**Assessments** lists everyone who has taken one, with their latest score for each assessment, when they were last graded and their course grade.
+
+- Search by name or email, or pick a single assessment.
+- Select a person to see the agent's feedback and the points for each rubric criterion. You can also override the score there.
+- _Adjusted_ marks a score that someone changed. _Not in course grade_ marks one that didn't reach the course.
 
 ## Membership
 
@@ -51,19 +85,38 @@ Enroll or unenroll learners in bulk:
    - **Notify by email**
 4. Select **Enroll** (or **Unenroll**).
 
+Each person then gets a result line, for example _enrolled_, _already enrolled_ or _no account yet — will be enrolled on sign-up_.
+
 ### Course team
 
-Add people to the course team by email or username, choose their role (for example **Staff**), and select **Add**. Staff can view and manage the course but cannot change the team. Select **Remove** to take someone off the team.
+Choose a role, enter an email or username, and select **Add**. The table lists everyone who has that role. Select **Remove** to take someone off.
+
+| Role                 | What they can do                                    |
+| -------------------- | --------------------------------------------------- |
+| **Staff**            | View and manage the course, but not change the team |
+| **Admin**            | Everything, including changing the team             |
+| **Beta testers**     | See content before its release date                 |
+| **Data researchers** | Download course data                                |
 
 ### Discussion roles
 
-Choose who moderates and administers the course discussions (for example **Moderator**). Add people by email or username.
+Choose who moderates and administers the course discussions: **Administrator**, **Moderator**, **Group Moderator** or **Community TA**. Add people by email or username.
 
 ## Cohorts
 
 Cohorts split learners into groups for discussions and cohort-specific content. Turn on the **Disabled / Enabled** switch to create cohorts and assign learners to them.
 
 ![Cohorts](images/06-course-administration/cohorts.jpg)
+
+1. Under **New cohort**, enter a **Cohort name**.
+2. Choose how learners join:
+   - **Manual**: you add them yourself.
+   - **Automatic (random)**: learners are spread across the automatic cohorts as they arrive.
+3. Select **Create**.
+
+Select **Manage** on a cohort to rename it, change how learners join, or add and remove learners. Add several at once by separating usernames or emails with commas or new lines. The result tells you who was added, who moved from another cohort and which entries weren't recognized.
+
+You can then filter [Grades](#grades) by cohort.
 
 ## Extensions
 
@@ -76,6 +129,8 @@ Give one learner more time on a subsection, or take an extension back.
 3. Pick the **New due date**.
 4. Select **Extend due date**. **Reset to course due date** removes an extension instead.
 
+The learner sees the new date on their [Dates tab](05-course-content.md#dates-tab).
+
 Under **Current extensions**, look up existing extensions with **Show learner's extensions** or **Show subsection extensions**.
 
 ## Attempts
@@ -84,11 +139,13 @@ Under **Current extensions**, look up existing extensions with **Show learner's 
 
 - **Learner**: enter an email or username and select **Find progress page**. That learner's progress page opens in a new tab.
 - **Problem attempts**: act on one learner's attempts at a single problem. Paste the problem's location ID from Studio (`block-v1:…type@problem+block@…`), then choose:
-  - **Reset attempts**
-  - **Delete learner state**
-  - **Rescore**
-  - **Override score** (enter the new score in **Score override** first)
-- **Course-wide actions**: **Reset attempts for all learners** and **Rescore for all learners**. These run in the background and appear under Reports › Pending tasks.
+  - **Reset attempts**: gives the learner their attempts back and keeps their answers
+  - **Delete learner state**: wipes their answers, so the problem starts fresh
+  - **Rescore**: grades their existing answers again
+  - **Override score**: sets the score you enter in **Score override**
+- **Course-wide actions**: **Reset attempts for all learners** and **Rescore for all learners**. You are asked to confirm. They run in the background and appear under Reports › Pending tasks.
+
+If a problem was set up wrongly, correct it in Studio, then use **Rescore for all learners**.
 
 ## Certificates
 
@@ -124,7 +181,7 @@ Reports are built in the background. Finished files are listed under **Downloads
 Course-level analytics:
 
 - **Active Enrollments** and **Completed Enrollments**
-- **Enrolled Users**: a searchable table with each learner's name, email, enrollment date and last active date, plus a link to their progress
+- **Enrolled Users**: a searchable table with each learner's name, email, enrollment date and last active date. The **Progress** icon opens their status, time spent, grades and completion.
 
 ![Course analytics](images/06-course-administration/analytics.jpg)
 
@@ -134,8 +191,12 @@ For organization-wide numbers, see [Analytics](09-analytics.md).
 
 ![Course settings](images/06-course-administration/settings.jpg)
 
-- **Credentials**: the credentials attached to the course, with name, entity ID, issuer and type (for example _COURSE_CERTIFICATE_). Select **Add Credential** to attach another, or use the edit and delete icons.
-- **Advanced Settings › Course Configuration**: the full list of advanced course settings (for example _Advanced Module List_), with a search box.
+- **Credentials**: the credentials attached to the course, with name, entity ID, issuer and type (for example _COURSE_CERTIFICATE_). Select **Add Credential** to attach another, or use the edit and delete icons. Deleting takes effect immediately, without asking you to confirm.
+- **Advanced Settings › Course Configuration**: the full list of advanced course settings (for example _Advanced Module List_), with a search box. Select **?** for help on a setting. **Save Changes** appears once you change something.
+
+When you add a credential, fill in its **Credential Name**, **Issuer** and **Credential Type**. Then choose its **Issuing Signal**: **Course completed** or **Course passed**, the event that awards it. A description and an icon are optional.
+
+To issue a certificate by hand, see who holds it or revoke it, use [Certificates](#certificates) instead.
 
 ## Monetization
 

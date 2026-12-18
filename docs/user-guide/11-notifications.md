@@ -6,13 +6,17 @@ All users have a notification inbox. Admins also get an **Alerts** tab for the o
 
 ## Inbox
 
-Your notifications are listed on the left. Select one to read it on the right.
+Your notifications are listed on the left, newest first. A blue dot marks the unread ones. Select a notification to read it on the right; on a phone, it opens in a window of its own.
+
+**Mark all as read** clears every dot and the badge on the bell.
 
 ![Notifications inbox](images/11-notifications/inbox.jpg)
 
 ## Alerts (admins)
 
-**Alerts** lists the organization's predetermined notifications: automatic emails and in-app messages triggered by events. Toggle each one **Active** or **Inactive**.
+**Alerts** lists the organization's predetermined notifications: automatic emails and in-app messages triggered by events. Toggle each one **Active** or **Inactive**. They start inactive. Select **Edit** to change the message an alert sends.
+
+If your inbox is empty and you can send notifications, the page opens on this tab.
 
 ![Alert templates](images/11-notifications/alerts.jpg)
 

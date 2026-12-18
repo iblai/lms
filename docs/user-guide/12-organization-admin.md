@@ -14,21 +14,25 @@ Some items only appear for some organizations and roles. **API** needs permissio
 
 Select **×** to close the panel.
 
+The sidebar icons each open one area. **Organization**, **Onboarding**, **Apps**, **Network**, **Billing** and **Memory** open only from the profile menu. Some areas are also open to people who aren't admins but were granted a specific permission, such as **Management**.
+
+These settings are shared with the [OS](https://os.ibl.ai), ibl.ai's agent platform. A change you make here applies there too.
+
 ## Organization
 
 The organization's identity and support contacts. Select the pencil icon next to a field to edit it.
 
 ![Organization settings](images/12-organization-admin/organization.jpg)
 
-| Field                      | Purpose                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| **ID**                     | The organization key used in URLs (read-only)                                                |
-| **Name**                   | Display name, shown in the header, profile menu and footer                                   |
-| **Support**                | Support email address. Error pages show it under **Contact Support**.                        |
-| **Call / Text**            | Support phone number                                                                         |
-| **Help Center**            | Help-center URL. The switch shows or hides the help link across the platform.                |
-| **Documentation**          | Documentation URL                                                                            |
-| **Light Logo / Dark Logo** | Logos for light and dark backgrounds. Select **×** to remove one, then upload a replacement. |
+| Field                      | Purpose                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **ID**                     | The organization key used in URLs (read-only)                                                                         |
+| **Name**                   | Display name, shown in the header, profile menu and footer                                                            |
+| **Support**                | Support email address. Error pages show it under **Contact Support**.                                                 |
+| **Call / Text**            | Support phone number                                                                                                  |
+| **Help Center**            | Help-center URL. The switch shows or hides the help link across the platform, including **Help** in the profile menu. |
+| **Documentation**          | Documentation URL                                                                                                     |
+| **Light Logo / Dark Logo** | Logos for light and dark backgrounds. Select **×** to remove one, then upload a replacement.                          |
 
 ## Management
 
@@ -125,13 +129,13 @@ The same dialog is also available inside the organization panel:
 
 ## Onboarding
 
-Choose the AI agents that greet new users when they first arrive, set how each introduces itself, and copy the link that opens it. Search for an agent under **Agents**, configure it, and select **Save**. With no onboarding agent, new users skip onboarding entirely.
+Choose the AI agents that greet new users when they first arrive, set how each introduces itself, and copy the link that opens it. Search for an agent under **Agents**, configure it, and select **Save**. With no onboarding agent, new users skip onboarding entirely. For what new users see, see [Getting started › Onboarding](01-getting-started.md#onboarding).
 
 ![Onboarding](images/12-organization-admin/onboarding.jpg)
 
 ## Apps
 
-Your deployed apps, with their addresses, domains and builds. Apps you deploy appear here.
+Your deployed apps, with their addresses, domains and builds. Apps you deploy appear here. To point a domain you own at one of them, use **Domains** in [Advanced](#advanced).
 
 ![Apps](images/12-organization-admin/apps.jpg)
 
@@ -215,7 +219,7 @@ Organization-wide feature switches and integrations. Select **ⓘ** next to a se
 | **Dashboard Courses**                   | What the Home page shows: **Catalog**, **Enrolled** or **Recommended**                                                                                                                        |
 | **Agent Based Completion**              | Lets course units be completed based on the agent's recommendations. Needed for [assessments](15-assessments.md).                                                                             |
 | **Agent Based Completion Popup**        | Shows a popup when the agent marks a unit complete                                                                                                                                            |
-| **Onboarding**                          | How onboarding is displayed, and its steps                                                                                                                                                    |
+| **Onboarding**                          | How [onboarding](01-getting-started.md#onboarding) and the [Start screen](01-getting-started.md#start-screen) are displayed, and which steps appear                                           |
 | **Authentication Interface**            | How the sign-in page looks                                                                                                                                                                    |
 | **Advanced CSS**                        | Custom CSS for your platform                                                                                                                                                                  |
 | **Recommendation System Prompts**       | The prompts the recommendation engine uses                                                                                                                                                    |

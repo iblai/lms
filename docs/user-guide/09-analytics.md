@@ -8,6 +8,8 @@ Organization-wide analytics for learning activity, AI-agent usage, costs and aud
 
 **Monetization** only appears when your organization sells access and you have permission to sell.
 
+Admins and people with analytics permission see the other pages. **Watchers**, who follow particular groups of learners, see only Courses, Programs, Transcripts, Memory and Data Reports.
+
 ## Shared filters
 
 Most analytics pages share a filter bar:
@@ -60,7 +62,7 @@ Wherever a user's name or email appears as a link (in Transcripts or the Audit l
 Drill into a single course to see:
 
 - **Active Enrollments** and **Completed Enrollments**
-- **Enrolled Users**: a searchable table with each learner's name, email, enrollment date and last active date. The **Progress** link opens that learner's progress.
+- **Enrolled Users**: a searchable table with each learner's name, email, enrollment date and last active date. The **Progress** icon opens that learner's status, time spent, grades and completion.
 
 Select the back arrow to return to the courses table.
 
@@ -72,7 +74,7 @@ The same layout as Courses, for programs.
 
 - **Tiles**: Active Programs, Total Programs, Enrollments, Total Learners.
 - **Program Overtime**: time spent in programs.
-- A table of programs with their name, ID and enrollment count. Each row opens `/platform/<tenant>/analytics/programs/<program-id>`.
+- A table of programs with their name, ID and enrollment count. Each row opens `/platform/<tenant>/analytics/programs/<program-id>`, with the program's total, active and completed enrollments and each learner's progress.
 
 ![Programs analytics](images/09-analytics/programs.jpg)
 
@@ -82,7 +84,10 @@ What learners talk to AI agents about.
 
 - **Tiles**: Topics, Conversations, Messages.
 - **Conversations**: conversations started over time.
+- **Average Rating**: how users rated the agents' answers, out of 5.
 - **Topics Details**: further down, every topic with its message count.
+
+The platform groups conversations into topics automatically. To read the conversations behind a topic, filter [Transcripts](#transcripts) by it.
 
 ![Topics analytics](images/09-analytics/topics.jpg)
 
@@ -133,7 +138,9 @@ Browse what the AI memory system has captured.
 
 - Choose the scope: **Global**, or the agent dimension. With no agent picked in the filter bar it reads **All Agents**; with one picked, it shows that agent's name.
 - Pick a user (**You** by default). The user list is searchable.
-- Search memory content, and **Pick a Date Range**.
+- Search memory content, filter by category, and **Pick a Date Range**.
+
+**Memories by Category** shows how many memories fall into each category. The table below lists each memory with its user, agent, category and date. Select a row to see the detail, including whether the memory was captured automatically or added by hand.
 
 When nothing matches, the page reads _No memories have been captured yet_.
 
@@ -143,7 +150,7 @@ Manage memories under [Organization administration › Memory](12-organization-a
 
 ## Cost
 
-The sidebar labels this page **Costs**; the tab reads **Cost**. It shows AI spend, broken into three sub-tabs.
+The sidebar labels this page **Costs**; the tab reads **Cost**. It shows AI spend, broken into three sub-tabs. You need permission to view AI usage.
 
 ### Spend
 
@@ -198,6 +205,7 @@ Select a row to open the trace detail beside the list. Select **×** to close it
 - latency, cost and the number of observations
 - the user, session, environment and start time
 - **Observations**: every step of the call (middleware, model calls, tools) on a timeline, with the time, tokens and cost of each
+- **Open transcript**: the conversation the call belongs to
 
 ![Cost: trace detail](images/09-analytics/cost-trace-detail.jpg)
 
@@ -219,7 +227,7 @@ Configuration changes made to AI agents.
 
 ### Platform
 
-Platform-wide changes and security events.
+Platform-wide changes and security events. You see this log if you are an organization admin or have permission to view audit logs.
 
 - Filters:
   - **Event type**: Login, Logout, Failed login, Password change, Export, File download, API call, Student record viewed, Grade change or Admin action
@@ -266,7 +274,15 @@ To put a course on sale, see [Course administration › Monetization](06-course-
 
 ## Data Reports
 
-Downloadable CSV reports for the whole organization. Select the download icon on a card to generate that report. The agent, group and date filters at the top apply where relevant.
+Downloadable CSV reports for the whole organization. The agent, group and date filters at the top apply where relevant.
+
+1. Select the download icon on a report's card.
+2. Choose a date range, if you want one.
+3. Select **Generate & download report**.
+
+Once a report exists, its card shows when it was generated. Use **Download report** to get the same file again, or **Regenerate report** for fresh data.
+
+A link to a report opens a page that downloads the file for you. Old links expire; generate a new report if that happens.
 
 ![Data reports](images/09-analytics/data-reports.jpg)
 
