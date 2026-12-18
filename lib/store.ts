@@ -34,6 +34,7 @@ import { CoreSlice } from '@/services/core';
 import { rbacSlice } from '@/features/rbac';
 import { tenantSlice } from '@/features/tenant';
 import { learnerModeSlice } from '@/features/learner-mode';
+import { deletedCoursesSlice } from '@/features/deleted-courses';
 import { mentorSlice } from '@/features/mentor';
 import { StudioSlice } from '@/services/studio';
 import { CourseHomeSlice } from '@/services/course-home';
@@ -91,6 +92,7 @@ export const store = configureStore({
     [rbacSlice.reducerPath]: rbacSlice.reducer,
     [tenantSlice.reducerPath]: tenantSlice.reducer,
     [learnerModeSlice.reducerPath]: learnerModeSlice.reducer,
+    [deletedCoursesSlice.reducerPath]: deletedCoursesSlice.reducer,
     mentor: mentorSlice.reducer,
     [StudioSlice.reducerPath]: StudioSlice.reducer,
     [CourseHomeSlice.reducerPath]: CourseHomeSlice.reducer,

@@ -10,6 +10,7 @@ vi.mock('@/lib/config', () => ({
 }));
 
 import {
+  courseOrg,
   edxSsoLoginUrl,
   fromDateInputValue,
   fromDateTimeInputValue,
@@ -25,6 +26,14 @@ import {
 } from '../studio';
 
 const COURSE_KEY = 'course-v1:org+CS101+2026';
+
+describe('courseOrg', () => {
+  it('reads the organization from a course key only', () => {
+    expect(courseOrg(COURSE_KEY)).toBe('org');
+    expect(courseOrg('program-v1:org+P1')).toBe('');
+    expect(courseOrg('')).toBe('');
+  });
+});
 
 describe('studio paths', () => {
   it('builds the Studio home path for a tenant', () => {

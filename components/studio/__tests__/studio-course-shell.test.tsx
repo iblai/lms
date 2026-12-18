@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useContext } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 const nav = vi.hoisted(() => ({ pathname: '', search: '' }));
+const mockReplace = vi.fn();
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: mockReplace }),
   usePathname: () => nav.pathname,
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
@@ -43,11 +45,23 @@ vi.mock('@/hooks/use-tenant-param', () => ({ useTenantParam: () => 'acme' }));
 
 const state = vi.hoisted(() => ({
   canSell: true,
+  canDelete: true,
   canViewAnalytics: true,
   settings: undefined as any,
   course: undefined as any,
 }));
 vi.mock('@/hooks/use-can-sell-items', () => ({ useCanSellItems: () => state.canSell }));
+vi.mock('@/hooks/studio/use-can-delete-course', () => ({
+  useCanDeleteCourse: () => () => state.canDelete,
+}));
+vi.mock('@/components/studio/delete-course-dialog', () => ({
+  DeleteCourseDialog: ({ course, onDeleted }: any) =>
+    course ? (
+      <button data-testid="delete-dialog" onClick={() => onDeleted(course)}>
+        {course.name} {course.courseKey}
+      </button>
+    ) : null,
+}));
 vi.mock('@/lib/hooks', () => ({ useAppSelector: () => ({}) }));
 vi.mock('@/features/rbac', () => ({ selectRbacPermissions: () => ({}) }));
 vi.mock('@/hoc', () => ({ checkRbacPermission: () => state.canViewAnalytics }));
@@ -80,7 +94,9 @@ describe('StudioCourseShell', () => {
   beforeEach(() => {
     nav.pathname = `${BASE}/details`;
     nav.search = '';
+    mockReplace.mockClear();
     state.canSell = true;
+    state.canDelete = true;
     state.canViewAnalytics = true;
     state.settings = { formData: { title: 'Catalog Title' } };
     state.course = { display_name: 'Algebra' };
@@ -98,6 +114,22 @@ describe('StudioCourseShell', () => {
       'href',
       '/platform/acme/courses/course-v1%3Aorg%2BCS101%2B2026',
     );
+  });
+
+  it('deletes the course after confirmation and returns to Studio', () => {
+    renderShell();
+    expect(screen.queryByTestId('delete-dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Course' }));
+    expect(screen.getByTestId('delete-dialog')).toHaveTextContent(`Algebra ${COURSE_KEY}`);
+    expect(mockReplace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('delete-dialog'));
+    expect(mockReplace).toHaveBeenCalledWith('/platform/acme/studio');
+  });
+
+  it('hides Delete Course from users who may not delete', () => {
+    state.canDelete = false;
+    renderShell();
+    expect(screen.queryByRole('button', { name: 'Delete Course' })).not.toBeInTheDocument();
   });
 
   it('falls back to the catalog title, then the course key, for the name', () => {

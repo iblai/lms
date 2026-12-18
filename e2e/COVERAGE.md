@@ -1,6 +1,6 @@
 # SkillsAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 330 checkpoints | 43 journeys | 100% covered
+> Last updated: 2026-12-18 | 332 checkpoints | 43 journeys | 100% covered
 
 ## How This Works
 
@@ -636,9 +636,9 @@ checkpoints create a timestamped certificate and delete it again; all skip for n
 
 ---
 
-## Journey 42: Native Studio (8 checkpoints) — `journeys/42-native-studio.spec.ts`
+## Journey 42: Native Studio (10 checkpoints) — `journeys/42-native-studio.spec.ts`
 
-**Source files:** `app/platform/[tenant]/studio/page.tsx`, `app/platform/[tenant]/studio/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/details/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/outline/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/configuration/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/instructor/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/gradebook/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/analytics/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/monetization/page.tsx`, `app/studio/page.tsx`, `components/studio/studio-home.tsx`, `components/studio/studio-access-guard.tsx`, `components/studio/studio-course-shell.tsx`, `components/studio/course-details-form.tsx`, `components/studio/studio-frame.tsx`, `components/studio/program-creation-modal.tsx`, `components/course-creation/course-creation-form.tsx`, `components/course-creation/course-creation-modal.tsx`, `components/app-sidebar/index.tsx`, `hooks/course-creation/use-course-creation.ts`, `services/studio.ts`, `utils/studio.ts`, `components/studio/tags-input.tsx`, `components/studio/studio-content-filter.tsx`, `components/studio/audience-select.tsx`, `hooks/studio/use-studio-asset-upload.ts`, `components/discover-facets-filter.tsx`, `components/discover-filter-drawer.tsx`, `hooks/discover/use-discover.ts`, `components/nav-bar.tsx`
+**Source files:** `app/platform/[tenant]/studio/page.tsx`, `app/platform/[tenant]/studio/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/layout.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/details/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/outline/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/configuration/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/instructor/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/gradebook/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/analytics/page.tsx`, `app/platform/[tenant]/studio/courses/[course_id]/monetization/page.tsx`, `app/studio/page.tsx`, `components/studio/studio-home.tsx`, `components/studio/studio-access-guard.tsx`, `components/studio/studio-course-shell.tsx`, `components/studio/course-details-form.tsx`, `components/studio/studio-frame.tsx`, `components/studio/program-creation-modal.tsx`, `components/course-creation/course-creation-form.tsx`, `components/course-creation/course-creation-modal.tsx`, `components/app-sidebar/index.tsx`, `hooks/course-creation/use-course-creation.ts`, `services/studio.ts`, `utils/studio.ts`, `components/studio/tags-input.tsx`, `components/studio/studio-content-filter.tsx`, `components/studio/audience-select.tsx`, `hooks/studio/use-studio-asset-upload.ts`, `components/discover-facets-filter.tsx`, `components/discover-filter-drawer.tsx`, `hooks/discover/use-discover.ts`, `components/nav-bar.tsx`, `components/studio/delete-course-dialog.tsx`, `hooks/studio/use-can-delete-course.ts`, `features/deleted-courses/deleted-courses-slice.ts`, `hooks/search/use-global-catalog.ts`
 
 - [x] Admin's sidebar Studio entry opens /platform/<tenant>/studio inside the LMS (no new tab); the navbar title reads "Studio"
 - [x] Courses view lists the tenant's courses as catalog cards beside the filters (Content checkboxes for Courses / Programs above the catalog's facets); searching narrows the grid and a term with no match shows the no-match state
@@ -648,6 +648,8 @@ checkpoints create a timestamped certificate and delete it again; all skip for n
 - [x] The details form shows every Schedule & Details section (basic info, schedule, pacing, language, metadata, introducing the course, learning outcomes, instructors, requirements, agent & content mode) with Save disabled; an edit enables Save and Discard Changes reverts it
 - [x] Outline embeds Studio: the frame enters through the edX SSO login with a one-time code redirecting to the course page on the Studio host
 - [x] Settings shows the course configuration (credentials + advanced settings) inside Studio; the Studio breadcrumb returns to the Studio home
+- [x] Delete Course on a course's Studio page (admins of the course's organization only; the Studio home cards offer no delete) opens a dialog stating "This permanently deletes the course"; Cancel sends nothing, and a refused delete (mocked 403) shows the reason in the dialog and stays on the course
+- [x] Confirming the delete (mocked 200) posts the course key, confirms with a toast, returns to the Studio home and drops the course from the grid
 
 ---
 
