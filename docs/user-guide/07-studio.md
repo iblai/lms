@@ -101,3 +101,14 @@ The Outline is edX Studio's own course page, embedded in the LMS. You are signed
 To add a unit where an AI agent asks questions and grades the answers, see [Creating an assessment](15-assessments.md).
 
 **Administration › Authoring** opens the same Studio page in a new tab. If Studio can't sign you in here, the page shows _We couldn't sign you into Studio here. Please reload the page to try again._
+
+## Deleting a course
+
+> **Deleting a course is permanent.** Its content cannot be restored, and learners' enrollments, grades and certificates are left without a course. If learners have already used the course, archive it instead by setting a **Course End** date in the past on its [Details](#details) page.
+
+Only admins of the organization that owns the course (and platform staff) can delete it. Other authors don't see the option.
+
+1. On Studio home, open the course, then select **Delete Course** at the top right.
+2. Check the course name and ID in the dialog, then select **Delete Course**.
+
+You return to Studio home, and the course disappears from your lists straight away. Other people may still see it in the catalog until the catalog updates. If the course can't be deleted, the dialog says why and nothing is deleted.
