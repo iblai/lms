@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.115.0](https://github.com/iblai/lms/compare/skills-v0.114.0...skills-v0.115.0) (2026-12-21)
+
+### Features
+
+* **studio:** delete a course from its Studio page ([a985ff9](https://github.com/iblai/lms/commit/a985ff96b30c2163875c1638fa708d874f5981ff))
+
 ## [0.114.0](https://github.com/iblai/lms/compare/skills-v0.113.1...skills-v0.114.0) (2026-12-18)
 
 ### Features
