@@ -1,5 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
-import { iblFetchBaseQuery } from '@/lib/utils';
+import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import { courseDeleted } from '@/features/deleted-courses';
+import { iblFetchBaseQuery, iblStatusFetchBaseQuery } from '@/lib/utils';
 import { SERVICES } from '@/lib/constants';
 import { getUserName } from '@/utils/helpers';
 
@@ -26,6 +28,17 @@ export interface StudioProgram {
   course_list: string[];
   [field: string]: unknown;
 }
+
+const courseDeleteErrorMessage = ({ status, data }: FetchBaseQueryError) => {
+  // DM's proxy stops waiting for Studio after 20 seconds and answers 502, while
+  // the delete may still be running.
+  if (typeof status !== 'number' || status === 502 || status === 504) {
+    return 'Studio did not respond. Reload to check whether the course is still there before trying again.';
+  }
+  const { error, detail } = (data ?? {}) as { error?: unknown; detail?: unknown };
+  const message = error || detail;
+  return typeof message === 'string' ? message : `Course delete failed (${status})`;
+};
 
 // Define a service using a base URL and expected endpoints
 export const StudioSlice = createApi({
@@ -76,6 +89,37 @@ export const StudioSlice = createApi({
         { type: 'studio-course-settings', id: courseKey },
         'studio-courses',
       ],
+    }),
+    // One of the `api/ibl` paths DM's Studio proxy has to open; until it does,
+    // the proxy answers 403 and nothing is deleted.
+    deleteStudioCourse: builder.mutation<{ message?: string }, { courseKey: string }>({
+      queryFn: async ({ courseKey }, api) => {
+        const { data, error } = await iblStatusFetchBaseQuery(
+          {
+            url: '/api/ibl/manage/course/delete/',
+            method: 'POST',
+            body: { course_key: courseKey },
+            service: SERVICES.STUDIO,
+          },
+          api,
+          {},
+        );
+        if (error) {
+          return {
+            error: { status: 'CUSTOM_ERROR', error: '', data: courseDeleteErrorMessage(error) },
+          };
+        }
+        return { data: (data as { message?: string } | null) ?? {} };
+      },
+      onQueryStarted: async ({ courseKey }, { dispatch, queryFulfilled }) => {
+        try {
+          await queryFulfilled;
+          dispatch(courseDeleted(courseKey));
+        } catch {
+          // The caller reports the failure; the course stays listed.
+        }
+      },
+      invalidatesTags: (_result, error) => (error ? [] : ['studio-courses']),
     }),
     createStudioProgram: builder.mutation<
       Record<string, any>,
@@ -169,6 +213,7 @@ export const {
   useGetStudioCoursesQuery,
   useGetStudioCourseSettingsQuery,
   useUpdateStudioCourseSettingsMutation,
+  useDeleteStudioCourseMutation,
   useCreateStudioProgramMutation,
   useGetStudioProgramQuery,
   useUpdateStudioProgramMutation,

@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   CalendarDays,
   ChartColumn,
@@ -14,6 +14,7 @@ import {
   ListTree,
   Presentation,
   Settings2,
+  Trash2,
   UserCog,
   Users,
 } from 'lucide-react';
@@ -21,9 +22,12 @@ import {
   DASHBOARD_SECTIONS,
   isDashboardSection,
 } from '@/app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-dashboard';
+import { ActionButton } from '@/components/certificates/certificate-ui';
 import { CourseAdminShell, type CourseAdminSection } from '@/components/course-admin-shell';
+import { DeleteCourseDialog } from '@/components/studio/delete-course-dialog';
 import { CourseOutlineContext } from '@/contexts/course-outline-context';
 import { useCanSellItems } from '@/hooks/use-can-sell-items';
+import { useCanDeleteCourse } from '@/hooks/studio/use-can-delete-course';
 import { useTenantParam } from '@/hooks/use-tenant-param';
 import { useAppSelector } from '@/lib/hooks';
 import { selectRbacPermissions } from '@/features/rbac';
@@ -68,9 +72,12 @@ export function StudioCourseShell({
   children: ReactNode;
 }) {
   const tenant = useTenantParam();
+  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const canSellItems = useCanSellItems(tenant);
+  const canDeleteCourse = useCanDeleteCourse();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const rbacPermissions = useAppSelector(selectRbacPermissions);
   const canViewAnalytics = checkRbacPermission(
     rbacPermissions,
@@ -174,17 +181,30 @@ export function StudioCourseShell({
               {courseName}
             </h1>
           </nav>
-          <Link
-            href={`/platform/${tenant}/courses/${encodeURIComponent(courseId)}`}
-            className="shrink-0 text-sm font-medium text-amber-700 hover:text-amber-800"
-          >
-            View Course
-          </Link>
+          <div className="flex shrink-0 items-center gap-6">
+            <Link
+              href={`/platform/${tenant}/courses/${encodeURIComponent(courseId)}`}
+              className="text-sm font-medium text-amber-700 hover:text-amber-800"
+            >
+              View Course
+            </Link>
+            {canDeleteCourse(courseId) && (
+              <ActionButton variant="primary" onClick={() => setConfirmingDelete(true)}>
+                <Trash2 className="h-4 w-4" aria-hidden />
+                Delete Course
+              </ActionButton>
+            )}
+          </div>
         </header>
         <CourseAdminShell sections={sections} activeKey={activeKey}>
           {children}
         </CourseAdminShell>
       </div>
+      <DeleteCourseDialog
+        course={confirmingDelete ? { courseKey: courseId, name: courseName } : null}
+        onOpenChange={setConfirmingDelete}
+        onDeleted={() => router.replace(studioBasePath(tenant))}
+      />
     </CourseOutlineContext.Provider>
   );
 }

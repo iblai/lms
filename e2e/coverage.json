@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-10",
+  "lastUpdated": "2026-12-18",
   "summary": {
-    "totalCheckpoints": 330,
-    "coveredCheckpoints": 330,
+    "totalCheckpoints": 332,
+    "coveredCheckpoints": 332,
     "percent": 100,
     "totalJourneys": 43
   },
@@ -2161,7 +2161,11 @@
         "components/nav-bar.tsx",
         "components/studio/studio-content-filter.tsx",
         "components/studio/audience-select.tsx",
-        "hooks/studio/use-studio-asset-upload.ts"
+        "hooks/studio/use-studio-asset-upload.ts",
+        "components/studio/delete-course-dialog.tsx",
+        "hooks/studio/use-can-delete-course.ts",
+        "features/deleted-courses/deleted-courses-slice.ts",
+        "hooks/search/use-global-catalog.ts"
       ],
       "checkpoints": [
         {
@@ -2202,6 +2206,16 @@
         {
           "id": "native-studio-08",
           "description": "Settings shows the course configuration (credentials + advanced settings) inside Studio; the Studio breadcrumb returns to the Studio home",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-09",
+          "description": "Delete Course on a course's Studio page (admins of the course's organization only; the Studio home cards offer no delete) opens a dialog stating \"This permanently deletes the course\"; Cancel sends nothing, and a refused delete (mocked 403) shows the reason in the dialog and stays on the course",
+          "status": "covered"
+        },
+        {
+          "id": "native-studio-10",
+          "description": "Confirming the delete (mocked 200) posts the course key, confirms with a toast, returns to the Studio home and drops the course from the grid",
           "status": "covered"
         }
       ]

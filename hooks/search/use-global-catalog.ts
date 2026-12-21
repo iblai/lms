@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { selectDeletedCourseKeys } from '@/features/deleted-courses';
+import { useAppSelector } from '@/lib/hooks';
 import { GenericPagination } from '@/types/discover';
 import { GlobalSearchArgs, useGetSearchGlobalQuery } from '@iblai/iblai-js/data-layer';
 
@@ -29,7 +32,17 @@ export const useGlobalCatalogQuery = ({
     skip,
     refetchOnMountOrArgChange: CATALOG_REFRESH_AFTER_SECONDS,
   });
-  const data = query.data;
+  const deletedCourseKeys = useAppSelector(selectDeletedCourseKeys);
+  const data = useMemo(() => {
+    if (!query.data?.results || deletedCourseKeys.length === 0) return query.data;
+    const results = query.data.results as { data?: { course_id?: string } }[];
+    return {
+      ...query.data,
+      results: results.filter(
+        (result) => !deletedCourseKeys.includes(result?.data?.course_id ?? ''),
+      ) as typeof query.data.results,
+    };
+  }, [query.data, deletedCourseKeys]);
 
   const pagination: GenericPagination | null = data
     ? {
