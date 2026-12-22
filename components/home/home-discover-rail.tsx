@@ -96,7 +96,7 @@ export function HomeDiscoverRail() {
   // would fire a throwaway catalog search first.
   if (metadataLoading) {
     return (
-      <section aria-busy="true" className="mb-6 w-full">
+      <section aria-busy="true" data-tour-home-rail="loading" className="mb-6 w-full">
         <div className={GRID_CLASS}>
           <SkeletonMultiplier multiplier={RAIL_LIMIT} Skeleton={CourseCardSkeleton} />
         </div>
@@ -169,7 +169,12 @@ function HomeCoursesRail({
   const showSkeletons = cardsBusy || (cards.length === 0 && facetsLoading);
 
   return (
-    <section aria-label={mode.heading} className="mb-6 w-full">
+    <section
+      aria-label={mode.heading}
+      // The product tour waits for the cards before opening one of them.
+      data-tour-home-rail={showSkeletons ? 'loading' : 'ready'}
+      className="mb-6 w-full"
+    >
       {/* An empty catalog shows only the no-courses box — no rail chrome. */}
       {!nothingAnywhere && (
         <div className="mb-4 flex items-center justify-between">

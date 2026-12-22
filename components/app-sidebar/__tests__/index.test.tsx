@@ -338,6 +338,17 @@ describe('AppSidebar', () => {
     expect(collapsedRow('courses')).not.toHaveAttribute('data-tour');
   });
 
+  it('marks Studio and Certificates as product-tour targets for an admin', () => {
+    vi.mocked(useGetDepartmentMemberCheckQuery).mockReturnValue({
+      data: { is_platform_admin: true, is_department_admin: false },
+    } as any);
+    render(<AppSidebar />);
+    expect(expandedRow('studio')).toHaveAttribute('data-tour', 'studio');
+    expect(collapsedRow('studio')).toHaveAttribute('data-tour', 'studio');
+    expect(expandedRow('certificates')).toHaveAttribute('data-tour', 'certificates');
+    expect(collapsedRow('certificates')).toHaveAttribute('data-tour', 'certificates');
+  });
+
   describe('navigation clicks', () => {
     it('routes Home through the router and fires onAfterNav', () => {
       render(<AppSidebar />);

@@ -21,8 +21,8 @@ vi.mock('@/lib/config', () => ({
 
 import {
   PRODUCT_TOUR_VERSION,
-  productTourMetadataKey,
   readTourRecord,
+  tourMetadataKey,
   useTourCompletion,
 } from '../use-tour-completion';
 
@@ -37,9 +37,20 @@ const metadata = (publicMetadata: Record<string, unknown> | null) => ({
   public_metadata: publicMetadata,
 });
 
-describe('productTourMetadataKey', () => {
-  it('is <appName>-product-tour', () => {
-    expect(productTourMetadataKey()).toBe(KEY);
+const COURSE_KEY = 'skills-course-tour';
+const ADMIN_KEY = 'skills-admin-product-tour';
+const ADMIN_COURSE_KEY = 'skills-admin-course-tour';
+
+describe('tourMetadataKey', () => {
+  it('is <appName>-<tour>-tour', () => {
+    expect(tourMetadataKey('product')).toBe(KEY);
+    expect(tourMetadataKey('course')).toBe(COURSE_KEY);
+  });
+
+  it('keeps the admin tours on records of their own', () => {
+    expect(tourMetadataKey('product', 'user')).toBe(KEY);
+    expect(tourMetadataKey('product', 'admin')).toBe(ADMIN_KEY);
+    expect(tourMetadataKey('course', 'admin')).toBe(ADMIN_COURSE_KEY);
   });
 });
 
@@ -76,52 +87,54 @@ describe('useTourCompletion', () => {
   });
 
   it('reads the metadata of the given user', () => {
-    renderHook(() => useTourCompletion('alice'));
+    renderHook(() => useTourCompletion('alice', 'user'));
     expect(state.queryArgs).toEqual([{ params: { username: 'alice' } }, { skip: false }]);
   });
 
   it('skips the read without a username and has nothing to wait for', () => {
     state.query = { data: undefined, isLoading: true, isError: true };
-    const { result } = renderHook(() => useTourCompletion(null));
+    const { result } = renderHook(() => useTourCompletion(null, 'user'));
     expect(state.queryArgs[1]).toEqual({ skip: true });
     expect(result.current.isLoading).toBe(false);
     expect(result.current.isError).toBe(false);
-    expect(result.current.completed).toBe(false);
+    expect(result.current.completed.product).toBe(false);
   });
 
   it('is loading until the metadata arrives', () => {
     state.query = { data: undefined, isLoading: true, isError: false };
-    const { result } = renderHook(() => useTourCompletion('alice'));
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
     expect(result.current.isLoading).toBe(true);
-    expect(result.current.completed).toBe(false);
+    expect(result.current.completed.product).toBe(false);
   });
 
   it('reports metadata that could not be read', () => {
     state.query = { data: undefined, isLoading: false, isError: true };
-    const { result } = renderHook(() => useTourCompletion('alice'));
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
     expect(result.current.isError).toBe(true);
-    expect(result.current.completed).toBe(false);
+    expect(result.current.completed.product).toBe(false);
   });
 
   it('is incomplete when the metadata has no record', () => {
     state.query = { data: metadata({ language: 'en' }), isLoading: false, isError: false };
-    const { result } = renderHook(() => useTourCompletion('alice'));
-    expect(result.current.completed).toBe(false);
-    expect(result.current.outcome).toBeNull();
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
+    expect(result.current.completed.product).toBe(false);
   });
 
   it('is incomplete when public_metadata is missing or null', () => {
     state.query = { data: metadata(null), isLoading: false, isError: false };
-    expect(renderHook(() => useTourCompletion('alice')).result.current.completed).toBe(false);
+    expect(
+      renderHook(() => useTourCompletion('alice', 'user')).result.current.completed.product,
+    ).toBe(false);
     state.query = { data: { username: 'alice' }, isLoading: false, isError: false };
-    expect(renderHook(() => useTourCompletion('alice')).result.current.completed).toBe(false);
+    expect(
+      renderHook(() => useTourCompletion('alice', 'user')).result.current.completed.product,
+    ).toBe(false);
   });
 
   it.each(['finished', 'skipped'])('is complete when the stored record says %s', (status) => {
     state.query = { data: metadata({ [KEY]: record(status) }), isLoading: false, isError: false };
-    const { result } = renderHook(() => useTourCompletion('alice'));
-    expect(result.current.completed).toBe(true);
-    expect(result.current.outcome).toBe(status);
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
+    expect(result.current.completed.product).toBe(true);
   });
 
   it('shows a reworked tour again: an older version does not count', () => {
@@ -130,12 +143,16 @@ describe('useTourCompletion', () => {
       isLoading: false,
       isError: false,
     };
-    expect(renderHook(() => useTourCompletion('alice')).result.current.completed).toBe(false);
+    expect(
+      renderHook(() => useTourCompletion('alice', 'user')).result.current.completed.product,
+    ).toBe(false);
   });
 
   it('ignores values this code did not write', () => {
     state.query = { data: metadata({ [KEY]: 'finished' }), isLoading: false, isError: false };
-    expect(renderHook(() => useTourCompletion('alice')).result.current.completed).toBe(false);
+    expect(
+      renderHook(() => useTourCompletion('alice', 'user')).result.current.completed.product,
+    ).toBe(false);
   });
 
   it('saves the outcome under the key and keeps the rest of public_metadata', async () => {
@@ -144,9 +161,9 @@ describe('useTourCompletion', () => {
       isLoading: false,
       isError: false,
     };
-    const { result } = renderHook(() => useTourCompletion('alice'));
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
 
-    await act(() => result.current.markCompleted('finished'));
+    await act(() => result.current.markCompleted(['product'], 'finished'));
 
     expect(state.update).toHaveBeenCalledTimes(1);
     expect(state.update).toHaveBeenCalledWith({
@@ -163,15 +180,14 @@ describe('useTourCompletion', () => {
     });
     const saved = state.update.mock.calls[0][0].public_metadata[KEY];
     expect(() => new Date(saved.completed_at).toISOString()).not.toThrow();
-    expect(result.current.completed).toBe(true);
-    expect(result.current.outcome).toBe('finished');
+    expect(result.current.completed.product).toBe(true);
   });
 
   it('saves a skip the same way, even when public_metadata was null', async () => {
     state.query = { data: metadata(null), isLoading: false, isError: false };
-    const { result } = renderHook(() => useTourCompletion('alice'));
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
 
-    await act(() => result.current.markCompleted('skipped'));
+    await act(() => result.current.markCompleted(['product'], 'skipped'));
 
     expect(state.update).toHaveBeenCalledWith({
       username: 'alice',
@@ -183,18 +199,17 @@ describe('useTourCompletion', () => {
         },
       },
     });
-    expect(result.current.outcome).toBe('skipped');
   });
 
   it('keeps the tour closed for this session even if the save fails', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     state.update.mockReturnValue({ unwrap: () => Promise.reject(new Error('boom')) });
     state.query = { data: metadata({}), isLoading: false, isError: false };
-    const { result } = renderHook(() => useTourCompletion('alice'));
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
 
-    await act(() => result.current.markCompleted('finished'));
+    await act(() => result.current.markCompleted(['product'], 'finished'));
 
-    expect(result.current.completed).toBe(true);
+    expect(result.current.completed.product).toBe(true);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining('[product-tour]'),
       expect.any(Error),
@@ -202,9 +217,90 @@ describe('useTourCompletion', () => {
   });
 
   it('does not call the endpoint without a username', async () => {
-    const { result } = renderHook(() => useTourCompletion(null));
-    await act(() => result.current.markCompleted('finished'));
+    const { result } = renderHook(() => useTourCompletion(null, 'user'));
+    await act(() => result.current.markCompleted(['product'], 'finished'));
     expect(state.update).not.toHaveBeenCalled();
-    expect(result.current.completed).toBe(true);
+    expect(result.current.completed.product).toBe(true);
+  });
+
+  it('tracks the two tours separately', () => {
+    state.query = {
+      data: metadata({ [COURSE_KEY]: record('skipped') }),
+      isLoading: false,
+      isError: false,
+    };
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
+    expect(result.current.completed).toEqual({ product: false, course: true });
+  });
+
+  it('saves both tours in one write', async () => {
+    state.query = { data: metadata({ language: 'en' }), isLoading: false, isError: false };
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
+
+    await act(() => result.current.markCompleted(['product', 'course'], 'finished'));
+
+    expect(state.update).toHaveBeenCalledTimes(1);
+    expect(state.update.mock.calls[0][0].public_metadata).toEqual({
+      language: 'en',
+      [KEY]: expect.objectContaining({ status: 'finished' }),
+      [COURSE_KEY]: expect.objectContaining({ status: 'finished' }),
+    });
+  });
+
+  it('keeps an earlier tour when the second is saved before the metadata is read again', async () => {
+    state.query = { data: metadata({ language: 'en' }), isLoading: false, isError: false };
+    const { result } = renderHook(() => useTourCompletion('alice', 'user'));
+
+    await act(() => result.current.markCompleted(['product'], 'skipped'));
+    await act(() => result.current.markCompleted(['course'], 'finished'));
+
+    expect(Object.keys(state.update.mock.calls[1][0].public_metadata).sort()).toEqual(
+      ['language', KEY, COURSE_KEY].sort(),
+    );
+  });
+
+  describe('admin tours', () => {
+    it('are not hidden by having seen the user tours, nor the other way round', () => {
+      state.query = {
+        data: metadata({ [KEY]: record('finished'), [COURSE_KEY]: record('finished') }),
+        isLoading: false,
+        isError: false,
+      };
+      expect(
+        renderHook(() => useTourCompletion('alice', 'admin')).result.current.completed,
+      ).toEqual({ product: false, course: false });
+
+      state.query = {
+        data: metadata({ [ADMIN_KEY]: record('finished') }),
+        isLoading: false,
+        isError: false,
+      };
+      expect(
+        renderHook(() => useTourCompletion('alice', 'admin')).result.current.completed,
+      ).toEqual({ product: true, course: false });
+      expect(renderHook(() => useTourCompletion('alice', 'user')).result.current.completed).toEqual(
+        {
+          product: false,
+          course: false,
+        },
+      );
+    });
+
+    it('save under their own keys and keep the user tour records', async () => {
+      state.query = {
+        data: metadata({ [KEY]: record('skipped') }),
+        isLoading: false,
+        isError: false,
+      };
+      const { result } = renderHook(() => useTourCompletion('alice', 'admin'));
+
+      await act(() => result.current.markCompleted(['product', 'course'], 'finished'));
+
+      expect(state.update.mock.calls[0][0].public_metadata).toEqual({
+        [KEY]: record('skipped'),
+        [ADMIN_KEY]: expect.objectContaining({ status: 'finished' }),
+        [ADMIN_COURSE_KEY]: expect.objectContaining({ status: 'finished' }),
+      });
+    });
   });
 });

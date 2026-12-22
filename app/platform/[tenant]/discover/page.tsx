@@ -16,6 +16,8 @@ import { NoCoursesEmptyBox } from '@/components/no-courses-empty-box';
 import { DiscoverFacetsFilter } from '@/components/discover-facets-filter';
 import { DiscoverFilterDrawer } from '@/components/discover-filter-drawer';
 import { FacetFilterContext } from '@/contexts/facet-filter-context';
+import { TOUR_TARGET } from '@/components/product-tour/tour-targets';
+
 /**
  * Deep-link params → facet seed: `q` (navbar search), `content`
  * (courses|programs|pathways), and `enrolled=true` / `recommended=true`
@@ -109,10 +111,14 @@ export default function DiscoverPage() {
           setFilterDrawerOpen,
         }}
       >
-        <main className="flex flex-1 overflow-hidden">
+        <main
+          className="flex flex-1 overflow-hidden"
+          data-tour-page={!cardsBusy && !facetsLoading ? 'discover' : undefined}
+        >
           {/* Filters Sidebar */}
           <div
             className="hidden w-64 overflow-y-auto border-r border-gray-200 p-6 md:block"
+            data-tour={facets.length > 0 ? TOUR_TARGET.discoverFilters : undefined}
             style={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',

@@ -396,7 +396,11 @@ export function AppSidebar() {
     }
     list.push({ type: 'divider', id: 'library-divider' });
     if (studioAllowed) {
-      list.push(flat('studio', PencilRuler, 'Studio', studioBasePath(tenant)));
+      list.push(
+        flat('studio', PencilRuler, 'Studio', studioBasePath(tenant), {
+          tourId: TOUR_TARGET.studio,
+        }),
+      );
     } else if (showTrialGatedAdminMenu) {
       list.push(
         flat('studio', PencilRuler, 'Studio', studioBasePath(tenant), {
@@ -405,7 +409,11 @@ export function AppSidebar() {
       );
     }
     if (certificatesAllowed) {
-      list.push(flat('certificates', FileBadge, 'Certificates', certificatesPath));
+      list.push(
+        flat('certificates', FileBadge, 'Certificates', certificatesPath, {
+          tourId: TOUR_TARGET.certificates,
+        }),
+      );
     } else if (showTrialGatedAdminMenu) {
       list.push(
         flat('certificates', FileBadge, 'Certificates', certificatesPath, {

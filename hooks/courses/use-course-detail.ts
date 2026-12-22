@@ -37,12 +37,17 @@ import { canMonetize, useCurrentTenant } from '@/utils/localstorage';
 import { canBuyFrom, NOT_FOR_SALE_MESSAGE } from '@/utils/monetization';
 import { useTenantParam } from '../use-tenant-param';
 
+/** The about page's button label when the user can open the course. */
+export const ACCESS_COURSE_LABEL = 'Access Course';
+
 export type CourseInfoLoadingState = 'not-started' | 'loading' | 'successful' | 'failure';
 
 interface CourseEligibility {
   btn_label: string;
   btn_action: () => void;
   disabled?: boolean;
+  /** Pressing the button enrolls the user and opens the course. */
+  enrolls?: boolean;
 }
 
 export const useCourseDetail = (rawCourseId: string) => {
@@ -67,7 +72,6 @@ export const useCourseDetail = (rawCourseId: string) => {
       );
     }
   }, [rawCourseId, courseId]);
-  const ACCESS_COURSE_LABEL = 'Access Course';
   const ENROLL_NOW_LABEL = 'Enroll Now';
   const REQUEST_ACCESS_LABEL = 'Request Access';
   const ENROLL_NOW_COURSE_STARTING_SOON_LABEL = 'Enroll Now - Course Starting Soon';
@@ -124,6 +128,7 @@ export const useCourseDetail = (rawCourseId: string) => {
     setCourseEligibility({
       ...eligibility,
       btn_action: userLoggedIn ? eligibility.btn_action : triggerNotLoggedInAction,
+      enrolls: userLoggedIn && !!eligibility.enrolls,
     });
   };
 
@@ -194,6 +199,7 @@ export const useCourseDetail = (rawCourseId: string) => {
   const [courseEligibility, setCourseEligibility] = useState<CourseEligibility>({
     btn_label: ENROLL_NOW_LABEL,
     btn_action: userLoggedIn ? handleEnrollToCourse : triggerNotLoggedInAction,
+    enrolls: userLoggedIn,
   });
 
   const handleOpenMonetizationCheckoutModal = () => {
@@ -313,6 +319,7 @@ export const useCourseDetail = (rawCourseId: string) => {
           applyEligibility({
             btn_label: ENROLL_NOW_LABEL,
             btn_action: handleEnrollToCourse,
+            enrolls: true,
           });
         }
       }
@@ -322,6 +329,7 @@ export const useCourseDetail = (rawCourseId: string) => {
       applyEligibility({
         btn_label: ENROLL_NOW_LABEL,
         btn_action: handleEnrollToCourse,
+        enrolls: true,
       });
       setCourseEligibilityLoading(false);
       setCourseEligibilityFetched(true);

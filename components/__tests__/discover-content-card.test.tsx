@@ -231,4 +231,19 @@ describe('DiscoverContentCard', () => {
     // After error, the src should be set to the fallback image
     expect(image).toHaveAttribute('src', '/default-course-image.jpg');
   });
+
+  it.each([
+    ['course', 'course-card'],
+    ['program', null],
+    ['pathway', null],
+  ])('lets the product tour open a %s card: %s', (contentType, hook) => {
+    const content = { id: 'x', title: 'Title', url: '/x', image: '/x.jpg', contentType };
+    const { rerender } = render(<DiscoverContentCard content={content} />);
+    const card = screen.getByTestId('discover-content-card');
+    expect(card.getAttribute('data-tour')).toBe(hook);
+    expect(card).toHaveAttribute('data-enrolled', 'false');
+
+    rerender(<DiscoverContentCard content={{ ...content, enrolled: true }} />);
+    expect(card).toHaveAttribute('data-enrolled', 'true');
+  });
 });

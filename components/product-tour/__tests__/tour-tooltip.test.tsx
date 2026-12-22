@@ -82,6 +82,33 @@ describe('TourTooltip', () => {
     expect(screen.queryByRole('button', { name: 'Skip tour' })).not.toBeInTheDocument();
   });
 
+  it('names the page next to the counter', () => {
+    const props = makeProps();
+    props.step = { ...props.step, data: { pageLabel: 'Discover', continues: false } };
+    render(<TourTooltip {...props} />);
+    expect(screen.getByTestId(TOUR_PROGRESS_TEST_ID)).toHaveTextContent('Discover · 2 of 4');
+  });
+
+  it('keeps Skip and says Next on the last step of a page the tour goes on from', () => {
+    const props = makeProps({ index: 3, isLastStep: true });
+    props.step = { ...props.step, data: { pageLabel: 'Discover', continues: true } };
+    render(<TourTooltip {...props} />);
+    expect(screen.getByRole('button', { name: 'Skip tour' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveTextContent('Next');
+  });
+
+  it('names the main button after what it does when the step says so', () => {
+    const props = makeProps({ index: 3, isLastStep: true });
+    props.step = {
+      ...props.step,
+      data: { pageLabel: 'About', continues: true, primaryLabel: 'Enroll Now' },
+    };
+    render(<TourTooltip {...props} />);
+    const button = screen.getByRole('button', { name: 'Enroll Now' });
+    expect(button).toHaveTextContent('Enroll Now');
+    expect(button).toHaveAttribute('title', 'Enroll Now');
+  });
+
   it('wires the joyride button handlers', () => {
     const props = makeProps();
     render(<TourTooltip {...props} />);

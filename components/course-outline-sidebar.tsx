@@ -6,6 +6,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useMediaQuery } from 'react-responsive';
 
 import { CourseOutline } from '@/components/course-outline';
+import { TOUR_TARGET } from '@/components/product-tour/tour-targets';
 import { useLocalStorage } from '@/hooks/localstorage/use-local-storage';
 
 export const OUTLINE_COLLAPSED_KEY = 'course-outline-collapsed';
@@ -70,6 +71,7 @@ export const CourseOutlineSidebar = () => {
       className={`${visibleClass} w-72 flex-shrink-0 overflow-y-auto border-r border-gray-200 bg-white lg:w-80`}
       style={{ scrollbarWidth: 'none' }}
       data-testid="course-outline-sidebar"
+      data-tour={TOUR_TARGET.courseOutline}
     >
       <CourseOutline />
     </div>

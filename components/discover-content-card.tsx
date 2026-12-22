@@ -5,6 +5,7 @@ import { DiscoverContentCardProps } from '../types/discover';
 import { useRouter } from 'next/navigation';
 import { useTenantParam } from '@/hooks/use-tenant-param';
 import { useCourseCardImage } from '@/hooks/courses/use-course-card-image';
+import { TOUR_TARGET } from '@/components/product-tour/tour-targets';
 
 export function DiscoverContentCard({
   content,
@@ -17,6 +18,7 @@ export function DiscoverContentCard({
   const router = useRouter();
   const tenant = useTenantParam();
   const [randomImage] = useState(() => getRandomCourseImage());
+  const isCourse = content.contentType !== 'program' && content.contentType !== 'pathway';
   const handleContentClick = () => {
     if (onClick) {
       onClick();
@@ -40,6 +42,8 @@ export function DiscoverContentCard({
         onClick={handleContentClick}
         className="block h-full"
         data-testid="discover-content-card"
+        data-tour={isCourse ? TOUR_TARGET.courseCard : undefined}
+        data-enrolled={!!content.enrolled}
       >
         <div className="flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-md border border-gray-200 bg-white shadow-sm transition-transform duration-500 ease-in-out hover:scale-105">
           <div className="relative aspect-video w-full overflow-hidden bg-gray-100">

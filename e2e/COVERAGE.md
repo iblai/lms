@@ -1,6 +1,6 @@
 # SkillsAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-10 | 330 checkpoints | 43 journeys | 100% covered
+> Last updated: 2026-12-18 | 331 checkpoints | 43 journeys | 100% covered
 
 ## How This Works
 
@@ -549,22 +549,26 @@ not error — it spins. These checkpoints assert what an outside observer can di
 
 ---
 
-## Journey 38: Product Tour (6 checkpoints) — `journeys/38-product-tour.spec.ts`
+## Journey 38: Product Tour (7 checkpoints) — `journeys/38-product-tour.spec.ts`
 
-**Source files:** `components/product-tour/product-tour.tsx`, `components/product-tour/tour-steps.ts`, `components/product-tour/tour-targets.ts`, `components/product-tour/tour-tooltip.tsx`, `components/product-tour/tour-runner.tsx`, `components/product-tour/use-tour-completion.ts`, `components/nav-bar.tsx`, `components/app-sidebar/index.tsx`, `app/_components/app-layout.tsx`
+**Source files:** `components/product-tour/product-tour.tsx`, `components/product-tour/tour-steps.ts`, `components/product-tour/tour-targets.ts`, `components/product-tour/tour-tooltip.tsx`, `components/product-tour/tour-runner.tsx`, `components/product-tour/use-tour-completion.ts`, `components/app-sidebar/index.tsx`, `app/_components/app-layout.tsx`, `app/platform/[tenant]/discover/page.tsx`, `components/discover-content-card.tsx`, `app/platform/[tenant]/courses/[course_id]/page.tsx`, `components/content-hero.tsx`, `app/platform/[tenant]/course-content/[course_id]/layout.tsx`, `components/course-outline-sidebar.tsx`, `components/course-content-tabs.tsx`
 
-First-visit react-joyride tour over the app chrome: profile menu → search box → sidebar Discover row →
-(admins / watchers) the account / management tools in the sidebar footer. It runs once per user
-and is skipped on mobile and on the onboarding, start and course-content routes. Whether it was seen is
-stored on the user's metadata (`public_metadata["skills-product-tour"]`); `auth.setup.ts` marks it there
-through the same endpoint so it never blocks other journeys; `?tour=1` replays it.
+First-visit react-joyride tour that goes from page to page: Home (admins: Studio, Certificates, Analytics; admins / watchers: the organization
+tools; then, for users, a course on Home, which it opens, or Discover) → for admins, the Discover page (filters, a course card, which it opens) → the course's about page (key
+facts, About, Syllabus, the button) → when the user can open the course, or enrolls from the tour's Enroll Now, its outline and one step per tab it
+really has. Someone who opens a course directly gets that last part alone. Each runs once per user and is
+skipped on mobile. Admins get their own version of both. Whether they were seen is stored on the user's metadata
+(`public_metadata["skills-product-tour"]`, `["skills-course-tour"]`, and `["skills-admin-product-tour"]`,
+`["skills-admin-course-tour"]` for admins); `auth.setup.ts` marks all four there
+through the same endpoint so they never block other journeys; `?tour=1` replays them.
 
-- [x] User opens the app with ?tour=1 and the tour starts on the profile menu (1 of N, no Back)
-- [x] Next moves the tour to the search box, then to the sidebar Discover row
+- [x] User opens the app with ?tour=1 and the tour starts on Home (Home · 1 of N, no Back), without profile or search steps
+- [x] Next on the last Home step opens the next page: a course on Home for a user (About · 1 of N), the Discover page for an admin (Discover · 1 of N)
 - [x] Back returns to the previous step
-- [x] Admin/watcher reaches the account tools (sidebar footer) step last — skips for a learner
-- [x] Done finishes the tour, saves it to the user metadata (public_metadata.skills-product-tour), and it does not start again on the next visit
+- [x] Admin starts on their tools (Studio, Certificates, Analytics) and reaches the organization tools (sidebar footer) step; a watcher gets the organization tools — skips for a learner
+- [x] User walks from Home through Discover and a course's about page into the course (outline, then one step per tab it has); Done saves both tours to the user metadata and the tour does not start again on the next visit
 - [x] The close (X) button dismisses the tour and saves it to the user metadata as skipped
+- [x] A course opened directly shows the in-course part alone (outline, then only the tabs the course has), saved as public_metadata.skills-course-tour — skips when the user is not enrolled in a course
 
 ---
 

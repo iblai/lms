@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-10",
+  "lastUpdated": "2026-12-18",
   "summary": {
-    "totalCheckpoints": 330,
-    "coveredCheckpoints": 330,
+    "totalCheckpoints": 331,
+    "coveredCheckpoints": 331,
     "percent": 100,
     "totalJourneys": 43
   },
@@ -1901,19 +1901,25 @@
         "components/product-tour/tour-tooltip.tsx",
         "components/product-tour/tour-runner.tsx",
         "components/product-tour/use-tour-completion.ts",
-        "components/nav-bar.tsx",
         "components/app-sidebar/index.tsx",
-        "app/_components/app-layout.tsx"
+        "app/_components/app-layout.tsx",
+        "app/platform/[tenant]/discover/page.tsx",
+        "components/discover-content-card.tsx",
+        "app/platform/[tenant]/courses/[course_id]/page.tsx",
+        "components/content-hero.tsx",
+        "app/platform/[tenant]/course-content/[course_id]/layout.tsx",
+        "components/course-outline-sidebar.tsx",
+        "components/course-content-tabs.tsx"
       ],
       "checkpoints": [
         {
           "id": "tour-01",
-          "description": "User opens the app with ?tour=1 and the tour starts on the profile menu (1 of N, no Back)",
+          "description": "User opens the app with ?tour=1 and the tour starts on Home (Home · 1 of N, no Back), without profile or search steps",
           "status": "covered"
         },
         {
           "id": "tour-02",
-          "description": "Next moves the tour to the search box, then to the sidebar Discover row",
+          "description": "Next on the last Home step opens the next page: a course on Home for a user (About · 1 of N), the Discover page for an admin (Discover · 1 of N)",
           "status": "covered"
         },
         {
@@ -1923,17 +1929,22 @@
         },
         {
           "id": "tour-04",
-          "description": "Admin/watcher reaches the account tools (sidebar footer) step last — skips for a learner",
+          "description": "Admin starts on their tools (Studio, Certificates, Analytics) and reaches the organization tools (sidebar footer) step; a watcher gets the organization tools — skips for a learner",
           "status": "covered"
         },
         {
           "id": "tour-05",
-          "description": "Done finishes the tour, saves it to the user metadata (public_metadata.skills-product-tour), and it does not start again on the next visit",
+          "description": "User walks from Home through Discover and a course's about page into the course (outline, then one step per tab it has); Done saves both tours to the user metadata and the tour does not start again on the next visit",
           "status": "covered"
         },
         {
           "id": "tour-06",
           "description": "The close (X) button dismisses the tour and saves it to the user metadata as skipped",
+          "status": "covered"
+        },
+        {
+          "id": "tour-07",
+          "description": "A course opened directly shows the in-course part alone (outline, then only the tabs the course has), saved as public_metadata.skills-course-tour — skips when the user is not enrolled in a course",
           "status": "covered"
         }
       ]

@@ -154,6 +154,23 @@ describe('CourseContentTabs', () => {
     ]);
   });
 
+  it('gives the product tour every tab by name, and one hook per tab', () => {
+    mockLayout(250 + TRACK_INSET);
+    render(<CourseContentTabs tabs={learnerTabs} activeTab="agent" />);
+
+    expect(track()).toHaveAttribute('data-tour-tabs', 'agent course progress dates');
+    // The hidden measuring copy must not carry the hook: the tour takes the first match.
+    expect(document.querySelectorAll('[data-tour="course-tab-agent"]')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Agent' })).toHaveAttribute(
+      'data-tour',
+      'course-tab-agent',
+    );
+    expect(screen.getByTestId('course-tabs-overflow-trigger')).toHaveAttribute(
+      'data-tour',
+      'course-tabs-more',
+    );
+  });
+
   it('renders the tab icon next to its label, hidden from assistive tech', () => {
     mockLayout(1000);
     render(<CourseContentTabs tabs={tabs} activeTab="agent" />);

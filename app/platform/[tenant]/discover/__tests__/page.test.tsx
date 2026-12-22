@@ -390,4 +390,31 @@ describe('DiscoverPage', () => {
     expect(screen.getByTestId('facets-filter')).toBeInTheDocument();
     expect(screen.queryByText('Filter By')).not.toBeInTheDocument();
   });
+
+  it('tells the product tour when the catalog has loaded', () => {
+    vi.mocked(useDiscover).mockReturnValue(discoverState({ contentsLoading: true }));
+    const { rerender } = render(<DiscoverPage />);
+    expect(screen.getByRole('main')).not.toHaveAttribute('data-tour-page');
+
+    vi.mocked(useDiscover).mockReturnValue(discoverState({ facetsLoading: true }));
+    rerender(<DiscoverPage />);
+    expect(screen.getByRole('main')).not.toHaveAttribute('data-tour-page');
+
+    vi.mocked(useDiscover).mockReturnValue(discoverState());
+    rerender(<DiscoverPage />);
+    expect(screen.getByRole('main')).toHaveAttribute('data-tour-page', 'discover');
+  });
+
+  it('is a product-tour stop for the filters only when there are some', () => {
+    const filters = () => document.querySelector('[data-tour="discover-filters"]');
+    vi.mocked(useDiscover).mockReturnValue(discoverState());
+    const { rerender } = render(<DiscoverPage />);
+    expect(filters()).toBeNull();
+
+    vi.mocked(useDiscover).mockReturnValue(
+      discoverState({ facets: [{ name: 'Level', terms: {} }] }),
+    );
+    rerender(<DiscoverPage />);
+    expect(filters()).not.toBeNull();
+  });
 });

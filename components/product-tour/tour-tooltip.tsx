@@ -4,6 +4,15 @@ import { X } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import type { TooltipRenderProps } from 'react-joyride';
 
+/** Passed to the tooltip through a step's `data`. */
+export type TourStepData = {
+  pageLabel: string;
+  /** The tour goes on to another page after this page's last step. */
+  continues: boolean;
+  /** Names the main button when it does more than move on (e.g. "Enroll Now"). */
+  primaryLabel?: string;
+};
+
 export const TOUR_TOOLTIP_TEST_ID = 'product-tour-tooltip';
 export const TOUR_PROGRESS_TEST_ID = 'product-tour-progress';
 
@@ -24,6 +33,10 @@ export function TourTooltip({
   step,
   tooltipProps,
 }: TooltipRenderProps) {
+  const { pageLabel, continues, primaryLabel } = (step.data ?? {}) as Partial<TourStepData>;
+  const isTourEnd = isLastStep && !continues;
+  const primaryName = primaryLabel ?? (isTourEnd ? 'Done' : 'Next');
+
   // Joyride's own ESC handling is off (it would only close the step); make
   // ESC leave the tour, like the close button.
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -57,12 +70,13 @@ export function TourTooltip({
         </button>
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div className="mt-4 flex items-center justify-between gap-3 whitespace-nowrap">
         <span className="text-xs text-gray-500" data-testid={TOUR_PROGRESS_TEST_ID}>
+          {pageLabel ? `${pageLabel} · ` : ''}
           {index + 1} of {size}
         </span>
         <div className="flex items-center gap-2">
-          {!isLastStep && (
+          {!isTourEnd && (
             <button
               type="button"
               {...skipProps}
@@ -83,9 +97,11 @@ export function TourTooltip({
           <button
             type="button"
             {...primaryProps}
+            aria-label={primaryName}
+            title={primaryName}
             className="rounded bg-amber-500 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-amber-600 focus:ring-2 focus:ring-amber-500 focus:ring-offset-1 focus:outline-none"
           >
-            {isLastStep ? 'Done' : 'Next'}
+            {primaryName}
           </button>
         </div>
       </div>

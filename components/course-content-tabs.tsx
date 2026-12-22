@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { TOUR_TARGET } from '@/components/product-tour/tour-targets';
 import { cn } from '@/lib/utils';
 
 /**
@@ -192,6 +193,7 @@ export function CourseContentTabs({
     const link = tab.external ? (
       <a
         key={tab.key}
+        data-tour={`course-tab-${tab.key}`}
         href={tab.href}
         target="_blank"
         rel="noopener noreferrer"
@@ -202,6 +204,7 @@ export function CourseContentTabs({
     ) : (
       <Link
         key={tab.key}
+        data-tour={`course-tab-${tab.key}`}
         href={tab.href}
         aria-current={isActive ? 'page' : undefined}
         className={className}
@@ -216,6 +219,7 @@ export function CourseContentTabs({
     <div
       ref={containerRef}
       data-testid="course-content-tabs"
+      data-tour-tabs={tabs.map((tab) => tab.key).join(' ')}
       className="relative min-w-0 flex-1 overflow-hidden"
     >
       {/* Off-flow copy of every tab (divider included), used only to measure natural widths. */}
@@ -243,6 +247,7 @@ export function CourseContentTabs({
             <DropdownMenuTrigger
               ref={triggerRef}
               data-testid="course-tabs-overflow-trigger"
+              data-tour={TOUR_TARGET.courseTabsMore}
               aria-label="More course tabs"
               className={cn(
                 TAB_CLASS,

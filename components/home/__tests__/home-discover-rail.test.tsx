@@ -149,6 +149,23 @@ describe('HomeDiscoverRail', () => {
       expect(screen.queryByTestId('discover-content-card')).not.toBeInTheDocument();
     });
 
+    it('tells the product tour whether its cards are still loading', () => {
+      mockUseDiscover.mockReturnValue(discoverState({ contentsLoading: true, displayCards: [] }));
+      const { unmount } = render(<HomeDiscoverRail />);
+      expect(document.querySelector('[data-tour-home-rail]')).toHaveAttribute(
+        'data-tour-home-rail',
+        'loading',
+      );
+      unmount();
+
+      mockUseDiscover.mockReturnValue(discoverState());
+      render(<HomeDiscoverRail />);
+      expect(screen.getByRole('region', { name: 'Explore' })).toHaveAttribute(
+        'data-tour-home-rail',
+        'ready',
+      );
+    });
+
     it('renders nothing when the catalog request errored', () => {
       mockUseDiscover.mockReturnValue(discoverState({ isError: true }));
       const { container } = render(<HomeDiscoverRail />);

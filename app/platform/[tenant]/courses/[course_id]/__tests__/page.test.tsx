@@ -863,4 +863,68 @@ describe('CourseDetailsPage monetization', () => {
     expect(toast.success).not.toHaveBeenCalled();
     expect(window.location.search).toBe('');
   });
+
+  describe('product tour hooks', () => {
+    const renderWith = (overrides: Record<string, unknown>) => {
+      vi.mocked(useCourseDetailContext).mockReturnValue({
+        handleFetchCourseEligibilityInfo: mockHandleFetchCourseEligibilityInfo,
+        handleFetchCourseInfo: mockHandleFetchCourseInfo,
+        handleFetchCourseSyllabus: mockHandleFetchCourseSyllabus,
+        handleOpenLesson: mockHandleOpenLesson,
+        course: { display_name: 'Test Course', start_date: '2024-01-01' },
+        courseOutline: null,
+        courseEligibility: { btn_label: 'Enroll', btn_action: vi.fn(), disabled: false },
+        courseEligibilityFetched: true,
+        courseOutlineLoading: false,
+        courseEligibilityLoading: false,
+        courseButtonActionLoading: false,
+        courseInfoLoadingState: 'successful',
+        ...overrides,
+      } as any);
+      return render(<CourseDetailsPage />);
+    };
+    const ready = () => document.querySelector('[data-tour-page="about"]');
+
+    it.each([
+      [{ courseEligibilityFetched: false }, false],
+      [{ courseEligibilityLoading: true }, false],
+      [{ courseButtonActionLoading: true }, false],
+      [{}, true],
+    ])('with %o the page is ready for the tour: %s', (overrides, isReady) => {
+      renderWith(overrides);
+      expect(!!ready()).toBe(isReady);
+    });
+
+    it.each([
+      ['Access Course', 'true'],
+      ['Enroll', 'false'],
+    ])('marks a "%s" button with access %s', (btn_label, access) => {
+      renderWith({ courseEligibility: { btn_label, btn_action: vi.fn(), disabled: false } });
+      expect(document.querySelector('[data-tour="course-cta"]')).toHaveAttribute(
+        'data-has-access',
+        access,
+      );
+      expect(document.querySelector('[data-tour="course-about"]')).not.toBeNull();
+      expect(document.querySelector('[data-tour="course-syllabus"]')).not.toBeNull();
+    });
+
+    it.each([
+      [true, 'true'],
+      [false, 'false'],
+      [undefined, 'false'],
+    ])('marks whether pressing the button enrolls (%s)', (enrolls, value) => {
+      renderWith({
+        courseEligibility: {
+          btn_label: 'Enroll Now',
+          btn_action: vi.fn(),
+          disabled: false,
+          enrolls,
+        },
+      });
+      expect(document.querySelector('[data-tour="course-cta"]')).toHaveAttribute(
+        'data-enrolls',
+        value,
+      );
+    });
+  });
 });

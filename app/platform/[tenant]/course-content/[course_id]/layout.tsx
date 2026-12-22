@@ -421,7 +421,8 @@ export default function CourseContentLayout({
     !course ||
     (isAgentContentModeOn(course) &&
       canViewContentModeAudience(course.agent_content_mode_audience, contentModeViewer));
-  const { data: discussionsTabVisible = true } = useGetDiscussionsAvailableQuery({ courseId });
+  const { data: discussionsTabVisible = true, isLoading: discussionsLoading } =
+    useGetDiscussionsAvailableQuery({ courseId });
   const courseTabVisible =
     !course ||
     (isCourseContentModeOn(course) &&
@@ -748,7 +749,11 @@ export default function CourseContentLayout({
               the outline, and — on tenants with the popup flag on — offers to
               move to the next/previous unit. */}
           <LessonCompletedDialog popupEnabled={completionPopupEnabled} />
-          <main className="flex flex-1 overflow-hidden">
+          <main
+            className="flex flex-1 overflow-hidden"
+            // The outline and the tabs are final, so the product tour can list them.
+            data-tour-page={!courseOutlineLoading && !discussionsLoading ? 'course' : undefined}
+          >
             {/* Course sidebar (collapsible on tablet / small screens) */}
             <CourseOutlineSidebar />
 

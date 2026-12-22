@@ -148,6 +148,7 @@ export function ContentHero({
             tabIndex={0}
             aria-label="Key facts"
             data-testid={`${testIdPrefix}-page-facts`}
+            data-tour={`${testIdPrefix}-facts`}
           >
             {facts.map(({ key, icon: Icon, value, label }, index) => (
               <div

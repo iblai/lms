@@ -500,6 +500,7 @@ describe('useCourseDetail', () => {
       });
 
       expect(result.current.courseEligibility.btn_label).toBe('Access Course');
+      expect(result.current.courseEligibility.enrolls).toBe(false);
     });
 
     it('sets INVITATION_ONLY_LABEL and disabled when invitation_only', async () => {
@@ -537,6 +538,7 @@ describe('useCourseDetail', () => {
       });
 
       expect(result.current.courseEligibility.btn_label).toBe('Buy Now');
+      expect(result.current.courseEligibility.enrolls).toBe(false);
     });
 
     it('sets ENROLL_NOW_LABEL when course is free', async () => {
@@ -553,6 +555,8 @@ describe('useCourseDetail', () => {
       });
 
       expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+      // The product tour offers to enroll only where the button really does.
+      expect(result.current.courseEligibility.enrolls).toBe(true);
     });
 
     it('sets ENROLL_NOW_LABEL when eligibility returns empty', async () => {

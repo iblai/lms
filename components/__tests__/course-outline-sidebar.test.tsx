@@ -120,4 +120,12 @@ describe('CourseOutlineSidebar', () => {
 
     expect(tokens('course-outline-sidebar')).toContain('hidden');
   });
+
+  it('is a product-tour stop', () => {
+    renderSidebar({ display_name: 'My Course' });
+    expect(screen.getByTestId('course-outline-sidebar')).toHaveAttribute(
+      'data-tour',
+      'course-outline',
+    );
+  });
 });

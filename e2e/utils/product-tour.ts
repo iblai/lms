@@ -1,10 +1,13 @@
 /**
  * Product tour helpers (components/product-tour).
  *
- * The first-visit tour starts on its own, once per user, and its overlay
- * blocks the rest of the page. Whether it was seen lives on the user's
- * metadata (`public_metadata["skills-product-tour"]`), so the auth setup marks
- * it there; Journey 38 replays the tour explicitly with `?tour=1`.
+ * The first-visit tour, and its in-course part for people who open a course
+ * directly, start on their own, once per user, and their overlay blocks the
+ * rest of the page. Admins get their own version of both. Whether each was
+ * seen lives on the user's metadata (`public_metadata["skills-product-tour"]`
+ * and `["skills-course-tour"]`, `["skills-admin-product-tour"]` and
+ * `["skills-admin-course-tour"]` for admins), so the auth setup marks all four
+ * there; Journey 38 replays them with `?tour=1`.
  *
  * The SDK reads that metadata from DM and writes `public_metadata` to the edX
  * plugin endpoint through DM's edX proxy (`{dm}/v1/lms/...`, the LMS runs with
@@ -13,8 +16,17 @@
 import { expect, type Page, type Response } from '@playwright/test';
 import { getCurrentTenant } from './navigation';
 
-/** Mirrors `productTourMetadataKey()` in components/product-tour/use-tour-completion.ts. */
+/** Mirror `tourMetadataKey()` in components/product-tour/use-tour-completion.ts. */
 export const PRODUCT_TOUR_METADATA_KEY = 'skills-product-tour';
+export const COURSE_TOUR_METADATA_KEY = 'skills-course-tour';
+export const ADMIN_PRODUCT_TOUR_METADATA_KEY = 'skills-admin-product-tour';
+export const ADMIN_COURSE_TOUR_METADATA_KEY = 'skills-admin-course-tour';
+const TOUR_METADATA_KEYS = [
+  PRODUCT_TOUR_METADATA_KEY,
+  COURSE_TOUR_METADATA_KEY,
+  ADMIN_PRODUCT_TOUR_METADATA_KEY,
+  ADMIN_COURSE_TOUR_METADATA_KEY,
+];
 
 const USER_METADATA_READ_PATH = '/api/core/users/metadata/proxy/';
 const USER_METADATA_WRITE_PATH = '/v1/lms/api/ibl/users/manage/metadata/';
@@ -73,21 +85,18 @@ export function trackUserMetadata(page: Page) {
   };
 }
 
-/** The tour record on the user's metadata, from a captured GET, or null. */
-export function readTourRecord(metadata: CapturedUserMetadata): Record<string, any> | null {
-  return metadata.body?.public_metadata?.[PRODUCT_TOUR_METADATA_KEY] ?? null;
-}
-
 /**
- * Mark the tour as seen on the user's metadata through the same proxied write
- * the app uses. No-op when it is already marked.
+ * Mark every tour as seen on the user's metadata through the same proxied
+ * write the app uses. Keeps existing records; no-op when all are there.
  */
 export async function markProductTourSeen(
   page: Page,
   tracker: ReturnType<typeof trackUserMetadata>,
 ): Promise<void> {
   const metadata = await tracker.current();
-  if (readTourRecord(metadata)) return;
+  const publicMetadata: Record<string, any> = metadata.body?.public_metadata ?? {};
+  const missing = TOUR_METADATA_KEYS.filter((key) => !publicMetadata[key]);
+  if (missing.length === 0) return;
 
   const username: string =
     metadata.body?.username ?? new URL(metadata.url).searchParams.get('username') ?? '';
@@ -105,14 +114,19 @@ export async function markProductTourSeen(
     data: {
       username,
       public_metadata: {
-        ...(metadata.body?.public_metadata ?? {}),
-        [PRODUCT_TOUR_METADATA_KEY]: {
-          status: 'skipped',
-          version: 1,
-          completed_at: new Date().toISOString(),
-          // Extra field, ignored by the app; tells a seeded record from a real one.
-          source: 'e2e-auth-setup',
-        },
+        ...publicMetadata,
+        ...Object.fromEntries(
+          missing.map((key) => [
+            key,
+            {
+              status: 'skipped',
+              version: 1,
+              completed_at: new Date().toISOString(),
+              // Extra field, ignored by the app; tells a seeded record from a real one.
+              source: 'e2e-auth-setup',
+            },
+          ]),
+        ),
       },
     },
   });
@@ -120,18 +134,36 @@ export async function markProductTourSeen(
 }
 
 /**
- * Run `action` (clicking Done or the X) and return the tour record the app
- * sent to the user-metadata endpoint, once that request has succeeded.
+ * Run `action` (clicking Done or the X) and return the `public_metadata` the
+ * app sent to the user-metadata endpoint, once that request has succeeded.
  */
 export async function saveTourOutcome(
   page: Page,
   action: () => Promise<void>,
-): Promise<Record<string, any> | null> {
+): Promise<Record<string, any>> {
   const saved = page.waitForResponse((response) => isUserMetadataResponse(response, 'POST'), {
     timeout: 30_000,
   });
   await action();
   const response = await saved;
   expect(response.ok(), `saving the tour outcome failed: ${response.status()}`).toBeTruthy();
-  return response.request().postDataJSON()?.public_metadata?.[PRODUCT_TOUR_METADATA_KEY] ?? null;
+  return response.request().postDataJSON()?.public_metadata ?? {};
+}
+
+/**
+ * The record the app just saved for `tour`: the user's or the admin's,
+ * whichever is newer, as the test user may be either.
+ */
+export function savedTourRecord(
+  publicMetadata: Record<string, any>,
+  tour: 'product' | 'course',
+): Record<string, any> | undefined {
+  const keys =
+    tour === 'product'
+      ? [PRODUCT_TOUR_METADATA_KEY, ADMIN_PRODUCT_TOUR_METADATA_KEY]
+      : [COURSE_TOUR_METADATA_KEY, ADMIN_COURSE_TOUR_METADATA_KEY];
+  return keys
+    .map((key) => publicMetadata[key])
+    .filter(Boolean)
+    .sort((a, b) => String(b.completed_at).localeCompare(String(a.completed_at)))[0];
 }

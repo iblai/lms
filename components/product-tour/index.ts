@@ -1,17 +1,19 @@
-export { ProductTour, TOUR_QUERY_PARAM, isTourExcludedPath } from './product-tour';
+export { ProductTour, TOUR_QUERY_PARAM, tourPageOf } from './product-tour';
+export { TOUR_TARGET, tourSelector, findSidebarFooter, type TourPageId } from './tour-targets';
 export {
-  TOUR_TARGET,
-  tourSelector,
-  SEARCH_TARGET_SELECTOR,
-  findSidebarFooter,
-} from './tour-targets';
-export { buildTourSteps, type TourStep, type TourStepId, type TourViewer } from './tour-steps';
+  buildTourSteps,
+  tourAudience,
+  type TourAudience,
+  type TourStep,
+  type TourViewer,
+} from './tour-steps';
 export {
   PRODUCT_TOUR_VERSION,
-  productTourMetadataKey,
+  tourMetadataKey,
   readTourRecord,
   useTourCompletion,
   type ProductTourRecord,
+  type TourId,
   type TourOutcome,
 } from './use-tour-completion';
 export { TOUR_TOOLTIP_TEST_ID, TOUR_PROGRESS_TEST_ID } from './tour-tooltip';

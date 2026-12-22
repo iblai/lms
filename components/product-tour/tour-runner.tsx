@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import {
   EVENTS,
   Joyride,
@@ -11,7 +11,8 @@ import {
   type Step,
 } from 'react-joyride';
 
-import { TourTooltip } from './tour-tooltip';
+import { watchTourTargetMoves } from './tour-targets';
+import { TourTooltip, type TourStepData } from './tour-tooltip';
 import type { TourOutcome } from './use-tour-completion';
 
 /** Button names (also the buttons' accessible names). */
@@ -26,7 +27,7 @@ export const TOUR_LOCALE: Locale = {
 export const TOUR_OPTIONS: Partial<Options> = {
   // Tooltips open directly; no beacons to click first.
   skipBeacon: true,
-  // Every target is app chrome that is always in view.
+  // Most targets are always in view; steps that may sit below the fold opt back in.
   skipScroll: true,
   // The spotlight shows the element; opening it mid-tour would fight the overlay.
   blockTargetInteraction: true,
@@ -49,11 +50,32 @@ export const TOUR_OPTIONS: Partial<Options> = {
 export type TourRunnerProps = {
   steps: Step[];
   run: boolean;
+  stepData: TourStepData;
   onEnd: (outcome: TourOutcome) => void;
 };
 
 /** Thin react-joyride host; loaded on demand so the library stays out of the shared chunk. */
-export function TourRunner({ steps, run, onEnd }: TourRunnerProps) {
+export function TourRunner({ steps, run, stepData, onEnd }: TourRunnerProps) {
+  const { pageLabel, continues } = stepData;
+  const stepsWithData = useMemo(
+    () => steps.map((step) => ({ ...step, data: { ...step.data, pageLabel, continues } })),
+    [steps, pageLabel, continues],
+  );
+  const locale = useMemo(
+    () => (continues ? { ...TOUR_LOCALE, last: TOUR_LOCALE.next } : TOUR_LOCALE),
+    [continues],
+  );
+
+  useEffect(() => {
+    if (!run) return;
+    // A window resize is the only outside trigger that makes Joyride
+    // re-measure the spotlight; it is sent only when a target really moved.
+    return watchTourTargetMoves(
+      steps.map((step) => step.target),
+      () => window.dispatchEvent(new Event('resize')),
+    );
+  }, [run, steps]);
+
   const handleEvent = useCallback(
     (data: EventData) => {
       if (data.type !== EVENTS.TOUR_END) return;
@@ -65,10 +87,11 @@ export function TourRunner({ steps, run, onEnd }: TourRunnerProps) {
   return (
     <Joyride
       run={run}
-      steps={steps}
+      steps={stepsWithData}
       continuous
+      scrollToFirstStep
       tooltipComponent={TourTooltip}
-      locale={TOUR_LOCALE}
+      locale={locale}
       options={TOUR_OPTIONS}
       onEvent={handleEvent}
     />

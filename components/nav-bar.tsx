@@ -41,7 +41,6 @@ import {
 } from '@/constants/global';
 // import { resolveOnboardingFlow } from '@/lib/onboarding-flow';
 import { isDiscoverEnabled } from '@/utils/discover-visibility';
-import { TOUR_TARGET } from '@/components/product-tour/tour-targets';
 import { LearnerModeSwitch } from '@/components/header/learner-mode-switch';
 import { useLearnerMode } from '@/hooks/use-learner-mode';
 import { useIsomorphicLayoutEffect } from '@/hooks/localstorage/use-isomorphic-layout-effect';
@@ -614,7 +613,7 @@ export function NavBar() {
         }
         profile={
           isUserLoggedIn ? (
-            <div className="relative" data-tour={TOUR_TARGET.profile}>
+            <div className="relative">
               <UserProfileButton />
             </div>
           ) : undefined

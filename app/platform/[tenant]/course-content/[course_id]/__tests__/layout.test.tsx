@@ -2834,4 +2834,25 @@ describe('CourseContentLayout', () => {
       expect(mockHandleCheckCourseMonetizationAccess).not.toHaveBeenCalled();
     });
   });
+
+  it('tells the product tour when the outline and the tabs are final', () => {
+    const ui = (
+      <CourseContentLayout params={defaultParams}>
+        <div>children</div>
+      </CourseContentLayout>
+    );
+    const ready = () => document.querySelector('[data-tour-page="course"]');
+
+    mockUseGetDiscussionsAvailableQuery.mockReturnValue({ data: undefined, isLoading: true });
+    const { rerender } = render(ui);
+    expect(ready()).toBeNull();
+
+    mockUseGetDiscussionsAvailableQuery.mockReturnValue({ data: true, isLoading: false });
+    rerender(
+      <CourseContentLayout params={defaultParams}>
+        <div>loaded</div>
+      </CourseContentLayout>,
+    );
+    expect(ready()).not.toBeNull();
+  });
 });

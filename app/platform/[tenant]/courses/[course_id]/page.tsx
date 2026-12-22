@@ -22,6 +22,7 @@ import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { SkeletonCourseAccessBtn } from '@/components/skeleton-course-access-btn';
 import { useCourseDetailContext } from '@/hooks/courses/course-detail-context';
+import { ACCESS_COURSE_LABEL } from '@/hooks/courses/use-course-detail';
 import { usePurchaseReturn } from '@/hooks/use-purchase-return';
 import { paywallPrice } from '@/utils/monetization';
 import { useChatState } from '@/components/chat-button';
@@ -29,6 +30,7 @@ import { AboutTab } from './_components/about-tab';
 import { SyllabusTab } from './_components/syllabus-tab';
 import { CoursePreviewMedia } from './_components/course-preview-media';
 import { ContentHero, type ContentHeroFact } from '@/components/content-hero';
+import { TOUR_TARGET } from '@/components/product-tour/tour-targets';
 
 dayjs.extend(duration);
 
@@ -199,7 +201,14 @@ export default function CourseDetailsPage() {
       )}
 
       {courseInfoLoadingState === 'successful' && course && (
-        <div className="flex flex-1 overflow-hidden">
+        <div
+          className="flex flex-1 overflow-hidden"
+          data-tour-page={
+            courseEligibilityFetched && !courseEligibilityLoading && !courseButtonActionLoading
+              ? 'about'
+              : undefined
+          }
+        >
           <div
             className="flex-1 overflow-y-auto bg-gray-50"
             style={{
@@ -236,6 +245,9 @@ export default function CourseDetailsPage() {
                     className="rounded-md bg-gradient-to-r from-[var(--button-primary-gradient-from)] to-[var(--button-primary-gradient-to)] px-8 py-3 font-medium text-[var(--button-primary-text)] shadow-sm transition-opacity hover:opacity-[var(--button-primary-hover-opacity)] disabled:opacity-50"
                     disabled={courseEligibility.disabled}
                     data-testid="course-page-cta"
+                    data-tour={TOUR_TARGET.courseCta}
+                    data-has-access={courseEligibility.btn_label === ACCESS_COURSE_LABEL}
+                    data-enrolls={!!courseEligibility.enrolls}
                   >
                     {courseEligibility.btn_label}
                   </button>
@@ -257,6 +269,9 @@ export default function CourseDetailsPage() {
                     key={tab}
                     onClick={() => setActiveTab(tab)}
                     aria-pressed={activeTab === tab}
+                    data-tour={
+                      tab === 'about' ? TOUR_TARGET.courseAbout : TOUR_TARGET.courseSyllabus
+                    }
                     className={`${TAB_CLASS} ${
                       activeTab === tab
                         ? 'border-amber-500 text-amber-500'
