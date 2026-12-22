@@ -182,6 +182,58 @@ test.describe('Journey 05: Course Content Tabs', () => {
     logger.info('Course tab iframe has content');
   });
 
+  test('Checkpoint 42: Course tab keeps the workspace loader over the iframe until its content is ready', async ({
+    page,
+  }) => {
+    // Record whether the loader ever covered a mounted iframe, so the assertion
+    // does not depend on catching a transient state at the right moment.
+    await page.addInitScript(() => {
+      const state = { covered: false };
+      (window as unknown as { __courseLoader: typeof state }).__courseLoader = state;
+      new MutationObserver(() => {
+        const wrapper = document.querySelector('iframe#edx-iframe')?.parentElement?.parentElement;
+        if (wrapper?.querySelector('[data-testid="workspace-loader"]')) state.covered = true;
+      }).observe(document, { childList: true, subtree: true });
+    });
+
+    const ready = await navigateToCourseContent(page);
+
+    if (!ready) {
+      test.skip();
+      return;
+    }
+
+    const courseTab = await getCourseTab(page);
+
+    if (!courseTab) {
+      logger.info('Course tab hidden by the course content-mode settings — skipping');
+      test.skip();
+      return;
+    }
+
+    await courseTab.click();
+    await expect(page).toHaveURL(/\/course(\?|$)/, { timeout: 30000 });
+
+    const hasModules = await page
+      .getByTestId('outline-summary')
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!hasModules) {
+      logger.info('Course outline has no modules — nothing to frame; skipping');
+      test.skip();
+      return;
+    }
+
+    await expect(page.locator('iframe#edx-iframe')).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByTestId('workspace-loader')).toHaveCount(0, { timeout: 60_000 });
+
+    const covered = await page.evaluate(
+      () => (window as unknown as { __courseLoader: { covered: boolean } }).__courseLoader.covered,
+    );
+    expect(covered).toBe(true);
+  });
+
   test('Checkpoint 3: Progress tab renders natively with completion and grades', async ({
     page,
   }) => {

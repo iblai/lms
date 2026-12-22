@@ -4,7 +4,6 @@ import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import isEmpty from 'lodash/isEmpty';
 import { useEdxIframe } from '@/hooks/courses/use-edx-iframe';
-import { Loader2 } from 'lucide-react';
 import { useDebouncedCallback } from 'use-debounce';
 import useCourseNavigator from '@/hooks/courses/useCourseNavigator';
 import { CourseOutlineContext } from '@/contexts/course-outline-context';
@@ -12,15 +11,19 @@ import { CourseOutlineContext } from '@/contexts/course-outline-context';
 import { useLazyGetExamInfoQuery } from '@iblai/iblai-js/data-layer';
 import { LOCALSTORAGE_KEYS } from '@/constants/storage';
 import {
+  EDX_CONTENT_STATUS_GRACE_MS,
   EDX_IFRAME_ID,
+  EDX_IFRAME_LOAD_FALLBACK_MS,
   EDX_UNIT_LOADED_GRACE_MS,
   getLoadedEdxUnitId,
+  isEdxContentStatusMessage,
   isEdxUnitLoadedMessage,
   markEdxIframeLoaded,
   markEdxIframeUnloaded,
   markEdxUnitLoaded,
 } from '@/hooks/courses/use-edx-iframe-loaded';
 import { cn } from '@/lib/utils';
+import { AppLoader } from '@/components/app-loader';
 
 // Only mounted inside a timed/special-exam subsection (examInfo set); defer its chunk.
 const TimedExam = dynamic(() => import('./timed-exam').then((m) => m.TimedExam), { ssr: false });
@@ -46,6 +49,8 @@ export const EdxIframe = () => {
 
   const searchParams = useSearchParams();
   const [fetchingIframeData, setFetchingIframeData] = useState(true);
+  const [iframeLoaded, setIframeLoaded] = useState(false);
+  const [contentStatus, setContentStatus] = useState<'pending' | 'loading' | 'ready'>('pending');
   const { getIframeURL, getUnitToIframe, findSequentialParent } = useEdxIframe();
   const iframeRef = useRef<HTMLIFrameElement>(null);
   // The unit this iframe was mounted for, so the element's load event can stand
@@ -65,6 +70,8 @@ export const EdxIframe = () => {
       setExamInfo(null);
       setCurrentlyInExamSubsection(false);
       setFetchingIframeData(true);
+      setIframeLoaded(false);
+      setContentStatus('pending');
       // The iframe is torn down here, not when the URL lands after the SSO
       // round-trip, so nothing reads a stale loaded state in between.
       cancelUnitLoadedGrace();
@@ -118,7 +125,6 @@ export const EdxIframe = () => {
   // The MFE only honours the auto-completion config once it has loaded, so the
   // send is gated on the load event and re-runs whenever the flag or the loaded
   // document changes (settings can flip without a reload).
-  const [iframeLoaded, setIframeLoaded] = useState(false);
   useEffect(() => {
     setIframeLoaded(false);
   }, [iframeUrl]);
@@ -182,6 +188,15 @@ export const EdxIframe = () => {
     const handleMessage = (event: MessageEvent) => {
       // Type guard for message data
       if (!event.data || typeof event.data !== 'object') {
+        return;
+      }
+
+      if (isEdxContentStatusMessage(event.data)) {
+        if (event.source !== iframeRef.current?.contentWindow) return;
+        const { status } = event.data;
+        // Once revealed, a link followed inside the iframe must not bring the
+        // loader back over the page.
+        setContentStatus((current) => (current === 'ready' ? current : status));
         return;
       }
 
@@ -265,13 +280,27 @@ export const EdxIframe = () => {
       if (getLoadedEdxUnitId() !== unitId) markEdxUnitLoaded(unitId);
     }, EDX_UNIT_LOADED_GRACE_MS);
   };
+
+  const showIframe =
+    !fetchingIframeData && (!examInfo || (examInfo?.exam && !isEmpty(examInfo?.exam?.attempt)));
+  const awaitingContent = showIframe && contentStatus !== 'ready';
+
+  // The page normally says when it is ready. This reveals it anyway when it
+  // never does: soon after load if it has not announced its stylesheet at all,
+  // and after the long fallback if a request hangs.
+  useEffect(() => {
+    if (!awaitingContent) return;
+    const revealAfterMs =
+      iframeLoaded && contentStatus === 'pending'
+        ? EDX_CONTENT_STATUS_GRACE_MS
+        : EDX_IFRAME_LOAD_FALLBACK_MS;
+    const timer = setTimeout(() => setContentStatus('ready'), revealAfterMs);
+    return () => clearTimeout(timer);
+  }, [awaitingContent, iframeLoaded, contentStatus]);
+
   return (
-    <>
-      {fetchingIframeData ? (
-        <div className="relative inset-0 z-50 flex min-h-0 flex-1 items-center justify-center bg-white">
-          <Loader2 className="h-10 w-10 animate-spin" />
-        </div>
-      ) : (
+    <div className="relative flex min-h-0 w-full flex-1 flex-col">
+      {!fetchingIframeData && (
         // Flex column filling whatever the layout hands it, so the iframe ends
         // exactly at the footer instead of guessing the header height.
         <div
@@ -285,7 +314,7 @@ export const EdxIframe = () => {
           )}
         >
           {examInfo && <TimedExam />}
-          {(!examInfo || (examInfo?.exam && !isEmpty(examInfo?.exam?.attempt))) && (
+          {showIframe && (
             <iframe
               ref={iframeRef}
               src={iframeUrl}
@@ -310,6 +339,12 @@ export const EdxIframe = () => {
           )}
         </div>
       )}
-    </>
+      {/* Covers the iframe instead of hiding it, so the page lays out at its real size. */}
+      {(fetchingIframeData || awaitingContent) && (
+        <div className="absolute inset-0 z-10 bg-white">
+          <AppLoader className="h-full" />
+        </div>
+      )}
+    </div>
   );
 };

@@ -5,6 +5,8 @@ import { EdxIframeContext } from '@/hooks/courses/edx-iframe-context';
 import { CourseOutlineContext } from '@/contexts/course-outline-context';
 import { LOCALSTORAGE_KEYS } from '@/constants/storage';
 import {
+  EDX_CONTENT_STATUS_GRACE_MS,
+  EDX_IFRAME_LOAD_FALLBACK_MS,
   EDX_UNIT_LOADED_EVENT,
   EDX_UNIT_LOADED_GRACE_MS,
   getLoadedEdxUnitId,
@@ -64,6 +66,12 @@ vi.mock('use-debounce', () => ({
 
 vi.mock('../timed-exam', () => ({
   TimedExam: () => <div data-testid="timed-exam">Timed Exam</div>,
+}));
+
+vi.mock('@iblai/iblai-js/web-containers', () => ({
+  WorkspaceLoader: ({ className }: { className?: string }) => (
+    <div data-testid="workspace-loader" className={className} />
+  ),
 }));
 
 describe('EdxIframe - JWT PostMessage', () => {
@@ -783,6 +791,125 @@ describe('EdxIframe - JWT PostMessage', () => {
       } finally {
         unitLoaded.stop();
       }
+    });
+  });
+
+  describe('workspace loader over the course iframe', () => {
+    const postStatus = async (status: unknown, source: MessageEventSource | null) => {
+      await act(async () => {
+        window.dispatchEvent(
+          new MessageEvent('message', { data: { type: 'content.status', status }, source }),
+        );
+      });
+    };
+    const advance = async (ms: number) => {
+      await act(async () => {
+        vi.advanceTimersByTime(ms);
+      });
+    };
+    const renderCourseTab = (contextOverrides: Record<string, unknown> = {}) => {
+      const view = renderEdxIframe({
+        ...defaultContextValue,
+        activeTab: 'course',
+        ...contextOverrides,
+      } as any);
+      const iframe = view.container.querySelector('iframe') as HTMLIFrameElement;
+      return { ...view, iframe };
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('shows the loader while the iframe URL is still being fetched', () => {
+      mockGetIframeURL.mockImplementationOnce(() => {});
+      const { iframe, getByTestId } = renderCourseTab();
+
+      expect(iframe).toBeNull();
+      expect(getByTestId('workspace-loader')).toHaveClass('h-full');
+    });
+
+    it('stays past the iframe load event until the page reports ready', async () => {
+      const { iframe, getByTestId, queryByTestId } = renderCourseTab();
+      await postStatus('loading', iframe.contentWindow);
+      await act(async () => {
+        fireEvent.load(iframe);
+      });
+      await advance(EDX_CONTENT_STATUS_GRACE_MS * 5);
+      expect(getByTestId('workspace-loader')).toBeInTheDocument();
+
+      await postStatus('ready', iframe.contentWindow);
+      expect(queryByTestId('workspace-loader')).toBeNull();
+    });
+
+    it('ignores frames from other windows and with unknown statuses', async () => {
+      const { iframe, getByTestId } = renderCourseTab();
+      await postStatus('ready', window);
+      await postStatus('done', iframe.contentWindow);
+
+      expect(getByTestId('workspace-loader')).toBeInTheDocument();
+    });
+
+    it('reveals a page that never reports a status shortly after it loads', async () => {
+      const { iframe, getByTestId, queryByTestId } = renderCourseTab();
+      await act(async () => {
+        fireEvent.load(iframe);
+      });
+      await advance(EDX_CONTENT_STATUS_GRACE_MS - 1);
+      expect(getByTestId('workspace-loader')).toBeInTheDocument();
+
+      await advance(1);
+      expect(queryByTestId('workspace-loader')).toBeNull();
+    });
+
+    it('gives up on a stylesheet that never settles', async () => {
+      const { iframe, getByTestId, queryByTestId } = renderCourseTab();
+      await postStatus('loading', iframe.contentWindow);
+      await advance(EDX_IFRAME_LOAD_FALLBACK_MS - 1);
+      expect(getByTestId('workspace-loader')).toBeInTheDocument();
+
+      await advance(1);
+      expect(queryByTestId('workspace-loader')).toBeNull();
+    });
+
+    it('does not come back for a page navigated to inside the iframe', async () => {
+      const { iframe, queryByTestId } = renderCourseTab();
+      await postStatus('ready', iframe.contentWindow);
+      await postStatus('loading', iframe.contentWindow);
+
+      expect(queryByTestId('workspace-loader')).toBeNull();
+    });
+
+    it('covers the next unit afresh', async () => {
+      const { iframe, container, rerender, getByTestId, queryByTestId } = renderCourseTab();
+      await postStatus('ready', iframe.contentWindow);
+      expect(queryByTestId('workspace-loader')).toBeNull();
+
+      await act(async () => {
+        rerender(
+          <EdxIframeContext.Provider
+            value={{ ...defaultContextValue, activeTab: 'course', refresher: new Date() } as any}
+          >
+            <CourseOutlineContext.Provider value={defaultCourseOutlineValue}>
+              <EdxIframe />
+            </CourseOutlineContext.Provider>
+          </EdxIframeContext.Provider>,
+        );
+      });
+
+      expect(container.querySelector('iframe')).toBeInTheDocument();
+      expect(getByTestId('workspace-loader')).toBeInTheDocument();
+    });
+
+    it('never covers an exam gate, which mounts no iframe', () => {
+      const { iframe, queryByTestId } = renderCourseTab({ examInfo: { exam: { attempt: {} } } });
+
+      expect(iframe).toBeNull();
+      expect(queryByTestId('workspace-loader')).toBeNull();
     });
   });
 });

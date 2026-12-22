@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-18",
+  "lastUpdated": "2026-12-22",
   "summary": {
-    "totalCheckpoints": 332,
-    "coveredCheckpoints": 332,
+    "totalCheckpoints": 333,
+    "coveredCheckpoints": 333,
     "percent": 100,
     "totalJourneys": 43
   },
@@ -477,6 +477,11 @@
           "id": "tabs-41",
           "description": "Monetization (platform admin or course staff, on a tenant with monetization on and `#can_sell_items`) navigates to `/monetization` and renders the SDK's ItemMonetization for the course: the paywall wizard, or while Stripe is not ready the Stripe setup for the organization owner (a notice for other sellers)",
           "status": "covered"
+        },
+        {
+          "id": "tabs-42",
+          "description": "Course tab keeps the workspace loader over the mounted edX iframe until the page reports its content (lms.css included) ready, then reveals it",
+          "status": "covered"
         }
       ]
     },
@@ -566,10 +571,7 @@
       "id": "profile-credentials",
       "name": "Profile — Credentials",
       "spec": "08-profile-credentials.spec.ts",
-      "sourceFiles": [
-        "app/profile/credentials/page.tsx",
-        "components/credential-box.tsx"
-      ],
+      "sourceFiles": ["app/profile/credentials/page.tsx", "components/credential-box.tsx"],
       "checkpoints": [
         {
           "id": "cred-01",
@@ -638,10 +640,7 @@
       "id": "profile-programs",
       "name": "Profile — Programs",
       "spec": "10-profile-programs.spec.ts",
-      "sourceFiles": [
-        "app/profile/programs/page.tsx",
-        "app/programs/[program_id]/page.tsx"
-      ],
+      "sourceFiles": ["app/profile/programs/page.tsx", "app/programs/[program_id]/page.tsx"],
       "checkpoints": [
         {
           "id": "prog-01",
@@ -699,9 +698,7 @@
       "id": "profile-courses",
       "name": "Profile — Courses",
       "spec": "11-profile-courses.spec.ts",
-      "sourceFiles": [
-        "app/profile/courses/page.tsx"
-      ],
+      "sourceFiles": ["app/profile/courses/page.tsx"],
       "checkpoints": [
         {
           "id": "pcrs-01",
@@ -729,9 +726,7 @@
       "id": "profile-public",
       "name": "Profile — Public",
       "spec": "12-profile-public.spec.ts",
-      "sourceFiles": [
-        "app/profile/public/page.tsx"
-      ],
+      "sourceFiles": ["app/profile/public/page.tsx"],
       "checkpoints": [
         {
           "id": "pub-01",
@@ -754,9 +749,7 @@
       "id": "recommended-courses",
       "name": "Recommended Courses",
       "spec": "13-recommended-courses.spec.ts",
-      "sourceFiles": [
-        "app/recommended/page.tsx"
-      ],
+      "sourceFiles": ["app/recommended/page.tsx"],
       "checkpoints": [
         {
           "id": "rec-01",
@@ -847,10 +840,7 @@
       "id": "notifications",
       "name": "Notifications",
       "spec": "15-notifications.spec.ts",
-      "sourceFiles": [
-        "app/notifications/page.tsx",
-        "app/notifications/[notificationId]/page.tsx"
-      ],
+      "sourceFiles": ["app/notifications/page.tsx", "app/notifications/[notificationId]/page.tsx"],
       "checkpoints": [
         {
           "id": "notif-01",
@@ -1158,10 +1148,7 @@
       "id": "search",
       "name": "Search",
       "spec": "21-search.spec.ts",
-      "sourceFiles": [
-        "app/discover/page.tsx",
-        "components/nav-bar.tsx"
-      ],
+      "sourceFiles": ["app/discover/page.tsx", "components/nav-bar.tsx"],
       "checkpoints": [
         {
           "id": "search-01",
@@ -1285,9 +1272,7 @@
       "id": "edit-profile-dialog",
       "name": "Edit Profile Dialog",
       "spec": "23-edit-profile-dialog.spec.ts",
-      "sourceFiles": [
-        "components/edit-profile-dialog.tsx"
-      ],
+      "sourceFiles": ["components/edit-profile-dialog.tsx"],
       "checkpoints": [
         {
           "id": "ep-01",
@@ -1383,10 +1368,7 @@
       "id": "chat-embed",
       "name": "Chat Embed — Mentor Widget",
       "spec": "25-chat-embed.spec.ts",
-      "sourceFiles": [
-        "components/chat-button.tsx",
-        "components/chat/index.tsx"
-      ],
+      "sourceFiles": ["components/chat-button.tsx", "components/chat/index.tsx"],
       "checkpoints": [
         {
           "id": "chat-01",
@@ -1456,11 +1438,7 @@
       "id": "ui-render-console-errors",
       "name": "UI Render Console Errors",
       "spec": "27-ui-render-console-errors.spec.ts",
-      "sourceFiles": [
-        "app/home/page.tsx",
-        "app/discover/page.tsx",
-        "app/profile/page.tsx"
-      ],
+      "sourceFiles": ["app/home/page.tsx", "app/discover/page.tsx", "app/profile/page.tsx"],
       "checkpoints": [
         {
           "id": "ui-01",
@@ -1483,10 +1461,7 @@
       "id": "tenant-management-invitations",
       "name": "Tenant Management & Invitations",
       "spec": "28-tenant-management-invitations.spec.ts",
-      "sourceFiles": [
-        "components/account-dialog.tsx",
-        "components/account-button.tsx"
-      ],
+      "sourceFiles": ["components/account-dialog.tsx", "components/account-button.tsx"],
       "checkpoints": [
         {
           "id": "tm-01",
@@ -1742,9 +1717,7 @@
       "id": "admin-onboarding-wizard",
       "name": "Admin Onboarding Wizard",
       "spec": "34-admin-onboarding-wizard.spec.ts",
-      "sourceFiles": [
-        "app/platform/[tenant]/onboarding/page.tsx"
-      ],
+      "sourceFiles": ["app/platform/[tenant]/onboarding/page.tsx"],
       "checkpoints": [
         {
           "id": "adminonb-01",
