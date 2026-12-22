@@ -312,7 +312,7 @@ describe('Providers', () => {
       expect(helpers.redirectToAuthSpa).toHaveBeenLastCalledWith(undefined, undefined, true);
     });
 
-    it('hands tenant events to storage, the store and the error page', async () => {
+    it('hands tenant events to storage, the store, the error page and the root page', async () => {
       const localstorage = await import('@/utils/localstorage');
       const { updateRbacPermissions } = await import('@/features/rbac');
       renderProviders();
@@ -340,7 +340,7 @@ describe('Providers', () => {
         expect(window.location.href).toBe('/error/409?tenant=test-tenant');
         window.location.href = '';
         tenant.onTenantMismatch();
-        expect(window.location.href).toBe('/error/409?tenant=test-tenant');
+        expect(window.location.href).toBe('/');
       } finally {
         Object.defineProperty(window, 'location', { configurable: true, value: original });
         errorSpy.mockRestore();

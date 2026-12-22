@@ -224,7 +224,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           onLoadPlatformPermissions={onLoadPlatformpermissions}
           fallback={spinnerFallback}
           onTenantMismatch={() => {
-            window.location.href = getErrorPageUrl(409, tenant);
+            // A mismatch is a switch that never settled, not a refusal: the root
+            // page forwards to the stored tenant, which clears it.
+            window.location.href = '/';
           }}
         >
           <SkillsTimeTrackingProvider />
