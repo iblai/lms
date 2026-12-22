@@ -79,6 +79,7 @@ import { useLearnerMode } from '@/hooks/use-learner-mode';
 import { ProgramAbout, type ProgramAboutCourse } from './_components/program-about';
 import { ProgramHero, type ProgramFact } from './_components/program-hero';
 import { ProgramCoursesEditor } from './_components/program-courses-editor';
+import { AppLoader } from '@/components/app-loader';
 
 interface ProgramSettingsForm {
   subject: string;
@@ -779,7 +780,7 @@ export default function ProgramDetailPage() {
   if (loadingState !== 'success' || !program) {
     return (
       <div className="flex flex-1 items-center justify-center" data-testid="program-page-loading">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent"></div>
+        <AppLoader className="h-auto" />
       </div>
     );
   }
@@ -792,8 +793,12 @@ export default function ProgramDetailPage() {
       <div
         className="flex items-center justify-center rounded-xl border border-gray-200 bg-white py-12"
         data-testid="courses-loading"
+        role="status"
+        aria-label="Loading courses"
       >
-        <Loader2 className="h-8 w-8 animate-spin text-amber-500" aria-label="Loading courses" />
+        <div aria-hidden="true">
+          <AppLoader className="h-auto" />
+        </div>
       </div>
     ) : (
       <div className="rounded-xl border border-gray-200 bg-white p-6">
@@ -932,11 +937,12 @@ export default function ProgramDetailPage() {
                 <div
                   className="flex items-center justify-center py-8"
                   data-testid="settings-loading"
+                  role="status"
+                  aria-label="Loading settings"
                 >
-                  <Loader2
-                    className="h-8 w-8 animate-spin text-amber-500"
-                    aria-label="Loading settings"
-                  />
+                  <div aria-hidden="true">
+                    <AppLoader className="h-auto" />
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-6">

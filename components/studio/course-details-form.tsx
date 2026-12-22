@@ -30,6 +30,7 @@ import {
 import { getYouTubeVideoId, isYouTubeVideoUrl } from '@/utils/course-creation';
 import { resolveLmsAssetUrl } from '@/utils/helpers';
 import { fromDateTimeInputValue, toDateTimeInputValue } from '@/utils/studio';
+import { AppLoader } from '@/components/app-loader';
 
 const DATE_FIELDS = ['start_date', 'end_date', 'enrollment_start', 'enrollment_end'] as const;
 const LIST_FIELDS = [
@@ -376,7 +377,7 @@ export function CourseDetailsForm({ courseId }: { courseId: string }) {
   if (isLoading) {
     return (
       <div className="flex justify-center p-12" data-testid="course-details-loading">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <AppLoader className="h-auto" />
       </div>
     );
   }

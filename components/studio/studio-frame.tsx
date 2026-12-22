@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLazyGetEdxSSOTokenQuery } from '@/services/edx-sso';
 import { getUserName } from '@/utils/helpers';
 import { edxSsoLoginUrl, studioAuthoringUrl } from '@/utils/studio';
+import { AppLoader } from '@/components/app-loader';
 
 /**
  * Studio's own authoring page for a course (outline, units, xblocks), embedded.
@@ -51,7 +52,7 @@ export function StudioFrame({ courseId }: { courseId: string }) {
         />
       ) : (
         <div className="flex flex-1 items-center justify-center" data-testid="studio-frame-loading">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+          <AppLoader className="h-auto" />
         </div>
       )}
     </div>

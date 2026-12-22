@@ -3,8 +3,9 @@
 import { useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useCourseCardImage } from '@/hooks/courses/use-course-card-image';
+import { AppLoader } from '@/components/app-loader';
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 const list = (value: unknown) =>
@@ -143,8 +144,10 @@ export function ProgramAbout({
         </div>
 
         {coursesLoading ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-amber-500" aria-label="Loading courses" />
+          <div className="flex justify-center py-8" role="status" aria-label="Loading courses">
+            <div aria-hidden="true">
+              <AppLoader className="h-auto" />
+            </div>
           </div>
         ) : courses.length === 0 ? (
           <p className="mt-4 text-sm text-gray-500">No courses have been added yet.</p>

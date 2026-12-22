@@ -25,6 +25,7 @@ import { config } from '@/lib/config';
 import { usePersonnalizedCatalog } from '@/hooks/search/use-personnalized-catalog';
 import { getRandomCourseImage, getUserName, handleNotLoggedInAction } from '@/utils/helpers';
 import { useTenantParam } from '@/hooks/use-tenant-param';
+import { AppLoader } from '@/components/app-loader';
 
 /**
  * Pathway detail page — mirrors the program detail page's layout: the
@@ -195,7 +196,7 @@ export default function PathwayDetailPage() {
   if (loadingState === 'loading') {
     return (
       <div className="flex flex-1 items-center justify-center" data-testid="pathway-page-loading">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent"></div>
+        <AppLoader className="h-auto" />
       </div>
     );
   }

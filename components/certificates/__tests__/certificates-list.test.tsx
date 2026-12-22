@@ -44,6 +44,7 @@ vi.mock('../certificate-card', () => ({
 }));
 const tenantLogo = vi.hoisted(() => vi.fn());
 vi.mock('@iblai/iblai-js/web-containers', () => ({
+  WorkspaceLoader: () => <div role="status" data-testid="workspace-loader" />,
   useTenantLogo: (...args: any[]) => tenantLogo(...args),
 }));
 

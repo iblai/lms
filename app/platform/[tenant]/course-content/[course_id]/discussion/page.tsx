@@ -3,6 +3,7 @@
 import { useParams } from 'next/navigation';
 import { useGetDiscussionsAvailableQuery } from '@/services/discussions';
 import { CourseDiscussions } from './_components/course-discussions';
+import { AppLoader } from '@/components/app-loader';
 
 export default function DiscussionTab() {
   const params = useParams();
@@ -19,7 +20,9 @@ export default function DiscussionTab() {
         aria-label="Loading discussions"
         data-testid="discussions-loading"
       >
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <div aria-hidden="true">
+          <AppLoader className="h-auto" />
+        </div>
       </div>
     );
   }

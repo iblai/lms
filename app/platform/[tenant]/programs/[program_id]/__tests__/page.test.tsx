@@ -95,6 +95,7 @@ vi.mock('@/hooks/use-can-sell-items', () => ({ useCanSellItems: () => canSellIte
 
 const stripeReturnState = vi.hoisted(() => ({ value: false }));
 vi.mock('@iblai/iblai-js/web-containers', () => ({
+  WorkspaceLoader: () => <div role="status" data-testid="workspace-loader" />,
   ItemMonetization: ({
     platformKey,
     authURL,

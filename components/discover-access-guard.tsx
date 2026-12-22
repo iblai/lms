@@ -8,6 +8,7 @@ import { useTenantParam } from '@/hooks/use-tenant-param';
 import { config } from '@/lib/config';
 import { isDiscoverEnabled } from '@/utils/discover-visibility';
 import { getErrorPageUrl } from '@/utils/helpers';
+import { AppLoader } from '@/components/app-loader';
 
 /**
  * Gates the Discover page itself. Redirects to a 403 when Discover is disabled —
@@ -41,7 +42,7 @@ export function DiscoverAccessGuard({ children }: { children: React.ReactNode })
   if (!discoverEnabled || (!hideDiscoverTab && isLoading)) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <AppLoader className="h-auto" />
       </div>
     );
   }

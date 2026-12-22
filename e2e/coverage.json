@@ -455,7 +455,7 @@
         },
         {
           "id": "tabs-37",
-          "description": "The `/agent` tab shows a course-loading spinner and only mounts `<agent-ai>` once the hidden edX iframe has loaded",
+          "description": "The `/agent` tab shows the workspace loader and only mounts `<agent-ai>` once the hidden edX iframe has loaded",
           "status": "covered"
         },
         {
@@ -890,7 +890,7 @@
         "app/platform/[tenant]/analytics/layout.tsx",
         "app/loading.tsx",
         "components/analytics-sidebar.tsx",
-        "components/spinner.tsx"
+        "components/app-loader.tsx"
       ],
       "checkpoints": [
         {
@@ -920,7 +920,7 @@
         },
         {
           "id": "ao-06",
-          "description": "Global suspense loader hides before analytics content renders",
+          "description": "Global workspace loader hides before analytics content renders",
           "status": "covered"
         }
       ]
@@ -1954,7 +1954,7 @@
         },
         {
           "id": "lesson-06",
-          "description": "Back on the Agent tab, a reload shows the new unit in the outline with an empty completion ring once the chat is ready (host and embed spinners gone, prompt box enabled); the unit total grows by one",
+          "description": "Back on the Agent tab, a reload shows the new unit in the outline with an empty completion ring once the chat is ready (host loader and embed spinner gone, prompt box enabled); the unit total grows by one",
           "status": "covered"
         },
         {

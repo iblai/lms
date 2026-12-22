@@ -21,6 +21,7 @@ import { CredentialFormDialog } from './credential-form-dialog';
 import { DeleteCredentialDialog } from './delete-credential-dialog';
 import { IssueCertificateDialog } from './issue-certificate-dialog';
 import { IssuedCertificatesTable } from './issued-certificates-table';
+import { AppLoader } from '@/components/app-loader';
 
 const KIND_LABEL = { course: 'Course', program: 'Program', pathway: 'Pathway' } as const;
 
@@ -55,7 +56,9 @@ export function CredentialDetail({ tenant, entityId }: { tenant: string; entityI
   if (isLoading) {
     return (
       <div className="flex justify-center p-12" role="status" aria-label="Loading certificate">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <div aria-hidden="true">
+          <AppLoader className="h-auto" />
+        </div>
       </div>
     );
   }

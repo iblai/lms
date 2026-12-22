@@ -226,7 +226,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     }
 
     await expect(page.locator('iframe#edx-iframe')).toBeVisible({ timeout: 120_000 });
-    await expect(page.getByTestId('workspace-loader')).toHaveCount(0, { timeout: 60_000 });
+    await waitForLoaderToDisappear(page);
 
     const covered = await page.evaluate(
       () => (window as unknown as { __courseLoader: { covered: boolean } }).__courseLoader.covered,
@@ -740,7 +740,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     logger.info('Agent tab renders agent-ai and keeps the edX iframe mounted but hidden');
   });
 
-  test('Checkpoint 37: Agent tab holds a course-loading spinner until the edX iframe mounts', async ({
+  test('Checkpoint 37: Agent tab holds the workspace loader until the edX iframe mounts', async ({
     page,
   }) => {
     // Record the order in which the three markers first appear, so the assertion
@@ -748,7 +748,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     await page.addInitScript(() => {
       const order: string[] = [];
       const markers: Record<string, string> = {
-        loading: '[data-testid="course-agent-chat-loading"]',
+        loading: '[data-testid="course-agent-chat-loading"] [data-testid="workspace-loader"]',
         edxIframe: 'iframe#edx-iframe',
         agent: 'agent-ai',
       };
@@ -790,7 +790,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
       () => (window as unknown as { __agentMountOrder: string[] }).__agentMountOrder,
     );
 
-    // The chat is the last of the three to appear: the spinner stands in for it,
+    // The chat is the last of the three to appear: the loader stands in for it,
     // and the edX iframe is mounted before the agent takes over.
     expect(order).toContain('loading');
     expect(order).toContain('edxIframe');

@@ -25,6 +25,7 @@ import {
   useGetCoursesAdvancedSettingsQuery,
   useUpdateCoursesAdvancedSettingsMutation,
 } from '@/services/studio';
+import { AppLoader } from '@/components/app-loader';
 
 interface AdvancedSetting {
   value: any;
@@ -409,7 +410,9 @@ export function AdvancedSettingsCard({
                   aria-label="Loading advanced settings"
                   data-testid="advanced-settings-loading"
                 >
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent"></div>
+                  <div aria-hidden="true">
+                    <AppLoader className="h-auto" />
+                  </div>
                 </div>
               ) : !advancedSettings ? (
                 <div className="p-8">

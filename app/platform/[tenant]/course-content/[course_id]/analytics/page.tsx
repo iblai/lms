@@ -11,6 +11,7 @@ import { checkRbacPermission } from '@/hoc';
 import { useGetDepartmentMemberCheckQuery } from '@/services/core';
 import { useCourseUserRoles } from '@/hooks/courses/use-course-user-roles';
 import { getErrorPageUrl } from '@/utils/helpers';
+import { AppLoader } from '@/components/app-loader';
 
 export default function AnalyticsPage() {
   const params = useParams();
@@ -41,7 +42,7 @@ export default function AnalyticsPage() {
   if (!permissionsResolved || !canViewAnalytics) {
     return (
       <div className="flex h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <AppLoader className="h-auto" />
       </div>
     );
   }

@@ -147,8 +147,8 @@ describe('CredentialsCard', () => {
 
       render(<CredentialsCard {...defaultProps} expandedSections={{ credentials: true }} />);
 
-      // Check for loading spinner (animate-spin class)
-      const spinner = document.querySelector('.animate-spin');
+      // Check for the workspace loader
+      const spinner = document.querySelector('[data-testid="workspace-loader"]');
       expect(spinner).toBeInTheDocument();
     });
   });

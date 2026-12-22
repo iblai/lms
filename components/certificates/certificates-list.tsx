@@ -20,6 +20,7 @@ import { getUserName } from '@/utils/helpers';
 import { CertificateCard } from './certificate-card';
 import { ActionButton, Notice, errorMessage } from './certificate-ui';
 import { CredentialFormDialog } from './credential-form-dialog';
+import { AppLoader } from '@/components/app-loader';
 
 // Divides evenly into the grid's 2, 3 and 4 columns.
 export const PAGE_SIZE = 12;
@@ -180,7 +181,9 @@ export function CertificatesList({ tenant }: { tenant: string }) {
               role="status"
               aria-label="Loading certificates"
             >
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+              <div aria-hidden="true">
+                <AppLoader className="h-auto" />
+              </div>
             </div>
           )}
 

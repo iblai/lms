@@ -12,6 +12,7 @@ import {
   LabelList,
   Tooltip,
 } from 'recharts';
+import { AppLoader } from '@/components/app-loader';
 
 /** Minutes → plain words ("45m", "7h", "7h 20m"). Empty for no activity. */
 const formatDuration = (minutes: number): string => {
@@ -40,7 +41,7 @@ export function ProfileTimeChart({
     <div className="mb-4 border-b border-gray-200 pb-2">
       {timeSpentLoading ? (
         <div className="flex items-center justify-center" style={{ height: chartHeight }}>
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent"></div>
+          <AppLoader className="h-auto" />
         </div>
       ) : (
         <div className="relative" style={{ height: chartHeight }}>

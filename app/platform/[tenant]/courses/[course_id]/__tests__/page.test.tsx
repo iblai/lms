@@ -127,7 +127,7 @@ describe('CourseDetailsPage', () => {
 
     render(<CourseDetailsPage />);
 
-    expect(document.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(document.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
   });
 
   it('shows empty state when no course data', () => {
@@ -386,7 +386,7 @@ describe('CourseDetailsPage', () => {
 
     render(<CourseDetailsPage />);
 
-    expect(document.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(document.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
   });
 
   it('shows skeleton button when courseButtonActionLoading is true', () => {
@@ -526,7 +526,7 @@ describe('CourseDetailsPage', () => {
     render(<CourseDetailsPage />);
 
     expect(screen.queryByTestId('empty-box')).not.toBeInTheDocument();
-    expect(document.querySelector('.animate-spin')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-testid="workspace-loader"]')).not.toBeInTheDocument();
   });
 
   it('hides duration when not provided', () => {

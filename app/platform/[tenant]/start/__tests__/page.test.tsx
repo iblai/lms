@@ -31,13 +31,8 @@ vi.mock('@iblai/iblai-js/web-utils', () => ({
   })),
 }));
 
-// Mock Spinner component
-vi.mock('@/components/spinner', () => ({
-  Spinner: ({ className }: { className?: string }) => (
-    <div data-testid="spinner" className={className}>
-      Loading...
-    </div>
-  ),
+vi.mock('@/components/app-loader', () => ({
+  AppLoader: () => <div data-testid="workspace-loader" />,
 }));
 
 // Mock OnboardingFlow component
@@ -70,7 +65,7 @@ describe('StartOnboarding page', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  it('shows the Spinner while metadata is loading (still enabled)', () => {
+  it('shows the workspace loader while metadata is loading (still enabled)', () => {
     // Keep startPageEnabled truthy by providing enabled metadata so the
     // loading branch is reached rather than the redirect branch.
     vi.mocked(useTenantMetadata).mockReturnValue({
@@ -81,22 +76,9 @@ describe('StartOnboarding page', () => {
 
     render(<StartOnboarding />);
 
-    expect(screen.getByTestId('spinner')).toBeInTheDocument();
+    expect(screen.getByTestId('workspace-loader')).toBeInTheDocument();
     expect(screen.queryByTestId('onboarding-flow')).not.toBeInTheDocument();
     expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  it('renders the Spinner with the correct className', () => {
-    vi.mocked(useTenantMetadata).mockReturnValue({
-      metadata: { enable_start_screen_display: true },
-      isLoading: true,
-      isError: false,
-    } as any);
-
-    render(<StartOnboarding />);
-
-    const spinner = screen.getByTestId('spinner');
-    expect(spinner).toHaveClass('h-14', 'w-14', 'text-[var(--primary)]');
   });
 
   it('redirects to /home when startPageEnabled returns false', () => {

@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/pagination';
 import { useCredentials } from '@/hooks/courses/use-credentials';
 import { CredentialModal } from './credential-modal';
+import { AppLoader } from '@/components/app-loader';
 
 interface CredentialsCardProps {
   courseId: string;
@@ -211,7 +212,7 @@ export function CredentialsCard({
             <div className="border-t border-gray-200">
               {isLoadingCredentials ? (
                 <div className="flex justify-center p-8">
-                  <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent"></div>
+                  <AppLoader className="h-auto" />
                 </div>
               ) : credentials?.result?.data?.length === 0 ? (
                 <div className="p-8">

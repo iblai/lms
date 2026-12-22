@@ -7,6 +7,7 @@ import { useGetPublicPlatformMembershipQuery } from '@iblai/iblai-js/data-layer'
 import { isLoggedIn } from '@iblai/iblai-js/web-utils';
 import { useTenantParam } from '@/hooks/use-tenant-param';
 import { redirectToAuthSpa } from '@/utils/helpers';
+import { AppLoader } from '@/components/app-loader';
 
 /**
  * URL-level access gate for the public-capable routes (discover, course-about,
@@ -42,7 +43,7 @@ export function SelfLinkingGuard({ children }: { children: React.ReactNode }) {
   if (!userIsLoggedIn && (isResolving || shouldRedirect)) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <AppLoader className="h-auto" />
       </div>
     );
   }

@@ -139,7 +139,7 @@ describe('CourseAgentChat', () => {
       metadata: {},
     });
     const { container } = renderWithContext();
-    expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
   });
 
   it('renders a loader while mentors are loading', async () => {
@@ -150,7 +150,7 @@ describe('CourseAgentChat', () => {
       { isLoading: true, isFetching: false },
     ] as any);
     const { container } = renderWithContext();
-    expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
   });
 
   it('renders the agent-ai web component after resolving a mentor', async () => {
@@ -653,7 +653,7 @@ describe('CourseAgentChat', () => {
       await waitFor(() => {
         expect(getByTestId('course-agent-chat-loading')).toBeInTheDocument();
       });
-      expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+      expect(container.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
       expect(container.querySelector('agent-ai')).not.toBeInTheDocument();
     });
 

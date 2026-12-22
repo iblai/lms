@@ -2,15 +2,16 @@
 
 import { useContext, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { Loader2, Minimize2 } from 'lucide-react';
+import { Minimize2 } from 'lucide-react';
 import { EdxIframeContext } from '@/hooks/courses/edx-iframe-context';
 import { EdxIframe } from '@/components/edx-iframe/edx-iframe';
 import { useChatState } from '@/components/chat-button';
 import { cn } from '@/lib/utils';
+import { AppLoader } from '@/components/app-loader';
 
 const AgentChatLoading = () => (
   <div className="flex h-full w-full items-center justify-center bg-white">
-    <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+    <AppLoader className="h-auto" />
   </div>
 );
 

@@ -12,6 +12,7 @@ import {
   isCourseContentModeOn,
 } from '@/utils/course-content-mode';
 import { getErrorPageUrl } from '@/utils/helpers';
+import { AppLoader } from '@/components/app-loader';
 
 export function CourseAccessGuard({
   course,
@@ -106,7 +107,7 @@ export function CourseAccessGuard({
   if (!isReady || isNotFound || isTabDisabled || shouldRedirectToSibling || shouldRedirectToAbout) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <AppLoader className="h-auto" />
       </div>
     );
   }
