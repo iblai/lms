@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.116.0](https://github.com/iblai/lms/compare/skills-v0.115.3...skills-v0.116.0) (2026-12-23)
+
+### Features
+
+* **courses:** loading state until edx iframe loads all assets ([09cdb84](https://github.com/iblai/lms/commit/09cdb843b70554ccfff6650a9e4e62e32e62f622))
+* **courses:** loading state until edx iframe loads all assets > package version updated ([180df4a](https://github.com/iblai/lms/commit/180df4a36f949abafc1f4598b4c09b12de7b4a2f))
+* **edx-iframe:** keep the workspace loader up until the edX course iframe is styled ([cb4499c](https://github.com/iblai/lms/commit/cb4499c6ec4680834385f005ef18602eecfed7e8))
+* overall spinners replaced to workspace loader ([47ec938](https://github.com/iblai/lms/commit/47ec938c101e9a1ac71de34fae7be1dc9e0d9e18))
+* overall spinners replaced to workspace loader ([3b44320](https://github.com/iblai/lms/commit/3b4432018d1d93da803613fc09672300d65d6ac7))
+
+### Bug Fixes
+
+* assessment agent not loading on edxiframe logic update ([bd93a8c](https://github.com/iblai/lms/commit/bd93a8c58619a4a22acd541607dd3009adf3b4ba))
+
+### Chores
+
+* iblai-js updated to 4.11.1 ([096c74e](https://github.com/iblai/lms/commit/096c74ea04c34f0a9b5bcdd0c60c7fb858fe8b5c))
+
 ## [0.115.3](https://github.com/iblai/lms/compare/skills-v0.115.2...skills-v0.115.3) (2026-12-23)
 
 ### Documentation
