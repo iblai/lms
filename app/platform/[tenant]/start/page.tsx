@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import { config } from '@/lib/config';
 import { useTenantParam } from '@/hooks/use-tenant-param';
 import { useTenantMetadata } from '@iblai/iblai-js/web-utils';
@@ -10,11 +10,7 @@ import { redirect } from 'next/navigation';
 // Onboarding pulls framer-motion across its slides; defer it past the metadata guard.
 const OnboardingFlow = dynamic(() => import('@/components/onboarding'), {
   ssr: false,
-  loading: () => (
-    <div className="flex min-h-screen items-center justify-center">
-      <Spinner className="h-14 w-14 text-[var(--primary)]" />
-    </div>
-  ),
+  loading: () => <AppLoader />,
 });
 
 export default function StartOnboarding() {
@@ -35,11 +31,7 @@ export default function StartOnboarding() {
   }
 
   if (isLoadingMetadata) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner className="h-14 w-14 text-[var(--primary)]" />
-      </div>
-    );
+    return <AppLoader />;
   }
 
   return <OnboardingFlow />;

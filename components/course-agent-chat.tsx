@@ -20,7 +20,7 @@ import {
   useEdxIframeLoaded,
 } from '@/hooks/courses/use-edx-iframe-loaded';
 import { useUnitAutoCompletion } from '@/hooks/courses/use-unit-auto-completion';
-import { Spinner } from '@/components/spinner';
+import { AppLoader } from '@/components/app-loader';
 import { findOutlineNode } from '@/utils/assessment-mentor';
 
 export function CourseAgentChat() {
@@ -133,7 +133,7 @@ export function CourseAgentChat() {
 }
 
 // Stands in for the agent while the course iframe loads, so the tab shows the
-// app's usual loading spinner rather than an empty panel.
+// app's usual loader rather than an empty panel.
 function CourseAgentChatLoading() {
   return (
     <div
@@ -142,7 +142,9 @@ function CourseAgentChatLoading() {
       data-testid="course-agent-chat-loading"
       className="flex h-full w-full items-center justify-center bg-white"
     >
-      <Spinner className="h-14 w-14" />
+      <div aria-hidden="true">
+        <AppLoader className="h-auto" />
+      </div>
     </div>
   );
 }

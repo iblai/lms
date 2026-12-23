@@ -24,6 +24,24 @@ export const EDX_IFRAME_LOAD_FALLBACK_MS = 15_000;
  */
 export const EDX_UNIT_LOADED_GRACE_MS = 1_000;
 
+/**
+ * Posted by the edX page's script around its stylesheet: `loading` before it
+ * requests `lms.css` (which it only does on window load, so the iframe's own
+ * load event says nothing about it), `ready` once that request has settled.
+ */
+export const EDX_CONTENT_STATUS_MESSAGE_TYPE = 'content.status';
+
+/**
+ * How long after the iframe element's load event to wait for a `content.status`
+ * frame before revealing the page. edX deployments without it never send one.
+ */
+export const EDX_CONTENT_STATUS_GRACE_MS = 1_000;
+
+export interface EdxContentStatusMessage {
+  type: typeof EDX_CONTENT_STATUS_MESSAGE_TYPE;
+  status: 'loading' | 'ready';
+}
+
 export interface EdxUnitLoadedMessage {
   type: typeof EDX_UNIT_LOADED_MESSAGE_TYPE;
   usageId: string;
@@ -60,6 +78,12 @@ export function isEdxUnitLoadedMessage(data: unknown): data is EdxUnitLoadedMess
   if (!data || typeof data !== 'object') return false;
   const { type, usageId } = data as Partial<EdxUnitLoadedMessage>;
   return type === EDX_UNIT_LOADED_MESSAGE_TYPE && typeof usageId === 'string' && usageId !== '';
+}
+
+export function isEdxContentStatusMessage(data: unknown): data is EdxContentStatusMessage {
+  if (!data || typeof data !== 'object') return false;
+  const { type, status } = data as Partial<EdxContentStatusMessage>;
+  return type === EDX_CONTENT_STATUS_MESSAGE_TYPE && (status === 'loading' || status === 'ready');
 }
 
 function announceUnitLoaded(usageId: string) {

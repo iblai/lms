@@ -9,6 +9,7 @@ import { useTenantParam } from '@/hooks/use-tenant-param';
 import { config } from '@/lib/config';
 import { useGetDepartmentMemberCheckQuery } from '@/services/core';
 import { getErrorPageUrl } from '@/utils/helpers';
+import { AppLoader } from '@/components/app-loader';
 
 /**
  * Who may open the native Studio: the audience of the sidebar's Studio entry
@@ -46,7 +47,7 @@ export function StudioAccessGuard({ children }: { children: React.ReactNode }) {
   if (!canAccessStudio) {
     return (
       <div className="flex flex-1 items-center justify-center" data-testid="studio-access-pending">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <AppLoader className="h-auto" />
       </div>
     );
   }

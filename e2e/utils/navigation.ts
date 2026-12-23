@@ -14,8 +14,15 @@ export async function waitForAppShell(page: Page, timeout = 120_000): Promise<vo
   await expect(page.locator('header').first()).toBeVisible({ timeout });
 }
 
-export async function waitForLoaderToDisappear(page: Page, timeout = 30_000): Promise<void> {
-  await expect(page.getByRole('status', { name: 'Loading...' })).not.toBeVisible({ timeout });
+/**
+ * Wait until no workspace loader is on screen. Several can be mounted at once,
+ * and the Agent tab keeps an invisible one over its hidden edX iframe, so only
+ * visible ones count.
+ */
+export async function waitForLoaderToDisappear(page: Page, timeout = 120_000): Promise<void> {
+  await expect(page.getByTestId('workspace-loader').filter({ visible: true })).toHaveCount(0, {
+    timeout,
+  });
 }
 
 /**

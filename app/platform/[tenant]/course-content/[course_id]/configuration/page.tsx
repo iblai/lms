@@ -6,6 +6,7 @@ import { useParams, redirect } from 'next/navigation';
 import { useGetDepartmentMemberCheckQuery } from '@/services/core';
 import { useTenantParam } from '@/hooks/use-tenant-param';
 import { useCourseUserRoles } from '@/hooks/courses/use-course-user-roles';
+import { AppLoader } from '@/components/app-loader';
 
 // Staff-only tab; keep its Dialog/Select-heavy tree out of the shared course-content bundle.
 const ConfigurationTab = dynamic(
@@ -16,7 +17,7 @@ const ConfigurationTab = dynamic(
   {
     loading: () => (
       <div className="flex justify-center p-8">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        <AppLoader className="h-auto" />
       </div>
     ),
   },

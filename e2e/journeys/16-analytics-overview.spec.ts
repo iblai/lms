@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { logger } from '@iblai/iblai-js/playwright';
-import { waitForAppShell, gotoTenantPage } from '../utils/navigation';
+import { waitForAppShell, waitForLoaderToDisappear, gotoTenantPage } from '../utils/navigation';
 
 test.describe('Journey 16: Analytics Overview', () => {
   test.setTimeout(200_000);
@@ -20,9 +20,7 @@ test.describe('Journey 16: Analytics Overview', () => {
     await analyticsLink.click();
     await page.waitForURL((url) => url.href.includes('/analytics'), { timeout: 120_000 });
     // Wait for the global app loader (app/loading.tsx) to disappear before tests run.
-    await expect(page.getByRole('status', { name: 'Loading...' })).not.toBeVisible({
-      timeout: 120_000,
-    });
+    await waitForLoaderToDisappear(page);
   });
 
   test('CP-1: analytics page loads with stat cards', async ({ page }) => {

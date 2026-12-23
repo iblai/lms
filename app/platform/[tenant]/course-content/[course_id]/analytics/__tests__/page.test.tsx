@@ -5,6 +5,7 @@ import React from 'react';
 
 // AnalyticsCourseDetail from the SDK — stub it and echo its props so we can assert wiring.
 vi.mock('@iblai/iblai-js/web-containers', () => ({
+  WorkspaceLoader: () => <div role="status" data-testid="workspace-loader" />,
   AnalyticsCourseDetail: (props: any) => (
     <div data-testid="analytics-course-detail" data-props={JSON.stringify(props)} />
   ),
@@ -119,7 +120,7 @@ describe('AnalyticsPage', () => {
     mockMemberCheck.mockReturnValue({ isSuccess: false, isError: false });
     const { container } = renderPage();
     expect(mockRouterPush).not.toHaveBeenCalled();
-    expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
     expect(screen.queryByTestId('analytics-course-detail')).not.toBeInTheDocument();
   });
 
@@ -155,6 +156,6 @@ describe('AnalyticsPage', () => {
     });
     const { container } = renderPage();
     expect(mockRouterPush).not.toHaveBeenCalled();
-    expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
   });
 });

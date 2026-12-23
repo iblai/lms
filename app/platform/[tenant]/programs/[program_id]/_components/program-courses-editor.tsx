@@ -12,6 +12,7 @@ import { useTenantMetadata } from '@iblai/iblai-js/web-utils';
 import { useGetStudioProgramQuery, useUpdateStudioProgramMutation } from '@/services/studio';
 import { useGlobalCatalogQuery } from '@/hooks/search/use-global-catalog';
 import { useTenantParam } from '@/hooks/use-tenant-param';
+import { AppLoader } from '@/components/app-loader';
 
 const COURSE_KEY_PATTERN = /^course-v1:[^+\s]+\+[^+\s]+\+[^+\s]+$/;
 const SEARCH_LIMIT = 20;
@@ -223,8 +224,12 @@ export function ProgramCoursesEditor({
       <div
         className="flex items-center justify-center rounded-lg border border-gray-200 bg-white py-12"
         data-testid="program-courses-editor-loading"
+        role="status"
+        aria-label="Loading courses"
       >
-        <Loader2 className="h-8 w-8 animate-spin text-amber-500" aria-label="Loading courses" />
+        <div aria-hidden="true">
+          <AppLoader className="h-auto" />
+        </div>
       </div>
     );
   }

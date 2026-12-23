@@ -1,6 +1,6 @@
 # SkillsAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-18 | 332 checkpoints | 43 journeys | 100% covered
+> Last updated: 2026-12-22 | 333 checkpoints | 43 journeys | 100% covered
 
 ## How This Works
 
@@ -72,12 +72,13 @@ When adding a new page or modifying an existing user flow:
 
 ---
 
-## Journey 5: Course Content — Tab Navigation & Iframes (41 checkpoints) — `journeys/05-course-content-tabs.spec.ts`
+## Journey 5: Course Content — Tab Navigation & Iframes (42 checkpoints) — `journeys/05-course-content-tabs.spec.ts`
 
 **Source files:** `app/course-content/[course_id]/course/page.tsx`, `app/course-content/[course_id]/agent/page.tsx`, `app/course-content/[course_id]/progress/page.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/page.tsx`, `app/course-content/[course_id]/dates/page.tsx`, `app/course-content/[course_id]/discussion/page.tsx`, `app/course-content/[course_id]/instructor/page.tsx`, `app/course-content/[course_id]/bookmarks/page.tsx`, `app/course-content/[course_id]/configuration/page.tsx`, `app/course-content/[course_id]/learning-info/page.tsx`, `app/course-content/[course_id]/instructors/page.tsx`, `app/course-content/[course_id]/analytics/page.tsx`, `app/platform/[tenant]/course-content/[course_id]/monetization/page.tsx`, `app/course-content/[course_id]/layout.tsx`, `components/course-content-tabs.tsx`, `components/course-content-header.tsx`, `components/course-admin-shell.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/course-gradebook.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/all-grades.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/assessment-grades.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/user-assessment-panel.tsx`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/use-assessment-units.ts`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/use-course-grade.ts`, `app/platform/[tenant]/course-content/[course_id]/gradebook/_components/grade-override-dialog.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-dashboard.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/overview-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/membership-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/cohorts-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/extensions-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/attempts-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/reports-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/certificates-section.tsx`, `app/platform/[tenant]/course-content/[course_id]/instructor/_components/instructor-ui.tsx`, `services/instructor.ts`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/course-progress.tsx`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/progress-grades.tsx`, `app/platform/[tenant]/course-content/[course_id]/progress/_components/progress-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/dates/_components/course-dates.tsx`, `app/platform/[tenant]/course-content/[course_id]/dates/_components/dates-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/course-discussions.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/posts-list.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/thread-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/comment-item.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/post-form.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/topics-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/learners-view.tsx`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/discussion-utils.ts`, `app/platform/[tenant]/course-content/[course_id]/discussion/_components/discussion-html.tsx`, `services/course-home.ts`, `services/discussions.ts`, `utils/course-outline-links.ts`, `components/course-lesson-navigator.tsx`, `components/course-agent-chat.tsx`, `components/assessment-mentor-chat.tsx`, `utils/assessment-mentor.ts`, `hooks/courses/use-course-agent-bridge.ts`, `components/course-access-guard.tsx`, `components/edx-iframe/edx-iframe.tsx`, `hooks/courses/edx-iframe-context.ts`, `hooks/courses/use-edx-iframe-loaded.ts`, `hooks/courses/use-edx-iframe.ts`, `components/course-media-dropdown.tsx`, `services/course-metadata.ts`, `hooks/courses/use-course-user-roles.ts`
 
 - [x] Course content page loads with Progress and Dates tab links (Discussions too when the course has them), plus the Course and/or Agent tab (the Course tab is hidden when the course turns off `course_content_mode` for the viewer)
 - [x] Course tab displays an iframe with edX course content loaded _(skips when the course hides the Course tab)_
+- [x] Course tab keeps the workspace loader over the mounted edX iframe until the page reports its content (lms.css included) ready, then reveals it _(skips when the course hides the Course tab)_
 - [x] Progress tab renders natively off the course-home progress API: "Your progress", the course-completion ring, the current/passing grade bar, the grade summary (or the no-grading-policy note), detailed grades and related links
 - [x] Dates tab renders natively off the course-home dates API: "Important dates" and a timeline grouped by day with the Today marker (or the empty state)
 - [x] Discussions tab (first enrolled course that has discussions) renders natively with All posts / My posts / Topics / Learners views; Topics lists the course topics and Learners the activity table
@@ -90,7 +91,7 @@ When adding a new page or modifying an existing user flow:
 - [x] No error messages (Bad request, 500, Server error, or the native pages' "Couldn't load" banner) appear on any course tab the course shows
 - [x] Agent tab is visible when `course.agent_content_mode === true` and its link points at `/course-content/<id>/agent`
 - [x] `/agent` route mounts the `<agent-ai>` chat full-width and keeps the edX iframe attached but hidden via Tailwind's `hidden` class
-- [x] The `/agent` tab shows a course-loading spinner and only mounts `<agent-ai>` once the hidden edX iframe has loaded
+- [x] The `/agent` tab shows the workspace loader and only mounts `<agent-ai>` once the hidden edX iframe has loaded
 - [x] `CourseAccessGuard` redirects to `/error/403` when visiting `/agent` on a course where `agent_content_mode !== true`
 - [x] Previous / Keep Learning buttons in the tabs row switch units and flip the URL's `unit_id`
 - [x] Switching units on the `/agent` tab fires the `Switched to "<unit>"` confirmation toast
@@ -251,14 +252,14 @@ When adding a new page or modifying an existing user flow:
 
 ## Journey 16: Analytics Overview (6 checkpoints) — `journeys/16-analytics-overview.spec.ts`
 
-**Source files:** `app/analytics/page.tsx`, `app/analytics/layout.tsx`, `app/loading.tsx`, `components/analytics-sidebar.tsx`, `components/spinner.tsx`
+**Source files:** `app/analytics/page.tsx`, `app/analytics/layout.tsx`, `app/loading.tsx`, `components/analytics-sidebar.tsx`, `components/app-loader.tsx`
 
 - [x] Analytics page (/analytics) loads with an Overview tab and summary dashboard _(admin only)_
 - [x] Overview displays key metrics cards (users, courses, engagement stats)
 - [x] Analytics sidebar tabs (Overview, Users, Courses, Programs, Topics, Transcripts, Financial, Data Reports) are visible
 - [x] Time filter controls are functional and update dashboard data
 - [x] Groups filter dropdown is visible and can filter analytics by user groups
-- [x] Global suspense loader (`app/loading.tsx` + `components/spinner.tsx`) hides before analytics content renders
+- [x] Global workspace loader (`app/loading.tsx` + `components/app-loader.tsx`) hides before analytics content renders
 
 ---
 
@@ -586,7 +587,7 @@ starts an LMS session with a token minted from the app's own SSO token request (
 - [x] Expanding the subsection in Studio lists its units; Actions → Duplicate on the last unit appends a "Duplicate of …" unit flagged "Unpublished units will not be released"
 - [x] The copy is renamed with a timestamped name through the inline display-name editor and the name is saved
 - [x] The unit's Publish control opens the "Publish <name>" dialog and confirming publishes it (`is-live`, no Publish control, no unpublished notice)
-- [x] Back on the Agent tab, a reload shows the new unit in the outline with an empty completion ring once the chat is ready (host and embed spinners gone, prompt box enabled); the unit total grows by one
+- [x] Back on the Agent tab, a reload shows the new unit in the outline with an empty completion ring once the chat is ready (host loader and embed spinner gone, prompt box enabled); the unit total grows by one
 - [x] Clicking the new unit puts its usage id in `?unit_id`, fires the `Switched to "<unit>"` toast, updates the unit breadcrumb and `aria-current`, and the agent answers the switch
 - [x] Sending "mark this lesson as completed" makes the agent think, use a tool and confirm the completion; the mentor relays a `lesson.completed` message with the unit's usage id, `completion: 1` and display name
 - [x] The outline refreshes: the new unit's completion icon becomes the filled check and the completed-unit count grows by one; the unit is deleted from Studio afterwards

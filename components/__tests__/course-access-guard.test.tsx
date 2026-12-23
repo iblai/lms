@@ -47,7 +47,7 @@ describe('CourseAccessGuard', () => {
         </CourseAccessGuard>,
       );
       expect(screen.queryByText('content')).not.toBeInTheDocument();
-      expect(document.querySelector('.animate-spin')).toBeInTheDocument();
+      expect(document.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
     });
 
     it('does not redirect when not started', () => {
@@ -68,7 +68,7 @@ describe('CourseAccessGuard', () => {
         </CourseAccessGuard>,
       );
       expect(screen.queryByText('content')).not.toBeInTheDocument();
-      expect(document.querySelector('.animate-spin')).toBeInTheDocument();
+      expect(document.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
     });
 
     it('does not redirect while still loading', () => {
@@ -180,7 +180,7 @@ describe('CourseAccessGuard', () => {
         </CourseAccessGuard>,
       );
       expect(screen.queryByText('content')).not.toBeInTheDocument();
-      expect(document.querySelector('.animate-spin')).toBeInTheDocument();
+      expect(document.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
     });
   });
 
@@ -569,7 +569,7 @@ describe('CourseAccessGuard', () => {
       expect(mockPush).not.toHaveBeenCalled();
       expect(mockReplace).not.toHaveBeenCalled();
       expect(screen.queryByText('content')).not.toBeInTheDocument();
-      expect(document.querySelector('.animate-spin')).toBeInTheDocument();
+      expect(document.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
     });
   });
 
@@ -658,7 +658,7 @@ describe('CourseAccessGuard', () => {
       );
       expect(mockReplace).not.toHaveBeenCalled();
       expect(screen.queryByText('content')).not.toBeInTheDocument();
-      expect(document.querySelector('.animate-spin')).toBeInTheDocument();
+      expect(document.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
     });
   });
 });

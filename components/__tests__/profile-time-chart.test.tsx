@@ -58,7 +58,7 @@ describe('ProfileTimeChart', () => {
       timeSpentLoading: true,
     });
     const { container } = render(<ProfileTimeChart />);
-    expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="workspace-loader"]')).toBeInTheDocument();
   });
 
   it('renders chart components when data is loaded', () => {
@@ -98,7 +98,7 @@ describe('ProfileTimeChart', () => {
       timeSpentLoading: false,
     });
     const { container } = render(<ProfileTimeChart />);
-    expect(container.querySelector('.animate-spin')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-testid="workspace-loader"]')).not.toBeInTheDocument();
   });
 
   it('formats X axis ticks to just the day ("Tue 08/07/26" → "Tue")', () => {

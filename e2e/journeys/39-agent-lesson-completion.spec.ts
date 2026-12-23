@@ -199,7 +199,7 @@ test.describe('Journey 39: Agent Lesson Completion', () => {
       }
       await expect(row, `"${lessonName}" never reached the course outline`).toBeVisible();
 
-      // Ready means: the host's course-loading spinner is gone and the prompt
+      // Ready means: the host's workspace loader is gone and the prompt
       // box takes input.
       await expect(page.locator('agent-ai')).toBeAttached({ timeout: 180_000 });
       await expect(page.getByTestId('course-agent-chat-loading')).toBeHidden({ timeout: 180_000 });

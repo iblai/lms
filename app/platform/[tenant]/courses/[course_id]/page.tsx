@@ -29,6 +29,7 @@ import { AboutTab } from './_components/about-tab';
 import { SyllabusTab } from './_components/syllabus-tab';
 import { CoursePreviewMedia } from './_components/course-preview-media';
 import { ContentHero, type ContentHeroFact } from '@/components/content-hero';
+import { AppLoader } from '@/components/app-loader';
 
 dayjs.extend(duration);
 
@@ -190,7 +191,7 @@ export default function CourseDetailsPage() {
     <>
       {(courseInfoLoadingState === 'not-started' || courseInfoLoadingState === 'loading') && (
         <div className="flex flex-1 items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent"></div>
+          <AppLoader className="h-auto" />
         </div>
       )}
 

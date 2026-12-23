@@ -182,6 +182,58 @@ test.describe('Journey 05: Course Content Tabs', () => {
     logger.info('Course tab iframe has content');
   });
 
+  test('Checkpoint 42: Course tab keeps the workspace loader over the iframe until its content is ready', async ({
+    page,
+  }) => {
+    // Record whether the loader ever covered a mounted iframe, so the assertion
+    // does not depend on catching a transient state at the right moment.
+    await page.addInitScript(() => {
+      const state = { covered: false };
+      (window as unknown as { __courseLoader: typeof state }).__courseLoader = state;
+      new MutationObserver(() => {
+        const wrapper = document.querySelector('iframe#edx-iframe')?.parentElement?.parentElement;
+        if (wrapper?.querySelector('[data-testid="workspace-loader"]')) state.covered = true;
+      }).observe(document, { childList: true, subtree: true });
+    });
+
+    const ready = await navigateToCourseContent(page);
+
+    if (!ready) {
+      test.skip();
+      return;
+    }
+
+    const courseTab = await getCourseTab(page);
+
+    if (!courseTab) {
+      logger.info('Course tab hidden by the course content-mode settings — skipping');
+      test.skip();
+      return;
+    }
+
+    await courseTab.click();
+    await expect(page).toHaveURL(/\/course(\?|$)/, { timeout: 30000 });
+
+    const hasModules = await page
+      .getByTestId('outline-summary')
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!hasModules) {
+      logger.info('Course outline has no modules — nothing to frame; skipping');
+      test.skip();
+      return;
+    }
+
+    await expect(page.locator('iframe#edx-iframe')).toBeVisible({ timeout: 120_000 });
+    await waitForLoaderToDisappear(page);
+
+    const covered = await page.evaluate(
+      () => (window as unknown as { __courseLoader: { covered: boolean } }).__courseLoader.covered,
+    );
+    expect(covered).toBe(true);
+  });
+
   test('Checkpoint 3: Progress tab renders natively with completion and grades', async ({
     page,
   }) => {
@@ -688,7 +740,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     logger.info('Agent tab renders agent-ai and keeps the edX iframe mounted but hidden');
   });
 
-  test('Checkpoint 37: Agent tab holds a course-loading spinner until the edX iframe mounts', async ({
+  test('Checkpoint 37: Agent tab holds the workspace loader until the edX iframe mounts', async ({
     page,
   }) => {
     // Record the order in which the three markers first appear, so the assertion
@@ -696,7 +748,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
     await page.addInitScript(() => {
       const order: string[] = [];
       const markers: Record<string, string> = {
-        loading: '[data-testid="course-agent-chat-loading"]',
+        loading: '[data-testid="course-agent-chat-loading"] [data-testid="workspace-loader"]',
         edxIframe: 'iframe#edx-iframe',
         agent: 'agent-ai',
       };
@@ -738,7 +790,7 @@ test.describe('Journey 05: Course Content Tabs', () => {
       () => (window as unknown as { __agentMountOrder: string[] }).__agentMountOrder,
     );
 
-    // The chat is the last of the three to appear: the spinner stands in for it,
+    // The chat is the last of the three to appear: the loader stands in for it,
     // and the edX iframe is mounted before the agent takes over.
     expect(order).toContain('loading');
     expect(order).toContain('edxIframe');
