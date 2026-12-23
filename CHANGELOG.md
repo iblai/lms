@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.115.2](https://github.com/iblai/lms/compare/skills-v0.115.1...skills-v0.115.2) (2026-12-23)
+
+### Chores
+
+* iblai-js updated to 4.11.1 ([14eceef](https://github.com/iblai/lms/commit/14eceefbd712a01947a9de93dc26ad493436f586))
+
 ## [0.115.1](https://github.com/iblai/lms/compare/skills-v0.115.0...skills-v0.115.1) (2026-12-22)
 
 ### Bug Fixes
