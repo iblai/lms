@@ -61,7 +61,7 @@ importers:
         specifier: 4.166.0-ai
         version: 4.166.0-ai
       '@iblai/iblai-js':
-        specifier: '4.11.1 '
+        specifier: 4.11.1
         version: 4.11.1(50891539357fb08127b537dca6c5f1a9)
       '@livekit/components-react':
         specifier: 2.8.1
