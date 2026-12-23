@@ -131,7 +131,7 @@ Whether you're an enterprise building an internal upskilling program, a universi
 
 ### Prerequisites
 
-- **Node.js 25.3.0+** (we recommend using [nvm](https://github.com/nvm-sh/nvm))
+- **Node.js 26.15.0+** (we recommend using [nvm](https://github.com/nvm-sh/nvm))
 - **pnpm 10+** — `npm install -g pnpm`
 
 ### 1. Clone the repository
