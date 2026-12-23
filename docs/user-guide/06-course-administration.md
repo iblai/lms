@@ -64,11 +64,15 @@ When the course's grades are frozen, a _Grades are frozen_ label appears and sco
 
 If the course has units that an AI agent grades (see [Creating an assessment](15-assessments.md)), the page opens on **Assessments**. Switch to **All Grades** for the table described above.
 
+![Assessments, with the latest score of each person](images/16-assessment-results/table.jpg)
+
 **Assessments** lists everyone who has taken one, with their latest score for each assessment, when they were last graded and their course grade.
 
 - Search by name or email, or pick a single assessment.
 - Select a person to see the agent's feedback and the points for each rubric criterion. You can also override the score there.
 - _Adjusted_ marks a score that someone changed. _Not in course grade_ marks one that didn't reach the course.
+
+For the full walkthrough, including how to change a score and why a course grade can stay at 0%, see [Reviewing assessment results](16-assessment-results.md).
 
 ## Membership
 

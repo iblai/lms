@@ -66,19 +66,19 @@ When something goes wrong, the LMS shows an error page. Each one has **Back to H
 
 ## Glossary
 
-| Term                              | Meaning                                                                                                                                   |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Tenant / Organization**         | An isolated LMS space with its own users, catalog and settings, identified by a key such as `demo-org-1`                                  |
-| **Course**                        | A unit of learning with sections, subsections and units, delivered through the course player                                              |
-| **Program**                       | A series of courses taken together, optionally leading to a program credential                                                            |
-| **Pathway**                       | A guided sequence of learning content towards a skill or role                                                                             |
-| **Section / Subsection / Unit**   | The three levels of a course outline. Graded work lives in subsections.                                                                   |
-| **Self-paced / Instructor-paced** | Whether learners set their own pace, or follow release and due dates set by the course team                                               |
-| **Agent**                         | An AI assistant (mentor) that chats with learners, either organization-wide or attached to a course                                       |
-| **Assessment**                    | A unit where an AI agent asks questions, grades the answers and marks the unit complete. See [Creating an assessment](15-assessments.md). |
-| **Credential / Certificate**      | Proof of achievement issued to a learner, with a public, verifiable page                                                                  |
-| **Watcher**                       | Someone who follows particular groups of learners, with access to some analytics                                                          |
-| **Credits**                       | The organization's balance for AI usage                                                                                                   |
-| **RBAC**                          | Role-based access control. Roles bundle permissions, policies grant roles to users or groups on resources.                                |
-| **Cohort**                        | A group of learners within a course, for discussions and cohort-specific content                                                          |
-| **Admin mode / User mode**        | The header toggle that shows or hides admin tools for organization admins                                                                 |
+| Term                              | Meaning                                                                                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Tenant / Organization**         | An isolated LMS space with its own users, catalog and settings, identified by a key such as `demo-org-1`                                                                                               |
+| **Course**                        | A unit of learning with sections, subsections and units, delivered through the course player                                                                                                           |
+| **Program**                       | A series of courses taken together, optionally leading to a program credential                                                                                                                         |
+| **Pathway**                       | A guided sequence of learning content towards a skill or role                                                                                                                                          |
+| **Section / Subsection / Unit**   | The three levels of a course outline. Graded work lives in subsections.                                                                                                                                |
+| **Self-paced / Instructor-paced** | Whether learners set their own pace, or follow release and due dates set by the course team                                                                                                            |
+| **Agent**                         | An AI assistant (mentor) that chats with learners, either organization-wide or attached to a course                                                                                                    |
+| **Assessment**                    | A unit where an AI agent asks questions, grades the answers and marks the unit complete. See [Creating an assessment](15-assessments.md) and [Reviewing assessment results](16-assessment-results.md). |
+| **Credential / Certificate**      | Proof of achievement issued to a learner, with a public, verifiable page                                                                                                                               |
+| **Watcher**                       | Someone who follows particular groups of learners, with access to some analytics                                                                                                                       |
+| **Credits**                       | The organization's balance for AI usage                                                                                                                                                                |
+| **RBAC**                          | Role-based access control. Roles bundle permissions, policies grant roles to users or groups on resources.                                                                                             |
+| **Cohort**                        | A group of learners within a course, for discussions and cohort-specific content                                                                                                                       |
+| **Admin mode / User mode**        | The header toggle that shows or hides admin tools for organization admins                                                                                                                              |
