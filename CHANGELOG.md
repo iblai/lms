@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.115.3](https://github.com/iblai/lms/compare/skills-v0.115.2...skills-v0.115.3) (2026-12-23)
+
+### Documentation
+
+* **user-guide:** reviewing assessment results, with screenshots ([307a075](https://github.com/iblai/lms/commit/307a075b7f051aab88ba5cac27a2c6d25ce2efe8))
+
 ## [0.115.2](https://github.com/iblai/lms/compare/skills-v0.115.1...skills-v0.115.2) (2026-12-23)
 
 ### Chores
