@@ -28,6 +28,35 @@ import { AppLoader } from '@/components/app-loader';
 // Only mounted inside a timed/special-exam subsection (examInfo set); defer its chunk.
 const TimedExam = dynamic(() => import('./timed-exam').then((m) => m.TimedExam), { ssr: false });
 
+const SESSION_KEYS = [
+  LOCALSTORAGE_KEYS.DM_TOKEN_KEY,
+  LOCALSTORAGE_KEYS.DM_TOKEN_EXPIRY,
+  // The embed's relay only passes an answer down when it carries an axd_token.
+  LOCALSTORAGE_KEYS.AXD_TOKEN_KEY,
+  LOCALSTORAGE_KEYS.TOKEN_EXPIRY,
+  LOCALSTORAGE_KEYS.EDX_TOKEN_KEY,
+  LOCALSTORAGE_KEYS.TENANTS,
+  LOCALSTORAGE_KEYS.TENANT,
+  LOCALSTORAGE_KEYS.CURRENT_TENANT,
+  LOCALSTORAGE_KEYS.USER_DATA,
+];
+
+/** The signed-in session, or null when there is none worth handing over. */
+const readSession = () => {
+  const session: Record<string, string> = {};
+  for (const key of SESSION_KEYS) {
+    const value = localStorage.getItem(key);
+    if (value) session[key] = value;
+  }
+  if (!session[LOCALSTORAGE_KEYS.DM_TOKEN_KEY] && !session[LOCALSTORAGE_KEYS.AXD_TOKEN_KEY]) {
+    return null;
+  }
+  // Answering with a dead token would only have the mentor ask again; unanswered,
+  // it prompts the learner to sign in.
+  const expiry = Date.parse(session[LOCALSTORAGE_KEYS.DM_TOKEN_EXPIRY] ?? '');
+  return expiry <= Date.now() ? null : session;
+};
+
 export const EdxIframe = () => {
   const {
     courseOutline,
@@ -205,6 +234,19 @@ export const EdxIframe = () => {
         if (event.source !== iframeRef.current?.contentWindow) return;
         cancelUnitLoadedGrace();
         markEdxUnitLoaded(event.data.usageId);
+        return;
+      }
+
+      // A mentor embedded in the unit lost its session; its `<agent-ai>` relays
+      // the request here. The answer carries tokens, so it goes only to the course
+      // iframe's own window, and only while that still shows the edX origin.
+      if (event.data.authExpired) {
+        const iframeWindow = iframeRef.current?.contentWindow;
+        if (!iframeWindow || event.source !== iframeWindow || !iframeUrlRef.current) return;
+        const edxOrigin = new URL(iframeUrlRef.current, window.location.href).origin;
+        if (event.origin !== edxOrigin) return;
+        const session = readSession();
+        if (session) iframeWindow.postMessage(session, edxOrigin);
         return;
       }
 

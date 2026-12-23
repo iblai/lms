@@ -912,4 +912,62 @@ describe('EdxIframe - JWT PostMessage', () => {
       expect(queryByTestId('workspace-loader')).toBeNull();
     });
   });
+
+  describe('session requests from a mentor inside the unit', () => {
+    const EDX_ORIGIN = new URL(defaultContextValue.iframeUrl).origin;
+    const session = {
+      dm_token: 'dm',
+      dm_token_expires: '2999-01-01T00:00:00Z',
+      axd_token: 'axd',
+      tenant: 'acme',
+    };
+    const store = (values: Record<string, string>) =>
+      Object.entries(values).forEach(([key, value]) => localStorage.setItem(key, value));
+
+    const ask = (overrides: { origin?: string; source?: MessageEventSource } = {}) => {
+      const { container } = renderEdxIframe({ ...defaultContextValue, activeTab: 'course' });
+      const iframeWindow = container.querySelector('iframe')!.contentWindow!;
+      const post = vi.spyOn(iframeWindow, 'postMessage').mockImplementation(() => {});
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { authExpired: true },
+          origin: EDX_ORIGIN,
+          source: iframeWindow,
+          ...overrides,
+        }),
+      );
+      return post;
+    };
+
+    it('answers the course iframe with the stored session, on its origin only', () => {
+      store(session);
+      const post = ask();
+
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(post).toHaveBeenCalledWith(session, EDX_ORIGIN);
+    });
+
+    it('never answers another window', () => {
+      store(session);
+      const windowPost = vi.spyOn(window, 'postMessage').mockImplementation(() => {});
+
+      expect(ask({ source: window })).not.toHaveBeenCalled();
+      expect(windowPost).not.toHaveBeenCalled();
+    });
+
+    it('never answers once the iframe has moved to another origin', () => {
+      store(session);
+      expect(ask({ origin: 'https://elsewhere.example' })).not.toHaveBeenCalled();
+    });
+
+    it('stays silent without a token', () => {
+      store({ tenant: 'acme' });
+      expect(ask()).not.toHaveBeenCalled();
+    });
+
+    it('stays silent when the stored session has expired', () => {
+      store({ ...session, dm_token_expires: '2020-01-01T00:00:00Z' });
+      expect(ask()).not.toHaveBeenCalled();
+    });
+  });
 });
