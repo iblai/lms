@@ -4,9 +4,13 @@ export const LOCALSTORAGE_KEYS = {
   TENANTS: 'tenants',
   REDIRECT_TO: 'redirect-to',
   REDIRECT_PATH: 'redirect-path',
-  AUTH_TOKEN: 'axd_token',
-  TOKEN_EXPIRY: 'axd_token_expires',
+  // The Data Manager token is what the app authenticates with; it is accepted
+  // on every endpoint that took an AXD token and lasts a fortnight rather than
+  // a day (iblai-platform#3086).
+  AUTH_TOKEN: 'dm_token',
+  TOKEN_EXPIRY: 'dm_token_expires',
   DM_TOKEN_EXPIRY: 'dm_token_expires',
+  AXD_TOKEN_EXPIRY: 'axd_token_expires',
   EDX_TOKEN_KEY: 'edx_jwt_token',
   DM_TOKEN_KEY: 'dm_token',
   AXD_TOKEN_KEY: 'axd_token',

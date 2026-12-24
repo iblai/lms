@@ -36,7 +36,7 @@ export function customDMFakeBaseQuery() {
 export function customAXDFakeBaseQuery() {
   return customFakeBaseQuery({
     baseUrl: config.urls.axd(),
-    token: `Token ` + getLocalStorageItem(LOCALSTORAGE_KEYS.AXD_TOKEN_KEY) || '',
+    token: `Token ` + getLocalStorageItem(LOCALSTORAGE_KEYS.DM_TOKEN_KEY) || '',
     includeCredentials: false,
   });
 }
