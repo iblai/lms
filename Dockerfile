@@ -4,9 +4,9 @@ WORKDIR /app
 
 ENV NODE_OPTIONS="--max-old-space-size=4096"
 
-# Install Node 25.3.0 (download official binary; the `n` npm package was
+# Install Node 26.15.0 (download official binary; the `n` npm package was
 # replaced by a security-holding placeholder and no longer works)
-RUN wget -qO- https://nodejs.org/dist/v25.3.0/node-v25.3.0-linux-x64.tar.gz | tar xz -C /usr/local --strip-components=1 \
+RUN wget -qO- https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.gz | tar xz -C /usr/local --strip-components=1 \
     && node --version
 
 # Enable Corepack and activate pnpm
@@ -52,9 +52,9 @@ WORKDIR /app
 # Alpine packages never get security fixes on their own. Upgrade them here.
 RUN apk upgrade --no-cache
 
-# Install Node 25.3.0 (download official musl binary for Alpine)
+# Install Node 26.15.0 (download official musl binary for Alpine)
 RUN apk add --no-cache libstdc++ \
-    && wget -qO- https://unofficial-builds.nodejs.org/download/release/v25.3.0/node-v25.3.0-linux-x64-musl.tar.gz | tar xz -C /usr/local --strip-components=1 \
+    && wget -qO- https://unofficial-builds.nodejs.org/download/release/v26.15.0/node-v26.15.0-linux-x64-musl.tar.gz | tar xz -C /usr/local --strip-components=1 \
     && node --version
 
 # Enable Corepack and activate pnpm
