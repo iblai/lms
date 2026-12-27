@@ -633,6 +633,31 @@ describe('useCourseDetail', () => {
       });
     });
 
+    it('enrolls, not Buy Now, someone the check lets into a course on sale', async () => {
+      mockCheckAccess.mockResolvedValue({
+        data: { has_access: true, reason: 'platform_admin', pricing: null },
+      });
+      mockHandleFetchCourseEligibility.mockResolvedValue({
+        is_enrolled: false,
+        can_enroll: true,
+        is_eligible: true,
+        invitation_only: false,
+      });
+      mockHandleFetchCourseMetaData.mockResolvedValue({
+        course_price: '$49.00',
+        sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'one_time' }],
+      });
+      const { result } = renderHook(() => useCourseDetail('course-123'));
+      await act(async () => {
+        await result.current.handleFetchCourseInfo();
+      });
+      await act(async () => {
+        await result.current.handleFetchCourseEligibilityInfo();
+      });
+
+      expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+    });
+
     it('reports access once the check grants it', async () => {
       const subscribed = { has_access: true, reason: 'active', pricing: null };
       mockCheckAccess.mockResolvedValue({ data: subscribed });

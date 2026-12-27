@@ -304,7 +304,14 @@ export const useCourseDetail = (rawCourseId: string) => {
             btn_label: INVITATION_ONLY_LABEL,
             btn_action: () => {},
           });
-        } else if (coursePrice && coursePrice !== 'Free' && parseInt(coursePrice) !== 0) {
+        } else if (
+          isEmpty(course?.sale_prices) &&
+          coursePrice &&
+          coursePrice !== 'Free' &&
+          parseInt(coursePrice) !== 0
+        ) {
+          // A course sold through the paywall only gets here once the access
+          // check has let the user in, so it enrolls instead of buying again.
           applyEligibility({
             btn_label: BUY_NOW_LABEL,
             btn_action: handleCreateCheckoutSession,
