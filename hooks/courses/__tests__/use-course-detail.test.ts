@@ -83,7 +83,7 @@ vi.mock('@/hooks/courses/use-course-metadata', () => ({
 }));
 
 import { useCourseDetail } from '../use-course-detail';
-import { inIframe } from '@/utils/helpers';
+import { getTenant, inIframe } from '@/utils/helpers';
 import { toast } from 'sonner';
 import { config } from '@/lib/config';
 import { useUserTenants } from '@iblai/iblai-js/web-utils';
@@ -633,29 +633,124 @@ describe('useCourseDetail', () => {
       });
     });
 
-    it('enrolls, not Buy Now, someone the check lets into a course on sale', async () => {
-      mockCheckAccess.mockResolvedValue({
-        data: { has_access: true, reason: 'platform_admin', pricing: null },
-      });
-      mockHandleFetchCourseEligibility.mockResolvedValue({
+    describe('with sale_prices in the course metadata', () => {
+      const notEnrolled = {
         is_enrolled: false,
         can_enroll: true,
         is_eligible: true,
         invitation_only: false,
-      });
-      mockHandleFetchCourseMetaData.mockResolvedValue({
-        course_price: '$49.00',
-        sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'one_time' }],
-      });
-      const { result } = renderHook(() => useCourseDetail('course-123'));
-      await act(async () => {
-        await result.current.handleFetchCourseInfo();
-      });
-      await act(async () => {
-        await result.current.handleFetchCourseEligibilityInfo();
+      };
+
+      beforeEach(() => {
+        mockCheckAccess.mockResolvedValue({
+          data: { has_access: true, reason: 'creator', pricing: null },
+        });
+        mockHandleFetchCourseEligibility.mockResolvedValue(notEnrolled);
+        mockHandleFetchCourseMetaData.mockResolvedValue({
+          course_price: '$49.00',
+          sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'one_time' }],
+        });
       });
 
-      expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+      const resolveCourseOnSale = async () => {
+        const { result } = renderHook(() => useCourseDetail('course-123'));
+        await act(async () => {
+          await result.current.handleFetchCourseInfo();
+        });
+        await act(async () => {
+          await result.current.handleFetchCourseEligibilityInfo();
+        });
+        return result;
+      };
+
+      it('says Enroll Now to someone the check lets in, and enrolls them without the edX checkout', async () => {
+        const result = await resolveCourseOnSale();
+        expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+
+        await act(async () => {
+          await result.current.courseEligibility.btn_action();
+        });
+        expect(mockCreateCourseEnrollment).toHaveBeenCalledWith({
+          course_details: { course_id: 'course-123' },
+        });
+        expect(mockCreateStripeCheckoutSession).not.toHaveBeenCalled();
+      });
+
+      it('says Purchase Now when there is no tenant to check access on and no eligibility', async () => {
+        localStorage.removeItem('current_tenant');
+        mockHandleFetchCourseEligibility.mockResolvedValue(null);
+        const result = await resolveCourseOnSale();
+
+        expect(mockCheckAccess).not.toHaveBeenCalled();
+        expect(result.current.courseEligibility.btn_label).toBe('Purchase Now');
+      });
+
+      it('opens the plans for someone without access', async () => {
+        mockCheckAccess.mockResolvedValue({ data: forSale });
+        const result = await resolveCourseOnSale();
+        expect(result.current.courseEligibility.btn_label).toBe('Purchase Now');
+
+        act(() => result.current.courseEligibility.btn_action());
+        expect(mockDispatch).toHaveBeenCalledWith({
+          type: 'setDisplayMonetizationCheckoutModal',
+          payload: true,
+        });
+        expect(mockCreateCourseEnrollment).not.toHaveBeenCalled();
+      });
+
+      it('keeps Access Course for someone enrolled', async () => {
+        mockHandleFetchCourseEligibility.mockResolvedValue({ ...notEnrolled, is_enrolled: true });
+        const result = await resolveCourseOnSale();
+        expect(result.current.courseEligibility.btn_label).toBe('Access Course');
+      });
+
+      it('keeps Invitation Only disabled', async () => {
+        mockHandleFetchCourseEligibility.mockResolvedValue({
+          ...notEnrolled,
+          invitation_only: true,
+        });
+        const result = await resolveCourseOnSale();
+        expect(result.current.courseEligibility.btn_label).toBe('Invitation Only');
+        expect(result.current.courseEligibility.disabled).toBe(true);
+      });
+
+      it.each([
+        ['main', undefined, 'Enroll Now - Course Starting Soon'],
+        ['test-tenant', '2999-01-01', 'Enroll Now'],
+      ])(
+        'applies the same labels under the eligibility rules on %s',
+        async (tenantKey, enrollment_start, enrollLabel) => {
+          vi.mocked(config.settings.courseEligibilityEnabled).mockReturnValue(true);
+          vi.mocked(getTenant).mockReturnValue(tenantKey);
+          mockHandleFetchCourseMetaData.mockResolvedValue({
+            enrollment_start,
+            sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'one_time' }],
+          });
+          try {
+            const admitted = await resolveCourseOnSale();
+            expect(admitted.current.courseEligibility.btn_label).toBe(enrollLabel);
+
+            localStorage.removeItem('current_tenant');
+            const unchecked = await resolveCourseOnSale();
+            expect(unchecked.current.courseEligibility.btn_label).toBe('Purchase Now');
+          } finally {
+            vi.mocked(config.settings.courseEligibilityEnabled).mockReturnValue(false);
+            vi.mocked(getTenant).mockReturnValue('test-tenant');
+          }
+        },
+      );
+
+      it('falls back to the access check when sale_prices is empty', async () => {
+        mockHandleFetchCourseMetaData.mockResolvedValue({ course_price: 'Free', sale_prices: [] });
+        expect((await resolveCourseOnSale()).current.courseEligibility.btn_label).toBe(
+          'Enroll Now',
+        );
+
+        mockCheckAccess.mockResolvedValue({ data: forSale });
+        expect((await resolveCourseOnSale()).current.courseEligibility.btn_label).toBe(
+          'Purchase Now',
+        );
+      });
     });
 
     it('reports access once the check grants it', async () => {

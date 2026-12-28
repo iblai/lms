@@ -18,13 +18,13 @@ Selecting a course card anywhere in the LMS opens its course page. This page tel
 
 ### The action button
 
-| Button              | When you see it                                               | What it does                                                                                                                                                             |
-| ------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Enroll Now**      | The course is free and open, and you are not enrolled         | Enrolls you straight away and opens the course                                                                                                                           |
-| **Access Course**   | You are enrolled                                              | Opens the [course player](05-course-content.md)                                                                                                                          |
-| **Purchase Now**    | The course is on sale and you haven't bought it               | Opens the plans you can buy. See [Buying a course](#buying-a-course). If you see _This isn't available to buy right now._, the course has no price; ask the course team. |
-| **Buy Now**         | The course has a price in its details, but no plans to choose | Takes you straight to the Stripe payment page                                                                                                                            |
-| **Invitation Only** | Enrollment is by invitation                                   | Nothing: the button is disabled. Ask the course team for an invitation.                                                                                                  |
+| Button              | When you see it                                                               | What it does                                                                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Enroll Now**      | You are not enrolled, and the course is free or you already have access to it | Enrolls you straight away and opens the course                                                                                                                           |
+| **Access Course**   | You are enrolled                                                              | Opens the [course player](05-course-content.md)                                                                                                                          |
+| **Purchase Now**    | The course is on sale and you don't have access                               | Opens the plans you can buy. See [Buying a course](#buying-a-course). If you see _This isn't available to buy right now._, the course has no price; ask the course team. |
+| **Buy Now**         | The course has a price in its details, but no plans to choose                 | Takes you straight to the Stripe payment page                                                                                                                            |
+| **Invitation Only** | Enrollment is by invitation                                                   | Nothing: the button is disabled. Ask the course team for an invitation.                                                                                                  |
 
 If you aren't signed in, the button takes you to the sign-in page first. When you come back, it carries on where you left off.
 

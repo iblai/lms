@@ -19,6 +19,7 @@ import {
   grantAccess,
   mockAccessCheck402,
   mockCheckout,
+  mockCourseOnSale,
   paywallModal,
   readOwnEmail,
   stubStripeCheckout,
@@ -383,5 +384,20 @@ test.describe('Journey 43: Course and Program Purchase', () => {
     await expect(toastWith(page, /Already subscribed/)).toHaveCount(0);
     await expect(pay).toBeEnabled();
     expect(checkouts).toHaveLength(1);
+  });
+
+  test('CP-13: A course on sale in its metadata offers Enroll Now to someone the access check lets in', async ({
+    page,
+  }) => {
+    await mockCourseOnSale(page);
+    const checked = await grantAccess(page, 'course');
+    await openCourse(page);
+
+    await expect(page.getByTestId('course-page-cta')).toHaveText('Enroll Now', {
+      timeout: 60_000,
+    });
+    expect(checked).toContainEqual(
+      expect.objectContaining({ itemType: 'course', itemId: courseIdIn(page.url()) }),
+    );
   });
 });

@@ -245,6 +245,12 @@ export const useCourseDetail = (rawCourseId: string) => {
       return;
     }
 
+    const onSale = !isEmpty(course?.sale_prices);
+    // `sale_prices` is the same for every caller, so it only decides for someone
+    // no access check has let in, such as an anonymous visitor.
+    const mustPurchase = onSale && !accessCheck?.has_access;
+    const enrollLabel = mustPurchase ? PURCHASE_NOW_LABEL : ENROLL_NOW_LABEL;
+
     const courseEligibility = await handleFetchCourseEligibility(courseId);
     if (!isEmpty(courseEligibility)) {
       const enrollmentStarted = dayjs(course?.enrollment_start).diff(dayjs(), 'seconds') > 0;
@@ -273,7 +279,7 @@ export const useCourseDetail = (rawCourseId: string) => {
           !isEnrolled
         ) {
           applyEligibility({
-            btn_label: ENROLL_NOW_COURSE_STARTING_SOON_LABEL,
+            btn_label: mustPurchase ? PURCHASE_NOW_LABEL : ENROLL_NOW_COURSE_STARTING_SOON_LABEL,
             btn_action: handleSelfEnrollToCourse,
           });
         } else if (
@@ -288,7 +294,7 @@ export const useCourseDetail = (rawCourseId: string) => {
           });
         } else if (isNotMainTenant && enrollmentStarted && isEligible && !isEnrolled && canEnroll) {
           applyEligibility({
-            btn_label: ENROLL_NOW_LABEL,
+            btn_label: enrollLabel,
             btn_action: handleSelfEnrollToCourse,
           });
         }
@@ -305,20 +311,20 @@ export const useCourseDetail = (rawCourseId: string) => {
             btn_action: () => {},
           });
         } else if (
-          isEmpty(course?.sale_prices) &&
+          !onSale &&
           coursePrice &&
           coursePrice !== 'Free' &&
           parseInt(coursePrice) !== 0
         ) {
-          // A course sold through the paywall only gets here once the access
-          // check has let the user in, so it enrolls instead of buying again.
+          // The edX checkout does not know paywall prices, so a course on sale
+          // never uses it.
           applyEligibility({
             btn_label: BUY_NOW_LABEL,
             btn_action: handleCreateCheckoutSession,
           });
         } else {
           applyEligibility({
-            btn_label: ENROLL_NOW_LABEL,
+            btn_label: enrollLabel,
             btn_action: handleEnrollToCourse,
           });
         }
@@ -327,7 +333,7 @@ export const useCourseDetail = (rawCourseId: string) => {
       setCourseEligibilityFetched(true);
     } else {
       applyEligibility({
-        btn_label: ENROLL_NOW_LABEL,
+        btn_label: enrollLabel,
         btn_action: handleEnrollToCourse,
       });
       setCourseEligibilityLoading(false);

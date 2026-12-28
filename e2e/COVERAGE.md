@@ -1,6 +1,6 @@
 # SkillsAI E2E Coverage — User Journey Checklist
 
-> Last updated: 2026-12-22 | 333 checkpoints | 43 journeys | 100% covered
+> Last updated: 2026-12-28 | 334 checkpoints | 43 journeys | 100% covered
 
 ## How This Works
 
@@ -654,7 +654,7 @@ checkpoints create a timestamped certificate and delete it again; all skip for n
 
 ---
 
-## Journey 43: Course and Program Purchase (12 checkpoints) — `journeys/43-course-and-program-purchase.spec.ts`
+## Journey 43: Course and Program Purchase (13 checkpoints) — `journeys/43-course-and-program-purchase.spec.ts`
 
 **Source files:** `app/platform/[tenant]/courses/[course_id]/page.tsx`, `hooks/courses/use-course-detail.ts`, `hooks/use-purchase-return.ts`, `utils/monetization.ts`, `components/content-hero.tsx`, `app/_components/monetization-wrapper.tsx`, `app/platform/[tenant]/programs/[program_id]/page.tsx`, `app/platform/[tenant]/programs/[program_id]/_components/program-hero.tsx`, `app/platform/[tenant]/course-content/[course_id]/layout.tsx`, `components/error-page-content.tsx`
 
@@ -675,6 +675,7 @@ course, no program on Profile › Programs, or no stored email for a return from
 - [x] Stripe's return to the program's key URL (`/programs/program-v1:<org>+<id>`) lands on the program's own URL with the query kept, confirms the purchase and drops the checkout parameters
 - [x] Opening a paywalled course's content (Progress) shows a closable plan picker over it; Close lands on `/error/402` for the tenant with Payment Required
 - [x] A checkout refused because the buyer already has access (billing names their subscription) says "You already have access to this course." and keeps the plan picker open
+- [x] A course on sale in its metadata (`sale_prices`) offers Enroll Now, not Purchase Now or Buy Now, to someone the access check lets in who is not enrolled
 
 ---
 
