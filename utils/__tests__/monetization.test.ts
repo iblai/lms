@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canBuyFrom, paywallPrice } from '../monetization';
+import { canBuyFrom, paywallPrice, salePrice } from '../monetization';
 
 const plan = (amount: string | null, interval = 'one_time', currency: string | null = 'usd') => ({
   id: amount,
@@ -126,5 +126,29 @@ describe('canBuyFrom', () => {
     expect(canBuyFrom(forSale())).toBe(false);
     expect(canBuyFrom({ has_access: false, pricing: null } as any)).toBe(false);
     expect(canBuyFrom(null)).toBe(false);
+  });
+});
+
+describe('salePrice', () => {
+  it('shows the only sale price', () => {
+    expect(salePrice([{ amount: '49.00', currency: 'usd', interval: 'month' }])).toBe('$49/month');
+  });
+
+  it('shows the cheapest of several, as a starting price', () => {
+    expect(
+      salePrice([
+        { amount: '490.00', currency: 'usd', interval: 'year' },
+        { amount: '49.00', currency: 'usd', interval: 'one_time' },
+      ]),
+    ).toBe('From $49');
+  });
+
+  it('keeps the existing price when the item is not sold', () => {
+    expect(salePrice([])).toBeNull();
+    expect(salePrice(undefined)).toBeNull();
+  });
+
+  it('keeps the existing price when no sale price can be read', () => {
+    expect(salePrice([{ amount: '', currency: 'usd', interval: 'month' }])).toBeNull();
   });
 });

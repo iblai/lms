@@ -1040,6 +1040,24 @@ describe('ProgramDetailPage', () => {
     expect(screen.getByText('Cert')).toBeInTheDocument();
   });
 
+  it('shows the paywall sale price over the typed display price, to anyone', async () => {
+    programMetadataState.data = {
+      formData: {
+        display_price: '$10',
+        sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'month' }],
+      },
+    };
+    await renderPage();
+    expect(screen.getByText('$49/month')).toBeInTheDocument();
+    expect(screen.queryByText('$10')).not.toBeInTheDocument();
+  });
+
+  it('keeps the typed display price when the program is not sold', async () => {
+    programMetadataState.data = { formData: { display_price: '$10', sale_prices: [] } };
+    await renderPage();
+    expect(screen.getByText('$10')).toBeInTheDocument();
+  });
+
   it('falls back to randomImage when card_image is missing', async () => {
     setSearchToReturnProgram({ program_metadata: undefined as any });
     await renderPage();
