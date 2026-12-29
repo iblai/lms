@@ -700,11 +700,16 @@ describe('useCourseDetail', () => {
         },
       );
 
-      it('keeps the edX Buy Now for a signed-in user on a tenant that does not sell', async () => {
+      it("keeps the edX Buy Now for another tenant's course on a tenant that does not sell", async () => {
         localStorage.setItem(
           'current_tenant',
           JSON.stringify({ key: 'test-tenant', enable_monetization: false }),
         );
+        mockHandleFetchCourseMetaData.mockResolvedValue({
+          platform_key: 'other-tenant',
+          course_price: '$49.00',
+          sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'one_time' }],
+        });
         const result = await resolveCourseOnSale();
         expect(mockCheckAccess).not.toHaveBeenCalled();
         expect(result.current.courseEligibility.btn_label).toBe('Buy Now');
@@ -715,6 +720,48 @@ describe('useCourseDetail', () => {
         expect(mockCreateStripeCheckoutSession).toHaveBeenCalled();
         expect(mockCreateCourseEnrollment).not.toHaveBeenCalled();
       });
+
+      it.each([
+        [
+          'says it does not sell',
+          JSON.stringify({ key: 'test-tenant', enable_monetization: false }),
+        ],
+        ['is missing', null],
+      ])(
+        'checks access before settling when the stored tenant %s but its own course is on sale',
+        async (_, storedTenant) => {
+          if (storedTenant) localStorage.setItem('current_tenant', storedTenant);
+          else localStorage.removeItem('current_tenant');
+          mockCheckAccess.mockResolvedValue({ data: forSale });
+          mockHandleFetchCourseMetaData.mockResolvedValue({
+            course_key: 'course-123',
+            platform_key: 'test-tenant',
+            course_price: '$49.00',
+            sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'one_time' }],
+          });
+          const settled: { label: string; access: unknown }[] = [];
+          const { result } = renderHook(() => {
+            const detail = useCourseDetail('course-123');
+            if (detail.courseEligibilityFetched) {
+              settled.push({
+                label: detail.courseEligibility.btn_label,
+                access: detail.monetizationAccess,
+              });
+            }
+            return detail;
+          });
+          await act(async () => {
+            await result.current.handleFetchCourseInfo();
+          });
+
+          expect(mockCheckAccess).toHaveBeenCalledTimes(1);
+          expect(result.current.monetizationEnabled).toBe(true);
+          expect(settled.length).toBeGreaterThan(0);
+          settled.forEach((state) =>
+            expect(state).toEqual({ label: 'Purchase Now', access: forSale }),
+          );
+        },
+      );
 
       it('never enrolls from Purchase Now when the access check fails to answer', async () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -844,6 +891,57 @@ describe('useCourseDetail', () => {
           'Purchase Now',
         );
       });
+    });
+
+    it('forgets the access answer when the tenant stops selling, even one still on its way', async () => {
+      const setSelling = (enable_monetization: boolean) =>
+        act(async () => {
+          localStorage.setItem(
+            'current_tenant',
+            JSON.stringify({ key: 'test-tenant', enable_monetization }),
+          );
+          window.dispatchEvent(new StorageEvent('local-storage', { key: 'current_tenant' }));
+        });
+      mockHandleFetchCourseMetaData.mockResolvedValue({ course_key: 'course-123' });
+      mockCheckAccess.mockResolvedValue({ data: forSale });
+      const { result } = renderHook(() => useCourseDetail('course-123'));
+      await act(async () => {
+        await result.current.handleFetchCourseInfo();
+      });
+      expect(result.current.monetizationAccess).toEqual(forSale);
+
+      await setSelling(false);
+      expect(result.current.monetizationAccess).toBeNull();
+      expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+
+      let answerCheck: (value: unknown) => void = () => {};
+      mockCheckAccess.mockReturnValueOnce(
+        new Promise((resolve) => {
+          answerCheck = resolve;
+        }),
+      );
+      await setSelling(true);
+      await setSelling(false);
+      await act(async () => answerCheck({ data: forSale }));
+      expect(result.current.monetizationAccess).toBeNull();
+      expect(result.current.courseEligibility.btn_label).toBe('Enroll Now');
+    });
+
+    it('forgets the access answer when a later check fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      mockCheckAccess.mockResolvedValue({ data: forSale });
+      try {
+        const result = await resolveEligibility();
+        expect(result.current.monetizationAccess).toEqual(forSale);
+
+        mockCheckAccess.mockRejectedValue(new Error('billing down'));
+        await act(async () => {
+          await result.current.handleFetchCourseEligibilityInfo();
+        });
+        expect(result.current.monetizationAccess).toBeNull();
+      } finally {
+        errorSpy.mockRestore();
+      }
     });
 
     it('reports access once the check grants it', async () => {
