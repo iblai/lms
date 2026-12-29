@@ -44,7 +44,7 @@ const lowestPrice = (plans: Plan[]): string => {
   });
   if (!offers.length) return '';
   const cheapest = offers.reduce((low, offer) => (offer.amount < low.amount ? offer : low));
-  return plans.length > 1 ? `From ${cheapest.price}` : cheapest.price;
+  return offers.length > 1 ? `From ${cheapest.price}` : cheapest.price;
 };
 
 /**

@@ -1052,6 +1052,19 @@ describe('ProgramDetailPage', () => {
     expect(screen.queryByText('$10')).not.toBeInTheDocument();
   });
 
+  it('shows no price until the metadata says whether the program is sold', async () => {
+    setSearchToReturnProgram({ program_metadata: { display_price: '$10' } as any });
+    programMetadataState.isLoading = true;
+    const { rerender } = await renderPage();
+    expect(screen.queryByText('$10')).not.toBeInTheDocument();
+
+    programMetadataState.isLoading = false;
+    await act(async () => {
+      rerender(<ProgramDetailPage />);
+    });
+    expect(screen.getByText('$10')).toBeInTheDocument();
+  });
+
   it('keeps the typed display price when the program is not sold', async () => {
     programMetadataState.data = { formData: { display_price: '$10', sale_prices: [] } };
     await renderPage();

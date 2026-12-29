@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCourseMetadata } from '@/hooks/courses/use-course-metadata';
 import {
   CourseCompletion,
@@ -75,6 +75,7 @@ export const useCourseDetail = (rawCourseId: string) => {
   const INVITATION_ONLY_LABEL = 'Invitation Only';
   const BUY_NOW_LABEL = 'Buy Now';
   const PURCHASE_NOW_LABEL = 'Purchase Now';
+  const PURCHASE_NOW_COURSE_STARTING_SOON_LABEL = 'Purchase Now - Course Starting Soon';
   const [createCourseEnrollment, { isError: isCourseEnrollmentError }] =
     useCreateCourseEnrollmentMutation();
   const [createStripeCheckoutSession] = useCreateStripeCheckoutSessionMutation();
@@ -222,7 +223,10 @@ export const useCourseDetail = (rawCourseId: string) => {
     }
   };
 
+  const latestEligibilityRun = useRef(0);
+
   const handleFetchCourseEligibilityInfo = async () => {
+    const run = ++latestEligibilityRun.current;
     setCourseEligibilityLoading(true);
     setCourseEligibilityFetched(false);
     // Monetization access supersedes other eligibility rules — if the user
@@ -233,25 +237,31 @@ export const useCourseDetail = (rawCourseId: string) => {
       hasAccess = result.hasAccess;
       accessCheck = result.data;
     });
+    if (run !== latestEligibilityRun.current) return;
+
+    const purchaseCta: CourseEligibility = {
+      btn_label: PURCHASE_NOW_LABEL,
+      btn_action: canBuyFrom(accessCheck)
+        ? () => handleOpenMonetizationCheckoutModal()
+        : () => toast.error(NOT_FOR_SALE_MESSAGE),
+    };
     if (!hasAccess) {
-      applyEligibility({
-        btn_label: PURCHASE_NOW_LABEL,
-        btn_action: canBuyFrom(accessCheck)
-          ? () => handleOpenMonetizationCheckoutModal()
-          : () => toast.error(NOT_FOR_SALE_MESSAGE),
-      });
+      applyEligibility(purchaseCta);
       setCourseEligibilityLoading(false);
       setCourseEligibilityFetched(true);
       return;
     }
 
-    const onSale = !isEmpty(course?.sale_prices);
+    // Where the tenant does not sell, a signed-in user has no paywall to buy from,
+    // so the edX rules decide. An anonymous visitor signs in before buying.
+    const soldThroughPaywall =
+      !isEmpty(course?.sale_prices) && (monetizationEnabled || !userLoggedIn);
     // `sale_prices` is the same for every caller, so it only decides for someone
-    // no access check has let in, such as an anonymous visitor.
-    const mustPurchase = onSale && !accessCheck?.has_access;
-    const enrollLabel = mustPurchase ? PURCHASE_NOW_LABEL : ENROLL_NOW_LABEL;
+    // no access check has let in.
+    const mustPurchase = soldThroughPaywall && !accessCheck?.has_access;
 
     const courseEligibility = await handleFetchCourseEligibility(courseId);
+    if (run !== latestEligibilityRun.current) return;
     if (!isEmpty(courseEligibility)) {
       const enrollmentStarted = dayjs(course?.enrollment_start).diff(dayjs(), 'seconds') > 0;
       const isEnrolled = courseEligibility.is_enrolled;
@@ -278,10 +288,14 @@ export const useCourseDetail = (rawCourseId: string) => {
           canEnroll &&
           !isEnrolled
         ) {
-          applyEligibility({
-            btn_label: mustPurchase ? PURCHASE_NOW_LABEL : ENROLL_NOW_COURSE_STARTING_SOON_LABEL,
-            btn_action: handleSelfEnrollToCourse,
-          });
+          applyEligibility(
+            mustPurchase
+              ? { ...purchaseCta, btn_label: PURCHASE_NOW_COURSE_STARTING_SOON_LABEL }
+              : {
+                  btn_label: ENROLL_NOW_COURSE_STARTING_SOON_LABEL,
+                  btn_action: handleSelfEnrollToCourse,
+                },
+          );
         } else if (
           !isNotMainTenant &&
           !enrollmentStarted &&
@@ -293,10 +307,11 @@ export const useCourseDetail = (rawCourseId: string) => {
             btn_action: handleRequestAccess,
           });
         } else if (isNotMainTenant && enrollmentStarted && isEligible && !isEnrolled && canEnroll) {
-          applyEligibility({
-            btn_label: enrollLabel,
-            btn_action: handleSelfEnrollToCourse,
-          });
+          applyEligibility(
+            mustPurchase
+              ? purchaseCta
+              : { btn_label: ENROLL_NOW_LABEL, btn_action: handleSelfEnrollToCourse },
+          );
         }
       } else {
         if (isEnrolled) {
@@ -310,21 +325,23 @@ export const useCourseDetail = (rawCourseId: string) => {
             btn_label: INVITATION_ONLY_LABEL,
             btn_action: () => {},
           });
+        } else if (mustPurchase) {
+          applyEligibility(purchaseCta);
         } else if (
-          !onSale &&
+          !soldThroughPaywall &&
           coursePrice &&
           coursePrice !== 'Free' &&
           parseInt(coursePrice) !== 0
         ) {
-          // The edX checkout does not know paywall prices, so a course on sale
-          // never uses it.
+          // The edX checkout does not know paywall prices, so it only serves a
+          // course the paywall cannot sell here.
           applyEligibility({
             btn_label: BUY_NOW_LABEL,
             btn_action: handleCreateCheckoutSession,
           });
         } else {
           applyEligibility({
-            btn_label: enrollLabel,
+            btn_label: ENROLL_NOW_LABEL,
             btn_action: handleEnrollToCourse,
           });
         }
@@ -332,10 +349,11 @@ export const useCourseDetail = (rawCourseId: string) => {
       setCourseEligibilityLoading(false);
       setCourseEligibilityFetched(true);
     } else {
-      applyEligibility({
-        btn_label: enrollLabel,
-        btn_action: handleEnrollToCourse,
-      });
+      applyEligibility(
+        mustPurchase
+          ? purchaseCta
+          : { btn_label: ENROLL_NOW_LABEL, btn_action: handleEnrollToCourse },
+      );
       setCourseEligibilityLoading(false);
       setCourseEligibilityFetched(true);
     }
@@ -346,12 +364,13 @@ export const useCourseDetail = (rawCourseId: string) => {
   // `handleFetchCourseEligibilityInfo` itself after `course` arrived — moving
   // it here keeps the responsibility (and the `applyEligibility` state
   // machine) entirely inside the hook so consumers don't have to remember to
-  // wire it up.
+  // wire it up. The tenant can load after the course, so a change in whether it
+  // sells resolves the CTA again.
   useEffect(() => {
     if (isEmpty(course)) return;
     handleFetchCourseEligibilityInfo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [course?.course_key]);
+  }, [course?.course_key, monetizationEnabled]);
 
   const handleFetchCourseInfo = async () => {
     setCourseInfoLoadingState('loading');

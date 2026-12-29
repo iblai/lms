@@ -767,7 +767,10 @@ export default function ProgramDetailPage() {
       {
         key: 'price',
         icon: DollarSign,
-        value: salePrice(programMetadata?.formData?.sale_prices) ?? details.display_price,
+        // The typed price may not be the sale price, so it waits for the metadata.
+        value: isLoadingMetadata
+          ? ''
+          : (salePrice(programMetadata?.formData?.sale_prices) ?? details.display_price),
         label: 'Price',
       },
       { key: 'start', icon: Calendar, value: formatDate(details.start_date), label: 'Starts' },

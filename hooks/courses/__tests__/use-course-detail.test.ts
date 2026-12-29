@@ -6,6 +6,7 @@ vi.mock('@/utils/helpers', () => ({
   getTenant: vi.fn(() => 'test-tenant'),
   getUserName: vi.fn(() => 'test-user'),
   inIframe: vi.fn(() => false),
+  handleNotLoggedInAction: vi.fn(),
 }));
 
 vi.mock('@/lib/config', () => ({
@@ -83,10 +84,10 @@ vi.mock('@/hooks/courses/use-course-metadata', () => ({
 }));
 
 import { useCourseDetail } from '../use-course-detail';
-import { getTenant, inIframe } from '@/utils/helpers';
+import { getTenant, handleNotLoggedInAction, inIframe } from '@/utils/helpers';
 import { toast } from 'sonner';
 import { config } from '@/lib/config';
-import { useUserTenants } from '@iblai/iblai-js/web-utils';
+import { isLoggedIn, useUserTenants } from '@iblai/iblai-js/web-utils';
 
 describe('useCourseDetail', () => {
   beforeEach(() => {
@@ -676,13 +677,96 @@ describe('useCourseDetail', () => {
         expect(mockCreateStripeCheckoutSession).not.toHaveBeenCalled();
       });
 
-      it('says Purchase Now when there is no tenant to check access on and no eligibility', async () => {
-        localStorage.removeItem('current_tenant');
-        mockHandleFetchCourseEligibility.mockResolvedValue(null);
-        const result = await resolveCourseOnSale();
+      it.each([
+        ['no eligibility', null],
+        ['an eligibility answer', notEnrolled],
+      ])(
+        'says Purchase Now to an anonymous visitor with %s, and sends them to sign in',
+        async (_, eligibility) => {
+          localStorage.removeItem('current_tenant');
+          vi.mocked(isLoggedIn).mockReturnValue(false);
+          mockHandleFetchCourseEligibility.mockResolvedValue(eligibility);
+          try {
+            const result = await resolveCourseOnSale();
+            expect(mockCheckAccess).not.toHaveBeenCalled();
+            expect(result.current.courseEligibility.btn_label).toBe('Purchase Now');
 
+            act(() => result.current.courseEligibility.btn_action());
+            expect(handleNotLoggedInAction).toHaveBeenCalled();
+            expect(mockCreateCourseEnrollment).not.toHaveBeenCalled();
+          } finally {
+            vi.mocked(isLoggedIn).mockReturnValue(true);
+          }
+        },
+      );
+
+      it('keeps the edX Buy Now for a signed-in user on a tenant that does not sell', async () => {
+        localStorage.setItem(
+          'current_tenant',
+          JSON.stringify({ key: 'test-tenant', enable_monetization: false }),
+        );
+        const result = await resolveCourseOnSale();
         expect(mockCheckAccess).not.toHaveBeenCalled();
+        expect(result.current.courseEligibility.btn_label).toBe('Buy Now');
+
+        await act(async () => {
+          await result.current.courseEligibility.btn_action();
+        });
+        expect(mockCreateStripeCheckoutSession).toHaveBeenCalled();
+        expect(mockCreateCourseEnrollment).not.toHaveBeenCalled();
+      });
+
+      it('never enrolls from Purchase Now when the access check fails to answer', async () => {
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        mockCheckAccess.mockRejectedValue(new Error('billing down'));
+        try {
+          const result = await resolveCourseOnSale();
+          expect(result.current.courseEligibility.btn_label).toBe('Purchase Now');
+
+          act(() => result.current.courseEligibility.btn_action());
+          expect(toast.error).toHaveBeenCalledWith("This isn't available to buy right now.");
+          expect(mockCreateCourseEnrollment).not.toHaveBeenCalled();
+        } finally {
+          errorSpy.mockRestore();
+        }
+      });
+
+      it('checks access once the tenant turns out to sell, ignoring the older answer', async () => {
+        localStorage.setItem(
+          'current_tenant',
+          JSON.stringify({ key: 'test-tenant', enable_monetization: false }),
+        );
+        let answerOlderRun: (value: unknown) => void = () => {};
+        mockHandleFetchCourseEligibility.mockReturnValueOnce(
+          new Promise((resolve) => {
+            answerOlderRun = resolve;
+          }),
+        );
+        mockCheckAccess.mockResolvedValue({ data: forSale });
+        mockHandleFetchCourseMetaData.mockResolvedValue({
+          course_key: 'course-123',
+          course_price: '$49.00',
+          sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'one_time' }],
+        });
+        const { result } = renderHook(() => useCourseDetail('course-123'));
+        await act(async () => {
+          await result.current.handleFetchCourseInfo();
+        });
+        expect(mockCheckAccess).not.toHaveBeenCalled();
+        expect(result.current.courseEligibilityFetched).toBe(false);
+
+        await act(async () => {
+          localStorage.setItem(
+            'current_tenant',
+            JSON.stringify({ key: 'test-tenant', enable_monetization: true }),
+          );
+          window.dispatchEvent(new StorageEvent('local-storage', { key: 'current_tenant' }));
+        });
         expect(result.current.courseEligibility.btn_label).toBe('Purchase Now');
+
+        await act(async () => answerOlderRun(notEnrolled));
+        expect(result.current.courseEligibility.btn_label).toBe('Purchase Now');
+        expect(result.current.courseEligibilityFetched).toBe(true);
       });
 
       it('opens the plans for someone without access', async () => {
@@ -715,11 +799,16 @@ describe('useCourseDetail', () => {
       });
 
       it.each([
-        ['main', undefined, 'Enroll Now - Course Starting Soon'],
-        ['test-tenant', '2999-01-01', 'Enroll Now'],
+        [
+          'main',
+          undefined,
+          'Enroll Now - Course Starting Soon',
+          'Purchase Now - Course Starting Soon',
+        ],
+        ['test-tenant', '2999-01-01', 'Enroll Now', 'Purchase Now'],
       ])(
         'applies the same labels under the eligibility rules on %s',
-        async (tenantKey, enrollment_start, enrollLabel) => {
+        async (tenantKey, enrollment_start, enrollLabel, purchaseLabel) => {
           vi.mocked(config.settings.courseEligibilityEnabled).mockReturnValue(true);
           vi.mocked(getTenant).mockReturnValue(tenantKey);
           mockHandleFetchCourseMetaData.mockResolvedValue({
@@ -731,9 +820,13 @@ describe('useCourseDetail', () => {
             expect(admitted.current.courseEligibility.btn_label).toBe(enrollLabel);
 
             localStorage.removeItem('current_tenant');
-            const unchecked = await resolveCourseOnSale();
-            expect(unchecked.current.courseEligibility.btn_label).toBe('Purchase Now');
+            vi.mocked(isLoggedIn).mockReturnValue(false);
+            const anonymous = await resolveCourseOnSale();
+            expect(anonymous.current.courseEligibility.btn_label).toBe(purchaseLabel);
+            act(() => anonymous.current.courseEligibility.btn_action());
+            expect(handleNotLoggedInAction).toHaveBeenCalled();
           } finally {
+            vi.mocked(isLoggedIn).mockReturnValue(true);
             vi.mocked(config.settings.courseEligibilityEnabled).mockReturnValue(false);
             vi.mocked(getTenant).mockReturnValue('test-tenant');
           }
