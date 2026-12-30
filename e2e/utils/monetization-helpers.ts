@@ -420,6 +420,30 @@ export async function grantAccess(page: Page, itemType?: string): Promise<Billin
   return checked;
 }
 
+const COURSE_METADATA_PATTERN = /\/v1\/courses\/metadata\/?\?/;
+const COURSE_ELIGIBILITY_PATTERN = /\/api\/catalog\/eligibility\/courses\/check\/?\?/;
+
+async function patchJson(page: Page, pattern: RegExp, patch: object): Promise<void> {
+  await page.route(pattern, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json().catch(() => null);
+    await route.fulfill(body ? { response, json: { ...body, ...patch } } : { response });
+  });
+}
+
+/** Put every course on sale at $10 in its metadata, for a caller who is not enrolled. */
+export async function mockCourseOnSale(page: Page): Promise<void> {
+  await patchJson(page, COURSE_METADATA_PATTERN, {
+    course_price: '$10.00',
+    sale_prices: [{ amount: '10.00', currency: 'usd', interval: 'one_time' }],
+  });
+  await patchJson(page, COURSE_ELIGIBILITY_PATTERN, {
+    is_enrolled: false,
+    can_enroll: true,
+    invitation_only: false,
+  });
+}
+
 /** The buyer's plan picker (the SDK's PaywallModal): the dialog with a Pay button. */
 export function paywallModal(page: Page): Locator {
   return page

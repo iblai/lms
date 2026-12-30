@@ -1,9 +1,9 @@
 {
   "version": 2,
-  "lastUpdated": "2026-12-22",
+  "lastUpdated": "2026-12-28",
   "summary": {
-    "totalCheckpoints": 333,
-    "coveredCheckpoints": 333,
+    "totalCheckpoints": 334,
+    "coveredCheckpoints": 334,
     "percent": 100,
     "totalJourneys": 43
   },
@@ -2268,6 +2268,11 @@
         {
           "id": "purchase-12",
           "description": "A checkout refused because the buyer already has access (billing names their subscription) says \"You already have access to this course.\" and keeps the plan picker open",
+          "status": "covered"
+        },
+        {
+          "id": "purchase-13",
+          "description": "A course on sale in its metadata (`sale_prices`) offers Enroll Now, not Purchase Now or Buy Now, to someone the access check lets in who is not enrolled",
           "status": "covered"
         }
       ]

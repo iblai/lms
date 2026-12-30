@@ -82,6 +82,7 @@ export interface CourseEdxData {
   catalog_visibility?: string;
   course_outline?: OutlineNode[];
   course_price?: string;
+  sale_prices?: { amount: string; currency: string; interval: string }[];
   platform_key?: string;
   org?: string;
   display_name?: string;

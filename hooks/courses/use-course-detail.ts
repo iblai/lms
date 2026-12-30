@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCourseMetadata } from '@/hooks/courses/use-course-metadata';
 import {
   CourseCompletion,
@@ -75,6 +75,7 @@ export const useCourseDetail = (rawCourseId: string) => {
   const INVITATION_ONLY_LABEL = 'Invitation Only';
   const BUY_NOW_LABEL = 'Buy Now';
   const PURCHASE_NOW_LABEL = 'Purchase Now';
+  const PURCHASE_NOW_COURSE_STARTING_SOON_LABEL = 'Purchase Now - Course Starting Soon';
   const [createCourseEnrollment, { isError: isCourseEnrollmentError }] =
     useCreateCourseEnrollmentMutation();
   const [createStripeCheckoutSession] = useCreateStripeCheckoutSessionMutation();
@@ -111,12 +112,21 @@ export const useCourseDetail = (rawCourseId: string) => {
   const [courseCompletion, setCourseCompletion] = useState<CourseCompletion | null>(null);
   const [courseGradingPolicyActive, setCourseGradingPolicyActive] = useState(false);
   const [monetizationAccess, setMonetizationAccess] = useState<AccessCheckResponse | null>(null);
-  // The tenant sells courses through its paywall, so the access check decides
-  // the CTA and the price. With no current tenant there is nothing to check.
-  const monetizationEnabled =
-    !!currentTenant && !!canMonetize(currentTenant as Tenant, (userTenants ?? []) as Tenant[]);
-
   const userLoggedIn = isLoggedIn();
+
+  // DM lists sale prices only while the course's own tenant has monetization on,
+  // so they outrank the stored tenant, which can be missing or out of date. The
+  // access check needs a signed-in user.
+  const soldByThisTenant =
+    userLoggedIn &&
+    !isEmpty(course?.sale_prices) &&
+    !!course?.platform_key &&
+    course.platform_key === getTenant();
+  // The tenant sells courses through its paywall, so the access check decides
+  // the CTA and the price.
+  const monetizationEnabled =
+    soldByThisTenant ||
+    (!!currentTenant && !!canMonetize(currentTenant as Tenant, (userTenants ?? []) as Tenant[]));
 
   const triggerNotLoggedInAction = () => handleNotLoggedInAction(tenant);
 
@@ -215,14 +225,16 @@ export const useCourseDetail = (rawCourseId: string) => {
       });
       const data = result?.data;
       dispatch(setAccessCheckResponse(data));
-      setMonetizationAccess(data ?? null);
       onComplete({ hasAccess: !!data?.has_access, data });
     } catch (error) {
       console.error('Error checking access:', error);
     }
   };
 
+  const latestEligibilityRun = useRef(0);
+
   const handleFetchCourseEligibilityInfo = async () => {
+    const run = ++latestEligibilityRun.current;
     setCourseEligibilityLoading(true);
     setCourseEligibilityFetched(false);
     // Monetization access supersedes other eligibility rules — if the user
@@ -233,19 +245,32 @@ export const useCourseDetail = (rawCourseId: string) => {
       hasAccess = result.hasAccess;
       accessCheck = result.data;
     });
+    if (run !== latestEligibilityRun.current) return;
+    setMonetizationAccess(accessCheck ?? null);
+
+    const purchaseCta: CourseEligibility = {
+      btn_label: PURCHASE_NOW_LABEL,
+      btn_action: canBuyFrom(accessCheck)
+        ? () => handleOpenMonetizationCheckoutModal()
+        : () => toast.error(NOT_FOR_SALE_MESSAGE),
+    };
     if (!hasAccess) {
-      applyEligibility({
-        btn_label: PURCHASE_NOW_LABEL,
-        btn_action: canBuyFrom(accessCheck)
-          ? () => handleOpenMonetizationCheckoutModal()
-          : () => toast.error(NOT_FOR_SALE_MESSAGE),
-      });
+      applyEligibility(purchaseCta);
       setCourseEligibilityLoading(false);
       setCourseEligibilityFetched(true);
       return;
     }
 
+    // On another tenant that does not sell, a signed-in user has no paywall to buy
+    // from, so the edX rules decide. An anonymous visitor signs in before buying.
+    const soldThroughPaywall =
+      !isEmpty(course?.sale_prices) && (monetizationEnabled || !userLoggedIn);
+    // `sale_prices` is the same for every caller, so it only decides for someone
+    // no access check has let in.
+    const mustPurchase = soldThroughPaywall && !accessCheck?.has_access;
+
     const courseEligibility = await handleFetchCourseEligibility(courseId);
+    if (run !== latestEligibilityRun.current) return;
     if (!isEmpty(courseEligibility)) {
       const enrollmentStarted = dayjs(course?.enrollment_start).diff(dayjs(), 'seconds') > 0;
       const isEnrolled = courseEligibility.is_enrolled;
@@ -272,10 +297,14 @@ export const useCourseDetail = (rawCourseId: string) => {
           canEnroll &&
           !isEnrolled
         ) {
-          applyEligibility({
-            btn_label: ENROLL_NOW_COURSE_STARTING_SOON_LABEL,
-            btn_action: handleSelfEnrollToCourse,
-          });
+          applyEligibility(
+            mustPurchase
+              ? { ...purchaseCta, btn_label: PURCHASE_NOW_COURSE_STARTING_SOON_LABEL }
+              : {
+                  btn_label: ENROLL_NOW_COURSE_STARTING_SOON_LABEL,
+                  btn_action: handleSelfEnrollToCourse,
+                },
+          );
         } else if (
           !isNotMainTenant &&
           !enrollmentStarted &&
@@ -287,10 +316,11 @@ export const useCourseDetail = (rawCourseId: string) => {
             btn_action: handleRequestAccess,
           });
         } else if (isNotMainTenant && enrollmentStarted && isEligible && !isEnrolled && canEnroll) {
-          applyEligibility({
-            btn_label: ENROLL_NOW_LABEL,
-            btn_action: handleSelfEnrollToCourse,
-          });
+          applyEligibility(
+            mustPurchase
+              ? purchaseCta
+              : { btn_label: ENROLL_NOW_LABEL, btn_action: handleSelfEnrollToCourse },
+          );
         }
       } else {
         if (isEnrolled) {
@@ -304,7 +334,16 @@ export const useCourseDetail = (rawCourseId: string) => {
             btn_label: INVITATION_ONLY_LABEL,
             btn_action: () => {},
           });
-        } else if (coursePrice && coursePrice !== 'Free' && parseInt(coursePrice) !== 0) {
+        } else if (mustPurchase) {
+          applyEligibility(purchaseCta);
+        } else if (
+          !soldThroughPaywall &&
+          coursePrice &&
+          coursePrice !== 'Free' &&
+          parseInt(coursePrice) !== 0
+        ) {
+          // The edX checkout does not know paywall prices, so it only serves a
+          // course the paywall cannot sell here.
           applyEligibility({
             btn_label: BUY_NOW_LABEL,
             btn_action: handleCreateCheckoutSession,
@@ -319,10 +358,11 @@ export const useCourseDetail = (rawCourseId: string) => {
       setCourseEligibilityLoading(false);
       setCourseEligibilityFetched(true);
     } else {
-      applyEligibility({
-        btn_label: ENROLL_NOW_LABEL,
-        btn_action: handleEnrollToCourse,
-      });
+      applyEligibility(
+        mustPurchase
+          ? purchaseCta
+          : { btn_label: ENROLL_NOW_LABEL, btn_action: handleEnrollToCourse },
+      );
       setCourseEligibilityLoading(false);
       setCourseEligibilityFetched(true);
     }
@@ -333,12 +373,13 @@ export const useCourseDetail = (rawCourseId: string) => {
   // `handleFetchCourseEligibilityInfo` itself after `course` arrived — moving
   // it here keeps the responsibility (and the `applyEligibility` state
   // machine) entirely inside the hook so consumers don't have to remember to
-  // wire it up.
+  // wire it up. The tenant record can be updated while the page is open, so a
+  // change in whether it sells resolves the CTA again.
   useEffect(() => {
     if (isEmpty(course)) return;
     handleFetchCourseEligibilityInfo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [course?.course_key]);
+  }, [course?.course_key, monetizationEnabled]);
 
   const handleFetchCourseInfo = async () => {
     setCourseInfoLoadingState('loading');

@@ -74,7 +74,7 @@ import { useTenantParam } from '@/hooks/use-tenant-param';
 import { useCanSellItems } from '@/hooks/use-can-sell-items';
 import { usePurchaseReturn } from '@/hooks/use-purchase-return';
 import { canMonetize, useCurrentTenant, useIsAdmin, useUserTenants } from '@/utils/localstorage';
-import { canBuyFrom, NOT_FOR_SALE_MESSAGE } from '@/utils/monetization';
+import { canBuyFrom, NOT_FOR_SALE_MESSAGE, salePrice } from '@/utils/monetization';
 import { useLearnerMode } from '@/hooks/use-learner-mode';
 import { ProgramAbout, type ProgramAboutCourse } from './_components/program-about';
 import { ProgramHero, type ProgramFact } from './_components/program-hero';
@@ -764,7 +764,15 @@ export default function ProgramDetailPage() {
       },
       { key: 'level', icon: BarChart3, value: details.level, label: 'Level' },
       { key: 'language', icon: Globe, value: details.language, label: 'Language' },
-      { key: 'price', icon: DollarSign, value: details.display_price, label: 'Price' },
+      {
+        key: 'price',
+        icon: DollarSign,
+        // The typed price may not be the sale price, so it waits for the metadata.
+        value: isLoadingMetadata
+          ? ''
+          : (salePrice(programMetadata?.formData?.sale_prices) ?? details.display_price),
+        label: 'Price',
+      },
       { key: 'start', icon: Calendar, value: formatDate(details.start_date), label: 'Starts' },
       { key: 'end', icon: CalendarCheck, value: formatDate(details.end_date), label: 'Ends' },
       {

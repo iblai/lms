@@ -1040,6 +1040,37 @@ describe('ProgramDetailPage', () => {
     expect(screen.getByText('Cert')).toBeInTheDocument();
   });
 
+  it('shows the paywall sale price over the typed display price, to anyone', async () => {
+    programMetadataState.data = {
+      formData: {
+        display_price: '$10',
+        sale_prices: [{ amount: '49.00', currency: 'usd', interval: 'month' }],
+      },
+    };
+    await renderPage();
+    expect(screen.getByText('$49/month')).toBeInTheDocument();
+    expect(screen.queryByText('$10')).not.toBeInTheDocument();
+  });
+
+  it('shows no price until the metadata says whether the program is sold', async () => {
+    setSearchToReturnProgram({ program_metadata: { display_price: '$10' } as any });
+    programMetadataState.isLoading = true;
+    const { rerender } = await renderPage();
+    expect(screen.queryByText('$10')).not.toBeInTheDocument();
+
+    programMetadataState.isLoading = false;
+    await act(async () => {
+      rerender(<ProgramDetailPage />);
+    });
+    expect(screen.getByText('$10')).toBeInTheDocument();
+  });
+
+  it('keeps the typed display price when the program is not sold', async () => {
+    programMetadataState.data = { formData: { display_price: '$10', sale_prices: [] } };
+    await renderPage();
+    expect(screen.getByText('$10')).toBeInTheDocument();
+  });
+
   it('falls back to randomImage when card_image is missing', async () => {
     setSearchToReturnProgram({ program_metadata: undefined as any });
     await renderPage();

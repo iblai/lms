@@ -35,6 +35,27 @@ const formatPlan = ({ amount, currency, interval }: Plan): string | null => {
   return interval === 'one_time' ? price : `${price}/${interval}`;
 };
 
+// A plan the page cannot read is left out, so it neither hides the others nor
+// passes for the cheapest. An empty string when none can be shown.
+const lowestPrice = (plans: Plan[]): string => {
+  const offers = plans.flatMap((plan) => {
+    const price = formatPlan(plan);
+    return price ? [{ price, amount: Number(plan.amount) }] : [];
+  });
+  if (!offers.length) return '';
+  const cheapest = offers.reduce((low, offer) => (offer.amount < low.amount ? offer : low));
+  return offers.length > 1 ? `From ${cheapest.price}` : cheapest.price;
+};
+
+/**
+ * The price an item's metadata says it sells for (`sale_prices`), whoever is
+ * looking. `null` when it is not sold or no price can be shown, so the caller
+ * keeps the price it already had.
+ */
+export function salePrice(prices?: Plan[] | null): string | null {
+  return prices?.length ? lowestPrice(prices) || null : null;
+}
+
 /**
  * The price a tenant sells an item for, read off its access check: the plans on
  * offer to someone without access, or the plan a subscriber is on. `null` when
@@ -43,17 +64,7 @@ const formatPlan = ({ amount, currency, interval }: Plan): string | null => {
  */
 export function paywallPrice(access?: AccessCheckResponse | null): string | null {
   const plans = access?.pricing?.prices;
-  if (plans) {
-    // A plan the page cannot read is left out, so it neither hides the others
-    // nor passes for the cheapest.
-    const offers = plans.flatMap((plan) => {
-      const price = formatPlan(plan);
-      return price ? [{ price, amount: Number(plan.amount) }] : [];
-    });
-    if (!offers.length) return '';
-    const cheapest = offers.reduce((low, offer) => (offer.amount < low.amount ? offer : low));
-    return plans.length > 1 ? `From ${cheapest.price}` : cheapest.price;
-  }
+  if (plans) return lowestPrice(plans);
   const subscribed = access?.has_access ? access.subscription?.price : undefined;
   return subscribed ? (formatPlan(subscribed) ?? '') : null;
 }

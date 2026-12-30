@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canBuyFrom, paywallPrice } from '../monetization';
+import { canBuyFrom, paywallPrice, salePrice } from '../monetization';
 
 const plan = (amount: string | null, interval = 'one_time', currency: string | null = 'usd') => ({
   id: amount,
@@ -98,15 +98,15 @@ describe('paywallPrice', () => {
   it('starts from the cheapest plan it can read, leaving out the others', () => {
     // An unreadable plan never hides the readable ones.
     expect(paywallPrice(forSale(plan('not a number', 'month'), plan('5', 'month')))).toBe(
-      'From $5/month',
+      '$5/month',
     );
     // A blank or missing amount never passes for the cheapest.
-    expect(paywallPrice(forSale(plan('', 'month'), plan('9.99', 'month')))).toBe(
-      'From $9.99/month',
-    );
-    expect(paywallPrice(forSale(plan('99', 'year'), plan(null, 'month')))).toBe('From $99/year');
-    expect(paywallPrice(forSale(plan('5', 'month', null), plan('50', 'year')))).toBe(
-      'From $50/year',
+    expect(paywallPrice(forSale(plan('', 'month'), plan('9.99', 'month')))).toBe('$9.99/month');
+    expect(paywallPrice(forSale(plan('99', 'year'), plan(null, 'month')))).toBe('$99/year');
+    expect(paywallPrice(forSale(plan('5', 'month', null), plan('50', 'year')))).toBe('$50/year');
+    // "From" needs a second price the page can show.
+    expect(paywallPrice(forSale(plan('', 'month'), plan('5', 'month'), plan('50', 'year')))).toBe(
+      'From $5/month',
     );
   });
 
@@ -126,5 +126,38 @@ describe('canBuyFrom', () => {
     expect(canBuyFrom(forSale())).toBe(false);
     expect(canBuyFrom({ has_access: false, pricing: null } as any)).toBe(false);
     expect(canBuyFrom(null)).toBe(false);
+  });
+});
+
+describe('salePrice', () => {
+  it('shows the only sale price', () => {
+    expect(salePrice([{ amount: '49.00', currency: 'usd', interval: 'month' }])).toBe('$49/month');
+  });
+
+  it('shows the cheapest of several, as a starting price', () => {
+    expect(
+      salePrice([
+        { amount: '490.00', currency: 'usd', interval: 'year' },
+        { amount: '49.00', currency: 'usd', interval: 'one_time' },
+      ]),
+    ).toBe('From $49');
+  });
+
+  it('says "From" only when it can show more than one price', () => {
+    expect(
+      salePrice([
+        { amount: '49.00', currency: 'usd', interval: 'month' },
+        { amount: null, currency: 'usd', interval: 'year' },
+      ]),
+    ).toBe('$49/month');
+  });
+
+  it('keeps the existing price when the item is not sold', () => {
+    expect(salePrice([])).toBeNull();
+    expect(salePrice(undefined)).toBeNull();
+  });
+
+  it('keeps the existing price when no sale price can be read', () => {
+    expect(salePrice([{ amount: '', currency: 'usd', interval: 'month' }])).toBeNull();
   });
 });
