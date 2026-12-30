@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.117.0](https://github.com/iblai/lms/compare/skills-v0.116.0...skills-v0.117.0) (2026-12-30)
+
+### Features
+
+* **programs:** show the paywall sale price on the program page ([77c4cac](https://github.com/iblai/lms/commit/77c4caca9130f956fc4f64d1130787973336c4ee))
+* show paywall sale prices, and the right button, on course and program pages ([e035306](https://github.com/iblai/lms/commit/e03530675a9b65f5df0be24febae58d7ad0bd644))
+* show paywall sale prices, and the right button, on course and program pages > reviews patch ([6cb732a](https://github.com/iblai/lms/commit/6cb732a34e13b87cb9044e6a45b51d81032fd1fd))
+* show paywall sale prices, and the right button, on course and program pages > reviews patch ([f43bd05](https://github.com/iblai/lms/commit/f43bd0510f6a8f64343476639e0e5d65052e3292))
+
+### Bug Fixes
+
+* **courses:** enroll, not Buy Now, on a course on sale the user can access ([2751876](https://github.com/iblai/lms/commit/275187636d4454b20c62b63dff19be8ecd8b0e19)), closes [iblai/iblai-platform#3380](https://github.com/iblai/iblai-platform/issues/3380)
+
 ## [0.116.0](https://github.com/iblai/lms/compare/skills-v0.115.3...skills-v0.116.0) (2026-12-23)
 
 ### Features
