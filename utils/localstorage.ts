@@ -95,7 +95,10 @@ export function saveUserTokens(tokenResponse: TokenResponse) {
   }
   try {
     window.localStorage.setItem(LOCALSTORAGE_KEYS.AXD_TOKEN_KEY, tokenResponse.axd_token.token);
-    window.localStorage.setItem(LOCALSTORAGE_KEYS.TOKEN_EXPIRY, tokenResponse.axd_token.expires);
+    window.localStorage.setItem(
+      LOCALSTORAGE_KEYS.AXD_TOKEN_EXPIRY,
+      tokenResponse.axd_token.expires,
+    );
     window.localStorage.setItem(LOCALSTORAGE_KEYS.DM_TOKEN_KEY, tokenResponse.dm_token.token);
     window.localStorage.setItem(LOCALSTORAGE_KEYS.DM_TOKEN_EXPIRY, tokenResponse.dm_token.expires);
   } catch (error) {

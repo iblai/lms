@@ -434,7 +434,9 @@ describe('utils', () => {
       expect(mockHeaders.set).toHaveBeenCalledWith('Authorization', 'Token test-dm-token');
     });
 
-    it('prepareHeaders adds Token Authorization for AXD service', async () => {
+    // An AXD-marked endpoint is a Data Manager endpoint with its own base url,
+    // so the DM token authenticates it (iblai-platform#3086).
+    it('prepareHeaders adds the DM token for AXD service', async () => {
       mockFetchBaseQueryResult.mockResolvedValueOnce({ data: {} });
 
       await iblFetchBaseQuery({ url: '/test', service: SERVICES.AXD }, mockApi, {});
@@ -444,7 +446,7 @@ describe('utils', () => {
 
       capturedFetchBaseQueryConfig.prepareHeaders(mockHeaders);
 
-      expect(mockHeaders.set).toHaveBeenCalledWith('Authorization', 'Token test-axd-token');
+      expect(mockHeaders.set).toHaveBeenCalledWith('Authorization', 'Token test-dm-token');
     });
 
     it('prepareHeaders sends a JSON-quoted stored token bare', async () => {
